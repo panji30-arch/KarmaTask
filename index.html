@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KarmaTask — Playful Task Planner & Daily Wisdom</title>
   <!-- Install as a mobile app -->
   <link rel="manifest" href="manifest.webmanifest">
@@ -260,6 +260,30 @@
     html body .note-card p { color: #F1F2FA; }
     html.needs-reconnect body #btn-google-sync { background: #FFD166; color: #1B1D30; }
     html body .nav-tab-btn:not(.is-active):hover { background: #303350; }
+
+    /* ===== UI polish ===== */
+    html body #task-advanced-options { background: #1F2135; }
+    button:focus-visible, summary:focus-visible { outline: 3px solid #FFD166; outline-offset: 2px; }
+    /* easier to tap the round tick without making it look bigger */
+    .task-card button[onclick^="toggleTaskComplete"] { position: relative; }
+    .task-card button[onclick^="toggleTaskComplete"]::after { content: ""; position: absolute; inset: -9px; }
+    /* tilt on hover only for mouse users, so cards do not stick tilted on phones */
+    @media (hover: none) { .task-card:hover { transform: none; } }
+    #today-progress { height: 10px; border-radius: 99px; background: rgba(255,255,255,.14); overflow: hidden; margin-bottom: 12px; }
+    #today-progress-fill { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #06D6A0, #FFD166); transition: width .5s ease; }
+    html.no-icons i.ph-calendar-dots::before { content: "🗓️"; }
+    @media (prefers-reduced-motion: reduce) { #today-progress-fill { transition: none; } }
+    .task-card p { overflow-wrap: anywhere; }
+    /* small phones: fit all seven tabs and the header buttons */
+    @media (max-width: 379px) {
+      nav .nav-tab-btn-mobile { min-width: 0; flex: 1; padding-left: 0; padding-right: 0; font-size: 10px; }
+      body > nav { padding-left: 2px; padding-right: 2px; }
+      header { padding-left: 10px; padding-right: 10px; }
+      header h1 { font-size: 1.05rem; }
+      header .btn-bouncy { padding: 6px; }
+      header .gap-2 { gap: 5px; }
+      header .gap-2\.5 { gap: 6px; }
+    }
   </style>
 </head>
 <body class="bg-dots min-h-screen pb-28 sm:pb-12">
@@ -309,6 +333,7 @@
         <span>Today</span>
         <span id="badge-today-desktop" class="px-2 py-0.5 text-xs rounded-full bg-coral/15 text-coral font-black">0</span>
       </button>
+      <button onclick="switchTab('week')" data-tab="week" class="nav-tab-btn flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-2xl font-extrabold text-sm transition-all"><i class="ph-bold ph-calendar-dots text-lg"></i><span>Week</span></button>
       <button onclick="switchTab('all')" data-tab="all" class="nav-tab-btn flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-2xl font-extrabold text-sm transition-all">
         <i class="ph-bold ph-list-checks text-lg"></i>
         <span>All Tasks</span>
@@ -338,7 +363,7 @@
     <section id="search-section" class="mb-4">
       <div id="search-box" class="bg-white rounded-2xl border-2 border-slate-200 flex items-center gap-2 px-3 py-2">
         <i class="ph-bold ph-magnifying-glass text-lg text-plum"></i>
-        <input id="task-search" type="search" oninput="renderSearch()" placeholder="Search tasks by title, notes, type or date" aria-label="Search tasks"
+        <input id="task-search" type="search" oninput="renderSearch()" placeholder="Search tasks…" aria-label="Search tasks"
           class="w-full bg-transparent text-sm font-bold text-ink placeholder-slate-400 focus:outline-none" />
         <button id="btn-search-clear" onclick="clearSearch()" aria-label="Clear search" class="hidden text-xs font-extrabold text-coral">Clear</button>
       </div>
@@ -352,7 +377,7 @@
           <i class="ph-bold ph-plus text-xl"></i>
         </button>
 
-        <input id="quick-task-input" type="text" placeholder="Add a task... (e.g. Call Mom tomorrow 5pm)"
+        <input id="quick-task-input" type="text" placeholder="Add a task…"
           onkeydown="if(event.key === 'Enter') handleQuickAdd()"
           class="w-full min-w-0 bg-transparent text-sm sm:text-base font-bold text-ink placeholder-slate-400 focus:outline-none px-1" />
 
@@ -386,6 +411,7 @@
           <span class="text-xs font-extrabold text-plum">All stats →</span>
         </div>
         <h2 id="today-greeting" class="text-xl sm:text-2xl font-bold text-ink mb-3">Let's crush today's goals!</h2>
+        <span id="today-progress" class="block" aria-hidden="true"><span id="today-progress-fill"></span></span>
         <div class="grid grid-cols-4 gap-2 text-center">
           <div class="rounded-2xl bg-white py-2"><div id="today-planned" class="font-display text-xl font-bold">0</div><div class="text-[10px] font-extrabold text-slate-600">📝 Planned</div></div>
           <div class="rounded-2xl bg-emerald-100 py-2"><div id="today-done" class="font-display text-xl font-bold">0</div><div class="text-[10px] font-extrabold text-slate-600">✅ Done</div></div>
@@ -402,8 +428,8 @@
             <span>Overdue Tasks</span>
             <span id="overdue-count" class="px-2 py-0.5 rounded-full bg-coral text-white text-xs font-black">0</span>
           </h3>
-          <button onclick="rescheduleAllOverdueToToday()" class="text-xs font-extrabold text-sky hover:underline">
-            Move one-time tasks to Today
+          <button onclick="rescheduleAllOverdueToToday()" title="Moves one-time tasks only" class="shrink-0 px-3 py-1.5 rounded-xl bg-white border-2 border-slate-200 text-xs font-extrabold text-sky hover:underline">
+            Move to Today
           </button>
         </div>
         <div id="overdue-list" class="space-y-3"></div>
@@ -421,6 +447,16 @@
         </div>
         <div id="today-list" class="space-y-3"></div>
       </div>
+    </section>
+
+    <!-- WEEKLY PLANNER -->
+    <section id="tab-week" class="tab-view hidden space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div><h2 class="text-xl font-bold text-ink">🗓️ This Week</h2><p id="week-range-label" class="text-xs font-bold text-slate-500">Plan your week, one day at a time</p></div>
+        <div class="flex gap-2"><button onclick="changeWeek(-1)" class="px-3 py-2 rounded-xl bg-white border-2 border-slate-200 font-black">‹</button><button onclick="changeWeek(0)" class="px-3 py-2 rounded-xl bg-plum text-white text-xs font-extrabold">Today</button><button onclick="changeWeek(1)" class="px-3 py-2 rounded-xl bg-white border-2 border-slate-200 font-black">›</button></div>
+      </div>
+      <div id="week-days" class="grid grid-cols-7 gap-1.5"></div>
+      <div id="week-task-list" class="space-y-3"></div>
     </section>
 
     <!-- TAB 2: ALL TASKS -->
@@ -502,6 +538,25 @@
           <div id="stat-ontime-rate" class="font-display text-2xl font-bold text-ink">100%</div>
           <div class="text-xs font-extrabold text-slate-400">On-Time Rate</div>
         </div>
+      </div>
+
+      <div class="rounded-3xl bg-[#24263D] border border-[#555982] p-4 sm:p-5 text-white shadow-card">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-extrabold uppercase tracking-wider text-sunny">🌟 Weekly consistency challenge</div>
+            <h3 class="font-display text-xl font-bold mt-1">7 out of 7 days</h3>
+            <p class="text-xs text-slate-300 mt-1">Earn a day by completing every task due that day, on time.</p>
+          </div>
+          <div class="text-right shrink-0"><div id="streak-weekly-goal" class="font-display text-3xl font-black text-mint">0/7</div><div id="streak-weekly-label" class="text-[10px] font-bold text-slate-400">days earned</div></div>
+        </div>
+        <div class="grid grid-cols-7 gap-2 mt-4" id="streak-weekly-dots" aria-label="Weekly streak progress"></div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div class="rounded-2xl bg-[#24263D] border border-[#555982] p-3 text-center"><div id="insight-pending" class="text-xl font-black text-sunny">0</div><div class="text-[10px] font-extrabold text-slate-400">Open tasks</div></div>
+        <div class="rounded-2xl bg-[#24263D] border border-[#555982] p-3 text-center"><div id="insight-overdue" class="text-xl font-black text-coral">0</div><div class="text-[10px] font-extrabold text-slate-400">Overdue</div></div>
+        <div class="rounded-2xl bg-[#24263D] border border-[#555982] p-3 text-center"><div id="insight-week" class="text-xl font-black text-mint">0%</div><div class="text-[10px] font-extrabold text-slate-400">This week done</div></div>
+        <div class="rounded-2xl bg-[#24263D] border border-[#555982] p-3 text-center"><div id="insight-today" class="text-xl font-black text-sky">0</div><div class="text-[10px] font-extrabold text-slate-400">Done today</div></div>
       </div>
 
       <!-- Last 7 Days Completion Bar Chart -->
@@ -626,6 +681,7 @@
       <span>Today</span>
       <span id="badge-today-mobile" class="hidden absolute -top-1 right-1 px-1.5 text-[10px] rounded-full bg-coral text-white font-black">0</span>
     </button>
+    <button onclick="switchTab('week')" data-tab="week" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-1.5 min-w-[52px] rounded-2xl text-[11px] font-extrabold"><i class="ph-bold ph-calendar-dots text-lg"></i><span>Week</span></button>
     <button onclick="switchTab('all')" data-tab="all" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-1.5 min-w-[52px] rounded-2xl text-[11px] font-extrabold">
       <i class="ph-bold ph-list-checks text-xl"></i>
       <span>All</span>
@@ -678,18 +734,11 @@
             class="w-full px-4 py-3 rounded-2xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-bold text-ink" />
         </div>
 
-        <!-- Notes -->
-        <div id="task-notes-row">
-          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Notes (Optional)</label>
-          <textarea id="task-notes" rows="2" placeholder="Add extra details, links, or sub-steps..."
-            class="w-full px-4 py-2.5 rounded-2xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-semibold text-sm text-ink"></textarea>
-        </div>
-
         <!-- Date & Optional Time -->
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="task-date" class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Due Date *</label>
-            <input id="task-date" type="date" oninput="clearDateError()"
+            <input id="task-date" type="date" oninput="clearDateError();updateRepeatPreview()"
               class="w-full px-3.5 py-2.5 rounded-2xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-bold text-sm text-ink" />
             <div class="flex gap-2 mt-1.5">
               <button type="button" onclick="pickDate(getTodayISO())" class="px-2.5 py-1 rounded-xl bg-sunny/40 text-[11px] font-extrabold">Today</button>
@@ -705,6 +754,16 @@
             <input id="task-time" type="time"
               class="w-full px-3.5 py-2.5 rounded-2xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-bold text-sm text-ink" />
           </div>
+        </div>
+
+        <details id="task-advanced-options" class="rounded-2xl border-2 border-slate-200 bg-white/50 p-3">
+          <summary class="cursor-pointer text-sm font-extrabold text-plum">✨ More options · notes, repeat & category</summary>
+          <div class="space-y-4 mt-3">
+        <!-- Notes -->
+        <div id="task-notes-row">
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Notes (Optional)</label>
+          <textarea id="task-notes" rows="2" placeholder="Add extra details, links, or sub-steps..."
+            class="w-full px-4 py-2.5 rounded-2xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-semibold text-sm text-ink"></textarea>
         </div>
 
         <!-- Repeat (Optional) & Type -->
@@ -723,12 +782,12 @@
             <div id="custom-repeat-options" class="hidden mt-2 grid grid-cols-2 gap-2">
               <div>
                 <label for="task-repeat-interval" class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">Every</label>
-                <input id="task-repeat-interval" type="number" min="1" max="365" value="2"
+                <input id="task-repeat-interval" type="number" min="1" max="365" value="2" oninput="updateRepeatPreview()"
                   class="w-full px-3 py-2 rounded-xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-bold text-sm text-ink" />
               </div>
               <div>
                 <label for="task-repeat-unit" class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">Unit</label>
-                <select id="task-repeat-unit" class="w-full px-3 py-2 rounded-xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-bold text-sm text-ink">
+                <select id="task-repeat-unit" onchange="updateRepeatPreview()" class="w-full px-3 py-2 rounded-xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-bold text-sm text-ink">
                   <option value="days">Days</option>
                   <option value="weeks">Weeks</option>
                   <option value="months">Months</option>
@@ -737,6 +796,7 @@
               <p class="col-span-2 text-[11px] font-semibold text-slate-500">Repeats every chosen number of days, weeks, or months.</p>
             </div>
           </div>
+          <p id="repeat-preview" class="mt-2 text-[11px] font-extrabold text-mint">Choose a date and repeat rule to preview the next occurrence.</p>
           <fieldset>
             <legend class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Type</legend>
             <div class="grid grid-cols-2 gap-2">
@@ -745,6 +805,9 @@
             </div>
           </fieldset>
         </div>
+
+          </div>
+        </details>
 
         <!-- Status Toggle (Helpful when editing completed/active tasks) -->
         <div id="edit-status-row" class="hidden flex items-center justify-between bg-white px-4 py-3 rounded-2xl border-2 border-slate-200">
@@ -872,6 +935,7 @@
           Complete Now! 🎉
         </button>
       </div>
+      <button onclick="dismissReminder()" class="text-xs font-extrabold text-slate-500 underline">Dismiss</button>
     </div>
   </div>
 
@@ -1049,7 +1113,7 @@
     let activeTab = 'today';
     let allFilter = 'all';
     let currentReminderTaskId = null;
-    let triggeredReminders = new Set();
+    let triggeredReminders = new Set(JSON.parse(localStorage.getItem('karmatask_reminded') || '[]'));
     let recognition = null;
     let voiceTarget = 'quick';
 
@@ -1171,6 +1235,7 @@
         ];
         tasks = normalizeTasks(tasks);
         saveTasksToStorage();
+        tasks.forEach(skipPastReminder);
       }
     }
 
@@ -1224,6 +1289,7 @@
       });
 
       if (tabName === 'stats') renderStats();
+      if (tabName === 'week') renderWeek();
       if (tabName === 'geeta') renderDailyGeeta();
       window.scrollTo(0, 0);
     }
@@ -1250,7 +1316,9 @@
         notes: String(t.notes || ''),
         dueDate: /^\d{4}-\d{2}-\d{2}$/.test(t.dueDate) ? t.dueDate : '',
         dueTime: /^\d{2}:\d{2}$/.test(t.dueTime) ? t.dueTime : '',
-        repeat: ['daily', 'weekdays', 'weekly', 'monthly'].includes(t.repeat) ? t.repeat : 'none',
+        repeat: ['daily', 'weekdays', 'weekly', 'monthly', 'custom'].includes(t.repeat) ? t.repeat : 'none',
+        repeatInterval: Math.max(1, Math.min(365, Number(t.repeatInterval) || 1)),
+        repeatUnit: ['days','weeks','months'].includes(t.repeatUnit) ? t.repeatUnit : 'days',
         category: t.category === 'work' ? 'work' : 'personal',
         completed: !!t.completed,
         completedAt: typeof t.completedAt === 'string' ? t.completedAt : null
@@ -1426,6 +1494,15 @@
     function toggleCustomRepeatOptions() {
       const isCustom = document.getElementById('task-repeat').value === 'custom';
       document.getElementById('custom-repeat-options').classList.toggle('hidden', !isCustom);
+      updateRepeatPreview();
+    }
+
+    function updateRepeatPreview() {
+      const el=document.getElementById('repeat-preview'); if(!el) return;
+      const rule=document.getElementById('task-repeat').value; const date=document.getElementById('task-date').value;
+      if(rule==='none'||!date){el.textContent='Choose a date and repeat rule to preview the next occurrence.';return;}
+      const next=getNextOccurrenceDate(date,rule,Number(date.slice(8)),document.getElementById('task-repeat-interval').value,document.getElementById('task-repeat-unit').value);
+      el.textContent=`Next occurrence: ${formatFriendlyDate(next)} (${next})`;
     }
 
     function openTaskModal(taskId = null, prefill = null) {
@@ -1433,15 +1510,15 @@
       document.getElementById('task-form').reset();
       clearDateError();
       document.getElementById('delete-choice').classList.add('hidden');
-      modalFromQuickAdd = !!prefill;
+      modalFromQuickAdd = !!(prefill && prefill.title);
       document.getElementById('task-notes-row').classList.toggle('hidden', modalFromQuickAdd);
 
       const task = taskId ? tasks.find(t => t.id === taskId) : null;
       if (taskId && !task) return;
       const data = task || prefill || {};
 
-      const heading = task ? 'Edit Task' : prefill ? 'Confirm your task' : 'New Task';
-      const icon = task ? 'ph-pencil-simple' : prefill ? 'ph-calendar-check' : 'ph-plus-circle';
+      const heading = task ? 'Edit Task' : modalFromQuickAdd ? 'Confirm your task' : 'New Task';
+      const icon = task ? 'ph-pencil-simple' : modalFromQuickAdd ? 'ph-calendar-check' : 'ph-plus-circle';
       document.getElementById('modal-title').innerHTML = `<span class="w-8 h-8 rounded-xl bg-sunny/40 text-amber-700 flex items-center justify-center"><i class="ph-bold ${icon}"></i></span><span>${heading}</span>`;
 
       document.getElementById('task-id').value = task ? task.id : '';
@@ -1454,6 +1531,8 @@
       document.getElementById('task-repeat-interval').value = data.repeatInterval || 2;
       document.getElementById('task-repeat-unit').value = data.repeatUnit || 'days';
       toggleCustomRepeatOptions();
+      updateRepeatPreview();
+      document.getElementById('task-advanced-options').open = !!(task || data.notes || data.repeat && data.repeat !== 'none' || data.category === 'work');
       setTaskType(data.category);
       document.getElementById('task-completed-checkbox').checked = !!(task && task.completed);
       document.getElementById('edit-status-row').classList.toggle('hidden', !task);
@@ -1503,6 +1582,7 @@
           completedAt: isCompleted ? (existing.completedAt || new Date().toISOString()) : null
         });
         markChanged(existing);
+        skipPastReminder(existing);
         if (!wasCompleted && isCompleted) {
           triggerCelebration();
           const next = spawnNext(existing);
@@ -1520,6 +1600,7 @@
         };
         if (repeat !== 'none') newTask.seriesId = newTask.id;
         tasks.unshift(newTask);
+        skipPastReminder(newTask);
         pushTaskToGoogle(newTask);
         showToast('New task scheduled! 🚀');
         if (modalFromQuickAdd) document.getElementById('quick-task-input').value = '';
@@ -1619,7 +1700,8 @@
       daily: 'Daily',
       weekdays: 'Weekdays',
       weekly: 'Weekly',
-      monthly: 'Monthly'
+      monthly: 'Monthly',
+      custom: 'Custom'
     };
 
     function formatFriendlyDate(isoDate) {
@@ -1710,6 +1792,25 @@
       renderHomeStats();
       renderSearch();
       if (activeTab === 'stats') renderStats();
+      if (activeTab === 'week') renderWeek();
+    }
+
+    let weekOffset = 0;
+    let selectedWeekDate = getTodayISO();
+    function changeWeek(delta) { weekOffset = delta === 0 ? 0 : weekOffset + delta; if (delta === 0) selectedWeekDate = getTodayISO(); renderWeek(); }
+    function renderWeek() {
+      const today = new Date(getTodayISO() + 'T12:00:00');
+      const monday = new Date(today); monday.setDate(today.getDate() - ((today.getDay() + 6) % 7) + weekOffset * 7);
+      const dates = Array.from({length:7}, (_,i) => { const d=new Date(monday); d.setDate(monday.getDate()+i); return isoOf(d); });
+      if (!dates.includes(selectedWeekDate)) selectedWeekDate = dates[0];
+      const fmt = d => new Date(d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});
+      document.getElementById('week-range-label').textContent = `${fmt(dates[0])} – ${fmt(dates[6])}`;
+      document.getElementById('week-days').innerHTML = dates.map(d => {
+        const count=tasks.filter(t=>!t.completed&&t.dueDate===d).length; const chosen=d===selectedWeekDate;
+        return `<button onclick="selectedWeekDate='${d}';renderWeek()" class="rounded-2xl p-2 border-2 ${chosen?'bg-plum text-white border-plum':'bg-white text-ink border-slate-200'}"><div class="text-[10px] font-black">${new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'})}</div><div class="text-lg font-black">${Number(d.slice(8))}</div><div class="text-[11px] font-black" aria-label="${count} open task${count===1?'':'s'}">${count ? '●' + count : '–'}</div></button>`;
+      }).join('');
+      const list=tasks.filter(t=>t.dueDate===selectedWeekDate).sort((a,b)=>(a.dueTime||'99:99').localeCompare(b.dueTime||'99:99'));
+      document.getElementById('week-task-list').innerHTML = `<div class="flex items-center justify-between"><h3 class="font-extrabold text-ink">${fmt(selectedWeekDate)} · ${new Date(selectedWeekDate+'T12:00:00').toLocaleDateString(undefined,{weekday:'long'})}</h3><button onclick="openTaskModal(null,{dueDate:'${selectedWeekDate}'})" class="text-xs font-extrabold text-plum">+ Add task</button></div>` + (list.length?list.map(t=>createTaskCardHTML(t,false)).join(''):'<div class="rounded-3xl border-2 border-dashed border-slate-300 p-6 text-center text-slate-500 font-bold">🌱 Nothing planned yet. Enjoy the breathing room or add a task!</div>');
     }
 
     function renderSearch() {
@@ -1772,6 +1873,7 @@
       const totalTodayAll = dueToday.length + completedToday.length;
       const pct = totalTodayAll === 0 ? 0 : Math.round((completedToday.length / totalTodayAll) * 100);
       document.getElementById('today-percent').textContent = `${pct}%`;
+      document.getElementById('today-progress-fill').style.width = `${pct}%`;
       document.getElementById('today-planned').textContent = totalTodayAll;
       document.getElementById('today-done').textContent = completedToday.length;
 
@@ -1853,15 +1955,29 @@
     // =========================================================================
     // 7. CREATIVE & MEANINGFUL STATS ENGINE
     // =========================================================================
+    function isSuccessfulStreakDay(iso) {
+      const due = tasks.filter(t => !t.deleted && t.dueDate === iso);
+      return due.length > 0 && due.every(t => {
+        if (!t.completed) return false;
+        const completedOn = t.completedAt ? isoOf(new Date(t.completedAt)) : (t.dueDate || null);
+        return !!completedOn && completedOn <= iso;
+      });
+    }
+
     function computeStats() {
       const completed = tasks.filter(t => t.completed);
-      const doneDay = t => t.completedAt ? isoOf(new Date(t.completedAt)) : t.dueDate; // local date, not UTC
-      const doneDates = new Set(completed.map(doneDay).filter(Boolean));
+      const doneDay = t => t.completedAt ? isoOf(new Date(t.completedAt)) : (t.dueDate || null); // local calendar date
+
+      // A streak day is earned only when every task scheduled for that date
+      // is completed on time. Late completion of an overdue task never earns
+      // a streak day (neither on its due date nor on the day it is completed).
+      const isSuccessfulDay = isSuccessfulStreakDay;
 
       let streak = 0;
       const cursor = new Date();
-      if (!doneDates.has(isoOf(cursor))) cursor.setDate(cursor.getDate() - 1);
-      while (doneDates.has(isoOf(cursor))) {
+      cursor.setHours(12, 0, 0, 0);
+      if (!isSuccessfulDay(isoOf(cursor))) cursor.setDate(cursor.getDate() - 1);
+      while (isSuccessfulDay(isoOf(cursor))) {
         streak++;
         cursor.setDate(cursor.getDate() - 1);
       }
@@ -1870,14 +1986,24 @@
       const days = [];
       for (let i = 6; i >= 0; i--) {
         const d = new Date();
+        d.setHours(12, 0, 0, 0);
         d.setDate(d.getDate() - i);
         const iso = isoOf(d);
         days.push({
           label: d.toLocaleDateString('en-US', { weekday: 'short' }),
           count: completed.filter(t => t.completedAt && doneDay(t) === iso).length,
-          isToday: i === 0
+          isToday: i === 0,
+          streakDay: isSuccessfulDay(iso)
         });
       }
+      const weekStart = new Date();
+      weekStart.setHours(12, 0, 0, 0);
+      weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
+      const weekGoalDays = Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(weekStart);
+        d.setDate(d.getDate() + i);
+        return isSuccessfulDay(isoOf(d));
+      }).filter(Boolean).length;
 
       return {
         completed,
@@ -1886,7 +2012,9 @@
         streak,
         onTimeRate: completed.length === 0 ? 100 : Math.round((onTime / completed.length) * 100),
         days,
-        week: days.reduce((sum, d) => sum + d.count, 0)
+        week: days.reduce((sum, d) => sum + d.count, 0),
+        weekGoalDays,
+        weekGoalTarget: 7
       };
     }
 
@@ -1896,7 +2024,27 @@
     }
 
     function renderStats() {
-      const { completed, totalDone, xp, streak, onTimeRate, days } = computeStats();
+      const todayISO=getTodayISO(); const weekStart=new Date(todayISO+'T12:00:00'); weekStart.setDate(weekStart.getDate()-((weekStart.getDay()+6)%7)); const weekStartISO=isoOf(weekStart);
+      const weekTasks=tasks.filter(t=>t.dueDate>=weekStartISO&&t.dueDate<=todayISO); const weekDone=weekTasks.filter(t=>t.completed).length;
+      document.getElementById('insight-pending').textContent=tasks.filter(t=>!t.completed).length;
+      document.getElementById('insight-overdue').textContent=tasks.filter(t=>!t.completed&&t.dueDate&&t.dueDate<todayISO).length;
+      document.getElementById('insight-week').textContent=(weekTasks.length?Math.round(weekDone/weekTasks.length*100):0)+'%';
+      document.getElementById('insight-today').textContent=tasks.filter(t=>t.completed&&t.completedAt&&isoOf(new Date(t.completedAt))===todayISO).length;
+      const { completed, totalDone, xp, streak, onTimeRate, days, weekGoalDays, weekGoalTarget } = computeStats();
+      const goalCount = document.getElementById('streak-weekly-goal');
+      if (goalCount) goalCount.textContent = `${weekGoalDays}/${weekGoalTarget}`;
+      const goalLabel = document.getElementById('streak-weekly-label');
+      if (goalLabel) goalLabel.textContent = weekGoalDays === 7 ? 'goal achieved! 🎉' : 'days earned';
+      const goalDots = document.getElementById('streak-weekly-dots');
+      if (goalDots) {
+        const monday = new Date(); monday.setHours(12,0,0,0); monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
+        goalDots.innerHTML = Array.from({length:7}, (_,i) => {
+          const d = new Date(monday); d.setDate(d.getDate()+i);
+          const earned = isSuccessfulStreakDay(isoOf(d));
+          const today = isoOf(d) === getTodayISO();
+          return `<div class="rounded-xl py-2 text-center border ${earned ? 'bg-mint text-[#17182B] border-mint' : 'bg-[#30334F] text-slate-300 border-[#555982]'} ${today ? 'ring-2 ring-sunny ring-offset-1 ring-offset-[#24263D]' : ''}"><div class="text-[10px] font-black">${['M','T','W','T','F','S','S'][i]}</div><div class="text-xs mt-1">${earned ? '✓' : '·'}</div></div>`;
+        }).join('');
+      }
 
       let rankTitle = 'Seedling Planner 🌱';
       if (xp >= 500) rankTitle = 'Karma Grandmaster 👑';
@@ -1997,26 +2145,11 @@
       showToast('Shloka & explanation copied! 🙏');
     }
 
-    function copyDailyShloka() {
-      const chap = document.getElementById('geeta-chapter-badge').textContent;
-      const sanskrit = document.getElementById('geeta-sanskrit').textContent;
-      const hindi = document.getElementById('geeta-hindi').textContent;
-      const fullText = `🕉️ श्रीमद्भगवद्गीता (${chap})\n\n${sanskrit}\n\nभावार्थ:\n${hindi}`;
-
-      const temp = document.createElement('textarea');
-      temp.value = fullText;
-      document.body.appendChild(temp);
-      temp.select();
-      document.execCommand('copy');
-      document.body.removeChild(temp);
-      showToast('Shloka copied to clipboard! 🙏');
-    }
-
     // =========================================================================
     // 9. VOICE INPUT & NATURAL LANGUAGE PARSER
     // =========================================================================
     function parseNaturalTaskText(raw) {
-      let text = raw;
+      let text = raw.replace(/\b([ap])\.\s?m\b\.?/gi, '$1m'); // speech often writes "p.m."
       let dueDate = '';
       let dueTime = '';
       let repeat = 'none';
@@ -2143,27 +2276,46 @@
       });
     }
 
+    const REMINDED_KEY = 'karmatask_reminded'; // reminders already answered, so they survive a reload
+
+    const reminderKeyOf = task => `${task.id}_${task.dueDate}_${task.dueTime}`;
+    const readSnoozed = () => JSON.parse(localStorage.getItem(SNOOZE_KEY) || '{}');
+
+    function markReminded(task) {
+      if (triggeredReminders.has(reminderKeyOf(task))) return;
+      triggeredReminders.add(reminderKeyOf(task));
+      localStorage.setItem(REMINDED_KEY, JSON.stringify([...triggeredReminders].slice(-300)));
+    }
+
+    // A task saved with a time that has already passed should not pop up straight away
+    function skipPastReminder(task) {
+      if (task.dueDate && task.dueTime && new Date(`${task.dueDate}T${task.dueTime}`) <= new Date()) markReminded(task);
+    }
+
+    // One popup at a time; the others wait their turn
     function checkReminders() {
+      const modal = document.getElementById('reminder-alert-modal');
+      if (!modal.classList.contains('hidden')) {
+        const shown = tasks.find(t => t.id === currentReminderTaskId);
+        if (shown && !shown.completed) return;
+        modal.classList.add('hidden'); // completed or removed meanwhile
+      }
+
       const now = new Date();
       const todayISO = getTodayISO();
       const currentHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-      const snoozedMap = JSON.parse(localStorage.getItem(SNOOZE_KEY) || '{}');
+      const snoozedMap = readSnoozed();
 
-      for (const task of tasks) {
-        if (task.completed || !task.dueDate || !task.dueTime) continue;
+      const due = tasks.filter(task => {
+        if (task.completed || !task.dueDate || !task.dueTime) return false;
+        const snooze = snoozedMap[task.id];
+        if (snooze && snooze.key === reminderKeyOf(task)) return Date.now() >= snooze.until;
+        if (triggeredReminders.has(reminderKeyOf(task))) return false;
+        // Also catches reminders missed earlier today while the app was closed
+        return task.dueDate === todayISO && task.dueTime <= currentHHMM;
+      }).sort((a, b) => (a.dueDate + a.dueTime).localeCompare(b.dueDate + b.dueTime));
 
-        // Check snooze
-        if (snoozedMap[task.id] && Date.now() < snoozedMap[task.id]) continue;
-
-        const reminderKey = `${task.id}_${task.dueDate}_${task.dueTime}`;
-        if (triggeredReminders.has(reminderKey)) continue;
-
-        if (task.dueDate === todayISO && task.dueTime === currentHHMM) {
-          triggeredReminders.add(reminderKey);
-          triggerTaskReminder(task);
-          break;
-        }
-      }
+      if (due.length) triggerTaskReminder(due[0]);
     }
 
     function triggerTaskReminder(task) {
@@ -2190,25 +2342,34 @@
       }
     }
 
-    function snoozeReminder() {
-      if (currentReminderTaskId) {
-        const snoozedMap = JSON.parse(localStorage.getItem(SNOOZE_KEY) || '{}');
-        snoozedMap[currentReminderTaskId] = Date.now() + 10 * 60 * 1000;
+    // Closes the popup, remembers the answer and shows the next waiting reminder
+    function closeReminder(snoozeMinutes = 0) {
+      const task = tasks.find(t => t.id === currentReminderTaskId);
+      if (task) {
+        const snoozedMap = readSnoozed();
+        if (snoozeMinutes) snoozedMap[task.id] = { key: reminderKeyOf(task), until: Date.now() + snoozeMinutes * 60000 };
+        else delete snoozedMap[task.id];
         localStorage.setItem(SNOOZE_KEY, JSON.stringify(snoozedMap));
-        // Allow re-triggering after snooze
-        triggeredReminders.forEach(k => {
-          if (k.startsWith(currentReminderTaskId)) triggeredReminders.delete(k);
-        });
-        showToast('Snoozed for 10 minutes 💤');
+        markReminded(task);
       }
+      currentReminderTaskId = null;
       document.getElementById('reminder-alert-modal').classList.add('hidden');
+      setTimeout(checkReminders, 600);
+    }
+
+    function snoozeReminder() {
+      closeReminder(10);
+      showToast('Snoozed for 10 minutes 💤');
+    }
+
+    function dismissReminder() {
+      closeReminder();
     }
 
     function completeFromReminder() {
-      if (currentReminderTaskId) {
-        toggleTaskComplete(currentReminderTaskId);
-      }
-      document.getElementById('reminder-alert-modal').classList.add('hidden');
+      const task = tasks.find(t => t.id === currentReminderTaskId);
+      closeReminder();
+      if (task && !task.completed) toggleTaskComplete(task.id);
     }
 
     // =========================================================================
