@@ -2364,6 +2364,20 @@
       return true;
     }
 
+    // A linked task is gone if Google marks it deleted, or its list still exists but no longer has it.
+    // Tasks from lists this account does not have are left alone (e.g. a different sign-in).
+    function removeTasksDeletedInGoogle(listIds, seenIds, deletedIds) {
+      const gone = tasks
+        .filter(t => t.googleTaskId && !seenIds.has(t.googleTaskId) &&
+          (deletedIds.has(t.googleTaskId) || listIds.has(t.googleListId)))
+        .sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''));
+      gone.forEach(task => {
+        spawnNext(task); // deleting one occurrence does not end a repeating task
+        tasks = tasks.filter(t => t !== task);
+      });
+      return gone.length;
+    }
+
     async function syncWithGoogleTasks() {
       if (!googleAccessToken || isSyncing) return;
       isSyncing = true;
@@ -2376,12 +2390,19 @@
         // Every task list in the account, not only the default one
         const lists = await fetchAllPages(`${TASKS_API}/users/@me/lists`);
         let received = 0;
+        const seenIds = new Set();
+        const deletedIds = new Set();
         for (const list of lists) {
           const items = await fetchAllPages(listUrl(list.id), {
-            showCompleted: 'true', showHidden: 'true', showAssigned: 'true'
+            showCompleted: 'true', showHidden: 'true', showAssigned: 'true', showDeleted: 'true'
           });
-          items.forEach(item => { if (mergeRemoteTask(item, list)) received++; });
+          items.forEach(item => {
+            (item.deleted ? deletedIds : seenIds).add(item.id);
+            if (mergeRemoteTask(item, list)) received++;
+          });
         }
+        // Reached only after every list and page loaded without an error
+        const removed = removeTasksDeletedInGoogle(new Set(lists.map(l => l.id)), seenIds, deletedIds);
 
         tasks.filter(t => t.completed).forEach(t => spawnNext(t));
         rollRecurringTasks();
@@ -2401,7 +2422,7 @@
         lastSyncAt = Date.now();
         showToast(failed
           ? `Synced, but ${failed} task(s) did not upload. Sync again later.`
-          : `Synced ${received} Google task(s) from ${lists.length} list(s) ☁️`);
+          : `Synced ${received} Google task(s) from ${lists.length} list(s)${removed ? `, removed ${removed} deleted in Google` : ''} ☁️`);
       } catch (err) {
         console.error(err);
         saveTasksToStorage();
