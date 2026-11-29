@@ -6,7 +6,7 @@
   <title>KarmaTask — Playful Task Planner & Daily Wisdom</title>
   <!-- Install as a mobile app -->
   <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#FFE3EC">
+  <meta name="theme-color" content="#222439">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <!-- Tailwind CSS -->
@@ -198,6 +198,68 @@
     html.no-icons i.ph-warning-circle::before { content: "⚠️"; }
     html.no-icons i.ph-waveform::before { content: "〰"; }
     html.no-icons i.ph-x::before { content: "✕"; }
+
+    /* Make room for the "Reconnect" label on narrow phones */
+    @media (max-width: 639px) {
+      html.needs-reconnect #sync-spin-icon, html.needs-reconnect #sync-indicator { display: none; }
+      html.needs-reconnect #btn-google-sync { background: #FFD166; border-color: #2D3142; padding-left: .5rem; padding-right: .5rem; }
+      header .btn-bouncy.p-2\.5 { padding: .5rem; }
+    }
+    @media (max-width: 340px) {
+      html.needs-reconnect header .wiggle { display: none; }
+    }
+
+    /* ===== Dark theme ===== */
+    :root { color-scheme: dark; }
+    html body { background-color: #151626; color: #ECEDF7; }
+    html body.bg-dots {
+      background-image:
+        radial-gradient(circle at 8% 12%, rgba(255,107,107,.14) 0 90px, transparent 91px),
+        radial-gradient(circle at 92% 22%, rgba(108,92,231,.22) 0 120px, transparent 121px),
+        radial-gradient(circle at 12% 82%, rgba(6,214,160,.12) 0 130px, transparent 131px),
+        radial-gradient(circle at 88% 88%, rgba(255,209,102,.10) 0 100px, transparent 101px),
+        radial-gradient(#2E3050 1.6px, transparent 1.6px);
+    }
+    html body header { background: linear-gradient(100deg, #2D1F38, #262846 50%, #17323A) !important; border-color: #4A4D75 !important; }
+    html body .bg-white, html body .bg-white\/80, html body .bg-white\/90, html body .bg-white\/95 { background-color: #222439; }
+    html body .bg-cream, html body .bg-cream\/90 { background-color: #1B1D30; }
+    html body .bg-slate-100, html body .bg-slate-200, html body .bg-slate-50\/80 { background-color: #303350; }
+    html body .bg-peach, html body .bg-rose-50, html body .bg-rose-50\/40, html body .bg-rose-100 { background-color: #45222F; }
+    html body .bg-amber-100, html body .bg-amber-100\/80, html body .bg-amber-100\/50, html body .bg-amber-50\/90, html body .bg-orange-100 { background-color: #42331A; }
+    html body .bg-emerald-100 { background-color: #143D33; }
+    html body .bg-sky-100, html body .bg-sky-50 { background-color: #17364C; }
+    html body .bg-purple-100, html body .bg-indigo-50 { background-color: #33295A; }
+    html body .bg-ink { background-color: #3A3D63; }
+    html body .bg-ink\/50, html body .bg-ink\/60 { background-color: rgba(5,6,14,.75); }
+    html body .text-ink, html body .text-slate-700 { color: #ECEDF7; }
+    html body .text-slate-600 { color: #C9CBE0; }
+    html body .text-slate-500, html body .text-slate-400 { color: #A3A6C4; }
+    html body .text-plum, html body .text-indigo-600, html body .text-purple-700 { color: #BCB2FF; }
+    html body .text-sky, html body .text-sky-700 { color: #7DD3FC; }
+    html body .text-emerald-600 { color: #5EEAD4; }
+    html body .text-amber-600, html body .text-amber-700, html body .text-amber-700\/80, html body .text-amber-800, html body .text-amber-800\/80, html body .text-amber-900, html body .text-amber-900\/90, html body .text-amber-950 { color: #FFD98A; }
+    html body .bg-mint.text-ink { color: #10231E; }
+    html body .border-slate-200, html body .border-slate-300 { border-color: #44476A; }
+    html body .border-amber-100, html body .border-amber-100\/70, html body .border-amber-200, html body .border-amber-200\/60, html body .border-amber-200\/70, html body .border-amber-200\/80, html body .border-rose-200 { border-color: #5C4A33; }
+    /* sticker outlines and shadows */
+    html body main .rounded-3xl.border-2, html body #quick-add-section > div, html body #search-box { border-color: #5B5F8C; box-shadow: 4px 5px 0 #07080F; }
+    html body main .rounded-3xl.border-dashed { border-color: #6A5FA8; box-shadow: none; }
+    html body main .task-card.border-2 { box-shadow: 4px 5px 0 #07080F; }
+    html body main .task-card.is-overdue.border-2 { background: #351D2B; border-color: #F0616D; box-shadow: 4px 5px 0 #6E1F2C; }
+    html body #task-modal > div, html body #sync-modal > div, html body #note-modal > div, html body #backup-modal > div { border-color: #5B5F8C; box-shadow: 8px 8px 0 #07080F; }
+    /* gradient cards */
+    html body main .bg-gradient-to-r { background-image: linear-gradient(100deg, #3B3020, #3A2638 60%, #3F2230); }
+    html body main #tab-geeta > div { background-image: linear-gradient(180deg, #33291A, #26222C 60%, #222439); }
+    html body input, html body textarea, html body select { color: #ECEDF7; }
+    html body input::placeholder, html body textarea::placeholder { color: #8F93B5; }
+    html body .type-option input:checked + span { background: #6C5CE7; border-color: #BCB2FF; color: #fff; }
+    html body .note-card.border-2:nth-child(4n+1) { background: #46401C; }
+    html body .note-card.border-2:nth-child(4n+2) { background: #47243A; }
+    html body .note-card.border-2:nth-child(4n+3) { background: #163F36; }
+    html body .note-card.border-2:nth-child(4n)   { background: #1D3555; }
+    html body .note-card p { color: #F1F2FA; }
+    html.needs-reconnect body #btn-google-sync { background: #FFD166; color: #1B1D30; }
+    html body .nav-tab-btn:not(.is-active):hover { background: #303350; }
   </style>
 </head>
 <body class="bg-dots min-h-screen pb-28 sm:pb-12">
@@ -231,11 +293,11 @@
         </button>
 
         <!-- Google Tasks Sync Button -->
-        <button id="btn-google-sync" onclick="openSyncModal()"
+        <button id="btn-google-sync" onclick="onSyncButton()"
           class="btn-bouncy flex items-center gap-2 px-3 py-2 rounded-2xl bg-white border-2 border-slate-200 hover:border-sky text-xs sm:text-sm font-extrabold text-ink shadow-playful-sm">
           <span id="sync-indicator" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
           <i class="ph-bold ph-arrows-clockwise text-sky text-base" id="sync-spin-icon"></i>
-          <span id="sync-label" class="hidden xs:inline sm:inline">Local Mode</span>
+          <span id="sync-label" class="hidden sm:inline">Local Mode</span>
         </button>
       </div>
     </div>
@@ -977,6 +1039,10 @@
     // Google Tasks OAuth state
     let googleAccessToken = null;
     let isSyncing = false;
+    const GOOGLE_TOKEN_KEY = 'karmatask_google_token';   // short-lived pass, never part of backups
+    const GOOGLE_LINKED_KEY = 'karmatask_google_linked'; // remembers that sync was set up
+    let googleTokenExpiresAt = 0;
+    let lastSyncAt = 0;
     const pushQueue = new Map();
     let tokenClient = null;
 
@@ -992,6 +1058,9 @@
       initNotificationIcon();
       initGoogleClientIdFromStorage();
       renderAllViews();
+      restoreGoogleSession();
+      document.addEventListener('visibilitychange', onAppResume);
+      setInterval(checkGoogleExpiry, 30000);
 
       // Start background reminder check every 15 seconds
       setInterval(checkReminders, 15000);
@@ -2111,6 +2180,47 @@
       }
     }
 
+    function onSyncButton() {
+      checkGoogleExpiry();
+      if (!googleAccessToken && localStorage.getItem(GOOGLE_LINKED_KEY) && typeof google !== 'undefined') {
+        connectGoogleTasks();
+      } else {
+        openSyncModal();
+      }
+    }
+
+    function restoreGoogleSession() {
+      if (!localStorage.getItem(GOOGLE_LINKED_KEY)) return;
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(GOOGLE_TOKEN_KEY)); } catch (e) {}
+      if (saved && saved.token && saved.expiresAt > Date.now()) {
+        googleAccessToken = saved.token;
+        googleTokenExpiresAt = saved.expiresAt;
+        updateSyncUIState(true);
+        if (navigator.onLine) syncWithGoogleTasks();
+      } else {
+        expireGoogleSession();
+      }
+    }
+
+    function expireGoogleSession() {
+      googleAccessToken = null;
+      googleTokenExpiresAt = 0;
+      localStorage.removeItem(GOOGLE_TOKEN_KEY);
+      updateSyncUIState(false);
+    }
+
+    function checkGoogleExpiry() {
+      if (googleAccessToken && Date.now() >= googleTokenExpiresAt) expireGoogleSession();
+    }
+
+    // Coming back to the app: pull changes if it has been a few minutes
+    function onAppResume() {
+      if (document.visibilityState !== 'visible') return;
+      checkGoogleExpiry();
+      if (googleAccessToken && navigator.onLine && Date.now() - lastSyncAt > 5 * 60000) syncWithGoogleTasks();
+    }
+
     function openSyncModal() {
       document.getElementById('sync-modal').classList.remove('hidden');
     }
@@ -2141,18 +2251,22 @@
             return;
           }
           googleAccessToken = resp.access_token;
+          googleTokenExpiresAt = Date.now() + (Number(resp.expires_in || 3600) - 60) * 1000;
+          localStorage.setItem(GOOGLE_TOKEN_KEY, JSON.stringify({ token: googleAccessToken, expiresAt: googleTokenExpiresAt }));
+          localStorage.setItem(GOOGLE_LINKED_KEY, '1');
           updateSyncUIState(true);
           closeSyncModal();
           await syncWithGoogleTasks();
         }
       });
 
-      tokenClient.requestAccessToken({ prompt: 'consent' });
+      // Ask for full consent only the first time
+      tokenClient.requestAccessToken({ prompt: localStorage.getItem(GOOGLE_LINKED_KEY) ? '' : 'consent' });
     }
 
     function disconnectGoogleTasks() {
-      googleAccessToken = null;
-      updateSyncUIState(false);
+      localStorage.removeItem(GOOGLE_LINKED_KEY);
+      expireGoogleSession();
       showToast('Disconnected from Google Tasks');
     }
 
@@ -2162,6 +2276,9 @@
       const modalStatus = document.getElementById('modal-sync-status-text');
       const disconnectBtn = document.getElementById('btn-google-disconnect');
 
+      const needsReconnect = !connected && !!localStorage.getItem(GOOGLE_LINKED_KEY);
+      label.classList.toggle('hidden', !needsReconnect); // visible on phones only when a tap is needed
+      document.documentElement.classList.toggle('needs-reconnect', needsReconnect);
       if (connected) {
         indicator.classList.remove('bg-amber-400');
         indicator.classList.add('bg-mint');
@@ -2172,8 +2289,9 @@
       } else {
         indicator.classList.add('bg-amber-400');
         indicator.classList.remove('bg-mint');
-        label.textContent = 'Local Mode';
-        modalStatus.textContent = 'Not connected (Saving locally)';
+        const linked = !!localStorage.getItem(GOOGLE_LINKED_KEY);
+        label.textContent = linked ? 'Reconnect' : 'Local Mode';
+        modalStatus.textContent = linked ? 'Sign-in expired. Connect again to sync.' : 'Not connected (Saving locally)';
         modalStatus.className = 'text-amber-600';
         disconnectBtn.classList.add('hidden');
       }
@@ -2190,10 +2308,7 @@
           ...(options.body ? { 'Content-Type': 'application/json' } : {})
         }
       });
-      if (res.status === 401) { // sign-in expired
-        googleAccessToken = null;
-        updateSyncUIState(false);
-      }
+      if (res.status === 401) expireGoogleSession(); // sign-in expired
       return res;
     }
 
@@ -2283,6 +2398,7 @@
 
         saveTasksToStorage();
         renderAllViews();
+        lastSyncAt = Date.now();
         showToast(failed
           ? `Synced, but ${failed} task(s) did not upload. Sync again later.`
           : `Synced ${received} Google task(s) from ${lists.length} list(s) ☁️`);
