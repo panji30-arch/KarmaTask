@@ -1,0 +1,1999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KarmaTask — Playful Task Planner & Daily Wisdom</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Fredoka (Playful Headings) & Nunito (Friendly Body) & Noto Sans Devanagari (Sanskrit/Hindi) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <!-- Canvas Confetti for celebratory task completion -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <!-- Google Identity Services (OAuth 2.0 for Google Tasks API) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Fredoka', 'cursive', 'sans-serif'],
+            sans: ['Nunito', 'sans-serif'],
+            devanagari: ['Noto Sans Devanagari', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FFFDF7',
+            peach: '#FFEDE1',
+            coral: '#FF6B6B',
+            sunny: '#FFD166',
+            mint: '#06D6A0',
+            sky: '#118AB2',
+            plum: '#6C5CE7',
+            ink: '#2D3142'
+          },
+          boxShadow: {
+            'playful': '0 6px 0px rgba(45, 49, 66, 0.12)',
+            'playful-sm': '0 3px 0px rgba(45, 49, 66, 0.12)',
+            'card': '0 10px 25px -5px rgba(45, 49, 66, 0.08)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #FFFDF7;
+      color: #2D3142;
+      font-family: 'Nunito', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    .font-devanagari {
+      font-family: 'Noto Sans Devanagari', sans-serif;
+    }
+
+    /* Playful bouncy button & card transitions */
+    .btn-bouncy {
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+    }
+    .btn-bouncy:active {
+      transform: translateY(3px) scale(0.97);
+      box-shadow: 0 1px 0px rgba(45, 49, 66, 0.15);
+    }
+
+    .task-card {
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .task-card:hover {
+      transform: translateY(-2px);
+    }
+
+    /* Custom subtle background polka dots */
+    .bg-dots {
+      background-image: radial-gradient(#E2E8F0 1.5px, transparent 1.5px);
+      background-size: 22px 22px;
+    }
+
+    /* Voice pulse animation */
+    @keyframes pulse-ring {
+      0% { transform: scale(0.85); opacity: 0.8; }
+      70% { transform: scale(1.45); opacity: 0; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+    .voice-pulse::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      background-color: #FF6B6B;
+      animation: pulse-ring 1.4s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+      z-index: -1;
+    }
+
+    /* Hide scrollbar for clean horizontal pills */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-dots min-h-screen pb-28 sm:pb-12">
+
+  <!-- Top App Bar -->
+  <header class="sticky top-0 z-30 bg-cream/90 backdrop-blur-md border-b-2 border-amber-100 px-4 py-3">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-coral to-sunny flex items-center justify-center text-white shadow-playful-sm rotate-[-4deg]">
+          <i class="ph-bold ph-sparkle text-2xl"></i>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-ink leading-none">Karma<span class="text-coral">Task</span></h1>
+          <p id="header-date-sub" class="text-xs font-bold text-slate-400 mt-0.5">Today</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Reminders + Google Tasks Sync -->
+      <div class="flex items-center gap-2">
+        <!-- Notification Permission Bell -->
+        <button id="btn-notif-status" onclick="requestNotificationPermission()" title="Reminder Notifications"
+          class="btn-bouncy relative p-2.5 rounded-2xl bg-white border-2 border-slate-200 text-slate-600 hover:border-sunny shadow-playful-sm">
+          <i id="notif-icon" class="ph-bold ph-bell text-lg"></i>
+          <span id="notif-dot" class="hidden absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-mint border-2 border-white"></span>
+        </button>
+
+        <!-- Google Tasks Sync Button -->
+        <button id="btn-google-sync" onclick="openSyncModal()"
+          class="btn-bouncy flex items-center gap-2 px-3 py-2 rounded-2xl bg-white border-2 border-slate-200 hover:border-sky text-xs sm:text-sm font-extrabold text-ink shadow-playful-sm">
+          <span id="sync-indicator" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+          <i class="ph-bold ph-arrows-clockwise text-sky text-base" id="sync-spin-icon"></i>
+          <span id="sync-label" class="hidden xs:inline sm:inline">Local Mode</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Desktop / Tablet Top Navigation Pills -->
+    <nav class="hidden sm:flex max-w-3xl mx-auto mt-3 pt-2 border-t border-amber-100/70 gap-2 overflow-x-auto no-scrollbar">
+      <button onclick="switchTab('today')" data-tab="today" class="nav-tab-btn flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-2xl font-extrabold text-sm transition-all">
+        <i class="ph-bold ph-sun-horizon text-lg"></i>
+        <span>Today & Overdue</span>
+        <span id="badge-today-desktop" class="px-2 py-0.5 text-xs rounded-full bg-coral/15 text-coral font-black">0</span>
+      </button>
+      <button onclick="switchTab('all')" data-tab="all" class="nav-tab-btn flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-2xl font-extrabold text-sm transition-all">
+        <i class="ph-bold ph-list-checks text-lg"></i>
+        <span>All Tasks</span>
+      </button>
+      <button onclick="switchTab('completed')" data-tab="completed" class="nav-tab-btn flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-2xl font-extrabold text-sm transition-all">
+        <i class="ph-bold ph-check-circle text-lg"></i>
+        <span>Completed</span>
+      </button>
+      <button onclick="switchTab('stats')" data-tab="stats" class="nav-tab-btn flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-2xl font-extrabold text-sm transition-all">
+        <i class="ph-bold ph-chart-polar text-lg"></i>
+        <span>Stats</span>
+      </button>
+      <button onclick="switchTab('geeta')" data-tab="geeta" class="nav-tab-btn flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-2xl font-extrabold text-sm transition-all">
+        <i class="ph-bold ph-book-open-text text-lg"></i>
+        <span>Daily Geeta</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-3xl mx-auto px-4 pt-5">
+
+    <!-- Quick Add + Voice Bar (Visible on Today, All, Completed tabs) -->
+    <section id="quick-add-section" class="mb-6">
+      <div class="bg-white rounded-3xl p-2.5 border-2 border-slate-200 shadow-card flex items-center gap-2 focus-within:border-plum transition-colors">
+        <button onclick="openTaskModal()" title="Full Task Options"
+          class="btn-bouncy w-11 h-11 rounded-2xl bg-plum text-white flex items-center justify-center shrink-0 shadow-playful-sm">
+          <i class="ph-bold ph-plus text-xl"></i>
+        </button>
+
+        <input id="quick-task-input" type="text" placeholder="Add a playful task... (e.g. Call Mom tomorrow 5pm)"
+          onkeydown="if(event.key === 'Enter') handleQuickAdd()"
+          class="w-full bg-transparent text-sm sm:text-base font-bold text-ink placeholder-slate-400 focus:outline-none px-1" />
+
+        <!-- Voice Add Button -->
+        <button id="btn-voice-quick" onclick="startVoiceInput('quick')" title="Speak to Add Task"
+          class="btn-bouncy relative w-11 h-11 rounded-2xl bg-peach text-coral hover:bg-coral hover:text-white flex items-center justify-center shrink-0 transition-colors">
+          <i class="ph-bold ph-microphone text-xl"></i>
+        </button>
+
+        <!-- Quick Submit Button -->
+        <button onclick="handleQuickAdd()"
+          class="btn-bouncy px-4 h-11 rounded-2xl bg-mint text-ink font-extrabold text-sm shrink-0 shadow-playful-sm hidden xs:flex sm:flex items-center gap-1">
+          <span>Add</span>
+          <i class="ph-bold ph-paper-plane-right"></i>
+        </button>
+      </div>
+      <div id="voice-status-banner" class="hidden mt-2 px-4 py-2 rounded-2xl bg-coral/10 border border-coral/30 text-coral text-xs font-extrabold flex items-center justify-between">
+        <span class="flex items-center gap-2"><i class="ph-fill ph-waveform animate-pulse text-base"></i> <span id="voice-status-text">Listening... Speak your task, date, time or repeat!</span></span>
+        <button onclick="stopVoiceInput()" class="underline">Stop</button>
+      </div>
+    </section>
+
+    <!-- TAB 1: TODAY & OVERDUE -->
+    <section id="tab-today" class="tab-view space-y-6">
+      <!-- Friendly Greeting Card -->
+      <div class="bg-gradient-to-r from-sunny/35 via-peach/60 to-coral/20 rounded-3xl p-4 sm:p-5 border-2 border-amber-200/70 flex items-center justify-between gap-4">
+        <div>
+          <span class="inline-block px-3 py-1 rounded-full bg-white/80 text-xs font-extrabold text-amber-700 mb-1.5">✨ Daily Focus</span>
+          <h2 id="today-greeting" class="text-xl sm:text-2xl font-bold text-ink">Let's crush today's goals!</h2>
+          <p id="today-progress-text" class="text-xs sm:text-sm font-bold text-slate-600 mt-0.5">0 of 0 tasks completed today</p>
+        </div>
+        <div class="w-16 h-16 rounded-2xl bg-white shadow-playful-sm flex flex-col items-center justify-center shrink-0 border-2 border-amber-100">
+          <span id="today-percent" class="font-display text-xl font-bold text-coral">0%</span>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Done</span>
+        </div>
+      </div>
+
+      <!-- Overdue Tasks Block -->
+      <div id="overdue-container" class="hidden space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <h3 class="text-base font-bold text-coral flex items-center gap-2">
+            <i class="ph-fill ph-warning-circle text-xl"></i>
+            <span>Overdue Tasks</span>
+            <span id="overdue-count" class="px-2 py-0.5 rounded-full bg-coral text-white text-xs font-black">0</span>
+          </h3>
+          <button onclick="rescheduleAllOverdueToToday()" class="text-xs font-extrabold text-sky hover:underline">
+            Move all to Today
+          </button>
+        </div>
+        <div id="overdue-list" class="space-y-3"></div>
+      </div>
+
+      <!-- Today's Tasks Block -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <h3 class="text-base font-bold text-ink flex items-center gap-2">
+            <i class="ph-fill ph-sun text-xl text-amber-500"></i>
+            <span>Today's Tasks</span>
+            <span id="today-count" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-black">0</span>
+          </h3>
+          <button onclick="openTaskModal()" class="text-xs font-extrabold text-plum hover:underline">+ Detailed Task</button>
+        </div>
+        <div id="today-list" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ALL TASKS -->
+    <section id="tab-all" class="tab-view hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-xl font-bold text-ink flex items-center gap-2">
+          <i class="ph-fill ph-kanban text-plum text-2xl"></i>
+          <span>All Active Tasks</span>
+        </h2>
+        <!-- Filter Pills -->
+        <div class="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border-2 border-slate-200 text-xs font-extrabold">
+          <button onclick="setAllFilter('all')" data-filter="all" class="all-filter-btn px-3 py-1.5 rounded-xl bg-plum text-white">All</button>
+          <button onclick="setAllFilter('upcoming')" data-filter="upcoming" class="all-filter-btn px-3 py-1.5 rounded-xl text-slate-600">Upcoming</button>
+          <button onclick="setAllFilter('recurring')" data-filter="recurring" class="all-filter-btn px-3 py-1.5 rounded-xl text-slate-600">Recurring</button>
+        </div>
+      </div>
+      <div id="all-tasks-list" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB 3: COMPLETED TASKS -->
+    <section id="tab-completed" class="tab-view hidden space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xl font-bold text-ink flex items-center gap-2">
+            <i class="ph-fill ph-confetti text-mint text-2xl"></i>
+            <span>Completed Victory Log</span>
+          </h2>
+          <p class="text-xs font-bold text-slate-500">Tap any task to edit or uncheck to restore</p>
+        </div>
+        <button onclick="clearCompletedTasks()" class="btn-bouncy px-3 py-2 rounded-2xl bg-rose-50 text-coral border border-rose-200 text-xs font-extrabold hover:bg-coral hover:text-white transition-colors">
+          Clear All
+        </button>
+      </div>
+      <div id="completed-list" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB 4: CREATIVE STATS -->
+    <section id="tab-stats" class="tab-view hidden space-y-5">
+      <!-- Karma Hero Card -->
+      <div class="bg-gradient-to-br from-plum to-indigo-600 text-white rounded-3xl p-6 shadow-card relative overflow-hidden">
+        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-extrabold tracking-wide uppercase mb-2">🏆 Karma Level</span>
+            <h2 id="stat-rank-title" class="text-2xl sm:text-3xl font-bold">Task Ninja</h2>
+            <p id="stat-rank-desc" class="text-indigo-100 text-sm font-semibold mt-1">Keep completing tasks on time to boost your Karma XP!</p>
+          </div>
+          <div class="bg-white/15 backdrop-blur-sm rounded-2xl p-4 text-center border border-white/20 shrink-0">
+            <div id="stat-karma-xp" class="font-display text-3xl font-bold text-sunny">0 XP</div>
+            <div class="text-xs font-bold text-indigo-100 mt-0.5">Total Karma Points</div>
+          </div>
+        </div>
+        <i class="ph-fill ph-sparkle text-8xl text-white/10 absolute -bottom-4 -right-4"></i>
+      </div>
+
+      <!-- 3 Key Metrics Grid -->
+      <div class="grid grid-cols-3 gap-3">
+        <div class="bg-white rounded-3xl p-4 border-2 border-slate-200 text-center shadow-playful-sm">
+          <div class="w-10 h-10 mx-auto rounded-2xl bg-orange-100 text-orange-500 flex items-center justify-center mb-2">
+            <i class="ph-fill ph-fire text-2xl"></i>
+          </div>
+          <div id="stat-streak" class="font-display text-2xl font-bold text-ink">0d</div>
+          <div class="text-xs font-extrabold text-slate-400">Day Streak</div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 border-2 border-slate-200 text-center shadow-playful-sm">
+          <div class="w-10 h-10 mx-auto rounded-2xl bg-emerald-100 text-mint flex items-center justify-center mb-2">
+            <i class="ph-fill ph-check-fat text-2xl"></i>
+          </div>
+          <div id="stat-total-done" class="font-display text-2xl font-bold text-ink">0</div>
+          <div class="text-xs font-extrabold text-slate-400">Completed</div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 border-2 border-slate-200 text-center shadow-playful-sm">
+          <div class="w-10 h-10 mx-auto rounded-2xl bg-sky-100 text-sky flex items-center justify-center mb-2">
+            <i class="ph-fill ph-target text-2xl"></i>
+          </div>
+          <div id="stat-ontime-rate" class="font-display text-2xl font-bold text-ink">100%</div>
+          <div class="text-xs font-extrabold text-slate-400">On-Time Rate</div>
+        </div>
+      </div>
+
+      <!-- Last 7 Days Completion Bar Chart -->
+      <div class="bg-white rounded-3xl p-5 border-2 border-slate-200 shadow-card">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-bold text-base text-ink flex items-center gap-2">
+            <i class="ph-fill ph-chart-bar text-coral text-xl"></i>
+            <span>7-Day Completion Momentum</span>
+          </h3>
+          <span class="text-xs font-extrabold text-slate-400">Tasks / Day</span>
+        </div>
+        <div id="weekly-chart" class="grid grid-cols-7 gap-2 items-end h-36 pt-4 px-1">
+          <!-- Bars injected via JS -->
+        </div>
+      </div>
+
+      <!-- Peak Productivity Time & Category Breakdown -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-white rounded-3xl p-5 border-2 border-slate-200 shadow-card">
+          <h3 class="font-bold text-base text-ink mb-3 flex items-center gap-2">
+            <i class="ph-fill ph-clock-afternoon text-amber-500 text-xl"></i>
+            <span>Peak Focus Window</span>
+          </h3>
+          <div id="time-of-day-stats" class="space-y-2.5 text-xs font-extrabold">
+            <!-- Injected via JS -->
+          </div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-5 border-2 border-slate-200 shadow-card">
+          <h3 class="font-bold text-base text-ink mb-3 flex items-center gap-2">
+            <i class="ph-fill ph-tag text-plum text-xl"></i>
+            <span>Vibe Breakdown</span>
+          </h3>
+          <div id="category-stats" class="space-y-2.5 text-xs font-extrabold">
+            <!-- Injected via JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: DAILY BHAGAVAD GEETA SHLOKA -->
+    <section id="tab-geeta" class="tab-view hidden space-y-5">
+      <div class="bg-gradient-to-b from-amber-50 via-orange-50/70 to-white rounded-3xl p-6 sm:p-8 border-2 border-amber-200 shadow-card relative overflow-hidden">
+        <!-- Decorative Mandala Corner -->
+        <div class="flex items-center justify-between mb-6">
+          <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-500/15 text-amber-800 text-xs font-extrabold">
+            <i class="ph-fill ph-sun-dim text-base text-amber-600"></i>
+            <span>आज का गीता श्लोक • Daily Wisdom</span>
+          </span>
+          <span id="geeta-chapter-badge" class="px-3 py-1 rounded-xl bg-white border border-amber-200 text-xs font-extrabold text-amber-900">
+            अध्याय 2 • श्लोक 47
+          </span>
+        </div>
+
+        <!-- Sanskrit Shloka -->
+        <div class="bg-white/90 rounded-2xl p-5 border border-amber-200/80 text-center mb-5 shadow-sm">
+          <p id="geeta-sanskrit" class="font-devanagari text-xl sm:text-2xl font-bold text-amber-950 leading-relaxed whitespace-pre-line">
+            कर्मण्येवाधिकारस्ते मा फलेषु कदाचन।
+            मा कर्मफलहेतुर्भूर्मा ते सङ्गोऽस्त्वकर्मणि॥
+          </p>
+          <p id="geeta-translit" class="text-xs sm:text-sm italic text-amber-700/80 font-semibold mt-3">
+            karmaṇy-evādhikāras te mā phaleṣhu kadāchana...
+          </p>
+        </div>
+
+        <!-- Hindi Meaning -->
+        <div class="space-y-2 mb-5">
+          <h3 class="text-sm font-extrabold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
+            <i class="ph-fill ph-translate text-lg"></i>
+            <span>हिंदी भावार्थ (Hindi Meaning)</span>
+          </h3>
+          <p id="geeta-hindi" class="font-devanagari text-base sm:text-lg font-semibold text-ink leading-relaxed bg-amber-100/50 p-4 rounded-2xl border border-amber-200/60">
+            तेरा अधिकार केवल कर्म करने में है, उसके फलों में कभी नहीं। इसलिए तू कर्मों के फल का हेतु मत बन और तेरी कर्म न करने में भी आसक्ति न हो।
+          </p>
+        </div>
+
+        <!-- Detailed Explanation Section -->
+        <div class="space-y-2">
+          <h3 class="text-sm font-extrabold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
+            <i class="ph-fill ph-sparkle text-lg text-amber-600"></i>
+            <span>व्याख्या / Detailed Explanation</span>
+          </h3>
+          <div id="geeta-explanation" class="bg-white/90 p-4 sm:p-5 rounded-2xl border border-amber-200/80 space-y-2.5 text-sm sm:text-base text-slate-700 leading-relaxed shadow-sm">
+            <p class="font-devanagari font-semibold text-ink">
+              भगवान श्रीकृष्ण अर्जुन को समझाते हैं कि परिणाम की चिंता छोड़कर केवल अपने वर्तमान कर्तव्य (कर्म) पर पूरा ध्यान केंद्रित करना ही सच्ची सफलता की कुंजी है।
+            </p>
+            <p class="text-xs sm:text-sm font-semibold text-amber-900/90 bg-amber-50/90 px-3.5 py-2.5 rounded-xl border border-amber-200/60">
+              💡 <strong>Daily Task Takeaway:</strong> Focus 100% on completing the task right in front of you without stressing over distant outcomes or procrastinating.
+            </p>
+          </div>
+        </div>
+
+        <!-- Footer Info & Copy Action -->
+        <div class="mt-6 pt-4 border-t border-amber-200/70 flex flex-wrap items-center justify-between gap-3">
+          <p class="text-xs font-bold text-amber-800/80 flex items-center gap-1.5">
+            <i class="ph-bold ph-arrows-clockwise"></i>
+            <span>Refreshes automatically every day at midnight</span>
+          </p>
+          <button onclick="copyDailyShloka()" class="btn-bouncy flex items-center gap-2 px-4 py-2 rounded-2xl bg-amber-500 text-white text-xs font-extrabold shadow-playful-sm">
+            <i class="ph-bold ph-copy"></i>
+            <span>Copy Shloka</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t-2 border-amber-100 px-2 py-2 flex items-center justify-around shadow-lg">
+    <button onclick="switchTab('today')" data-tab="today" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-2.5 rounded-2xl text-xs font-extrabold relative">
+      <i class="ph-bold ph-sun-horizon text-xl"></i>
+      <span>Today</span>
+      <span id="badge-today-mobile" class="hidden absolute -top-1 right-1 px-1.5 text-[10px] rounded-full bg-coral text-white font-black">0</span>
+    </button>
+    <button onclick="switchTab('all')" data-tab="all" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-2.5 rounded-2xl text-xs font-extrabold">
+      <i class="ph-bold ph-list-checks text-xl"></i>
+      <span>All</span>
+    </button>
+    <button onclick="switchTab('completed')" data-tab="completed" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-2.5 rounded-2xl text-xs font-extrabold">
+      <i class="ph-bold ph-check-circle text-xl"></i>
+      <span>Done</span>
+    </button>
+    <button onclick="switchTab('stats')" data-tab="stats" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-2.5 rounded-2xl text-xs font-extrabold">
+      <i class="ph-bold ph-chart-polar text-xl"></i>
+      <span>Stats</span>
+    </button>
+    <button onclick="switchTab('geeta')" data-tab="geeta" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-2.5 rounded-2xl text-xs font-extrabold">
+      <i class="ph-bold ph-book-open-text text-xl"></i>
+      <span>Geeta</span>
+    </button>
+  </nav>
+
+  <!-- ADD / EDIT TASK MODAL -->
+  <div id="task-modal" class="fixed inset-0 z-50 hidden bg-ink/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-cream w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-6 border-2 border-amber-200 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modal-title" class="text-xl font-bold text-ink flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-plum/15 text-plum flex items-center justify-center"><i class="ph-bold ph-pencil-simple"></i></span>
+          <span>New Playful Task</span>
+        </h3>
+        <div class="flex items-center gap-2">
+          <!-- Voice Fill Inside Modal -->
+          <button type="button" id="btn-voice-modal" onclick="startVoiceInput('modal')" title="Dictate Task Details"
+            class="btn-bouncy relative w-9 h-9 rounded-xl bg-peach text-coral flex items-center justify-center">
+            <i class="ph-bold ph-microphone text-lg"></i>
+          </button>
+          <button type="button" onclick="closeTaskModal()" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center hover:bg-slate-200">
+            <i class="ph-bold ph-x text-lg"></i>
+          </button>
+        </div>
+      </div>
+
+      <form id="task-form" onsubmit="saveTaskFromModal(event)" class="space-y-4">
+        <input type="hidden" id="task-id" />
+
+        <!-- Title -->
+        <div>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Task Title *</label>
+          <input id="task-title" type="text" required placeholder="What awesome thing will you do?"
+            class="w-full px-4 py-3 rounded-2xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-bold text-ink" />
+        </div>
+
+        <!-- Notes -->
+        <div>
+          <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Notes (Optional)</label>
+          <textarea id="task-notes" rows="2" placeholder="Add extra details, links, or sub-steps..."
+            class="w-full px-4 py-2.5 rounded-2xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-semibold text-sm text-ink"></textarea>
+        </div>
+
+        <!-- Date & Optional Time -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Due Date *</label>
+            <input id="task-date" type="date" required
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-bold text-sm text-ink" />
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Time (Optional)</label>
+              <button type="button" onclick="document.getElementById('task-time').value=''" class="text-[11px] font-bold text-coral hover:underline">Clear</button>
+            </div>
+            <input id="task-time" type="time"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-bold text-sm text-ink" />
+          </div>
+        </div>
+
+        <!-- Repeat (Optional) & Vibe Category -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Repeat (Optional)</label>
+            <select id="task-repeat"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-bold text-sm text-ink">
+              <option value="none">Does not repeat</option>
+              <option value="daily">Every Day</option>
+              <option value="weekdays">Weekdays (Mon–Fri)</option>
+              <option value="weekly">Every Week</option>
+              <option value="monthly">Every Month</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Vibe Tag</label>
+            <select id="task-category"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-bold text-sm text-ink">
+              <option value="personal">🌟 Personal</option>
+              <option value="work">🚀 Work & Focus</option>
+              <option value="health">🧘 Health & Mind</option>
+              <option value="errands">🛒 Errands</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Status Toggle (Helpful when editing completed/active tasks) -->
+        <div id="edit-status-row" class="hidden flex items-center justify-between bg-white px-4 py-3 rounded-2xl border-2 border-slate-200">
+          <span class="text-sm font-bold text-ink">Mark as Completed</span>
+          <input id="task-completed-checkbox" type="checkbox" class="w-5 h-5 accent-mint rounded cursor-pointer" />
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-3 pt-2">
+          <button type="button" id="btn-delete-task" onclick="deleteTaskFromModal()"
+            class="hidden btn-bouncy px-4 py-3 rounded-2xl bg-rose-100 text-coral font-extrabold text-sm">
+            <i class="ph-bold ph-trash text-lg"></i>
+          </button>
+          <button type="submit"
+            class="btn-bouncy flex-1 py-3.5 rounded-2xl bg-plum text-white font-extrabold text-base shadow-playful">
+            Save Task ✨
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- GOOGLE TASKS SYNC SETTINGS MODAL -->
+  <div id="sync-modal" class="fixed inset-0 z-50 hidden bg-ink/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-cream w-full max-w-md rounded-3xl p-6 border-2 border-sky/30 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xl font-bold text-ink flex items-center gap-2">
+          <i class="ph-fill ph-google-logo text-sky text-2xl"></i>
+          <span>Google Tasks Sync</span>
+        </h3>
+        <button onclick="closeSyncModal()" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center">
+          <i class="ph-bold ph-x"></i>
+        </button>
+      </div>
+
+      <p class="text-xs font-bold text-slate-600 leading-relaxed">
+        Connect your Google Account to bidirectionally sync your tasks with <strong>Google Tasks</strong>. Enter a Google Cloud OAuth 2.0 Web Client ID (with Google Tasks API enabled).
+      </p>
+
+      <div>
+        <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Google OAuth Client ID</label>
+        <input id="google-client-id-input" type="text" placeholder="123456789-abc...apps.googleusercontent.com"
+          class="w-full px-3.5 py-2.5 rounded-2xl bg-white border-2 border-slate-200 focus:border-sky focus:outline-none text-xs font-bold text-ink" />
+      </div>
+
+      <div id="google-sync-status-box" class="p-3 rounded-2xl bg-white border border-slate-200 text-xs font-bold text-slate-600">
+        Status: <span id="modal-sync-status-text" class="text-amber-600">Not connected (Saving locally)</span>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2 pt-1">
+        <button onclick="connectGoogleTasks()" class="btn-bouncy flex-1 py-3 px-4 rounded-2xl bg-sky text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-playful-sm">
+          <i class="ph-bold ph-sign-in"></i>
+          <span>Connect & Sync Now</span>
+        </button>
+        <button id="btn-google-disconnect" onclick="disconnectGoogleTasks()" class="hidden btn-bouncy py-3 px-4 rounded-2xl bg-slate-200 text-slate-700 font-extrabold text-sm">
+          Disconnect
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-APP REMINDER ALERT MODAL / BANNER -->
+  <div id="reminder-alert-modal" class="fixed inset-0 z-50 hidden bg-ink/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 border-4 border-sunny shadow-2xl text-center space-y-4 animate-bounce-once">
+      <div class="w-16 h-16 mx-auto rounded-3xl bg-sunny/30 text-amber-600 flex items-center justify-center animate-bounce">
+        <i class="ph-fill ph-alarm text-4xl"></i>
+      </div>
+      <div>
+        <span class="px-3 py-1 rounded-full bg-coral/15 text-coral text-xs font-black uppercase">⏰ Task Reminder</span>
+        <h3 id="reminder-task-title" class="text-xl font-bold text-ink mt-2">Task Title</h3>
+        <p id="reminder-task-time" class="text-xs font-bold text-slate-500 mt-1">Due right now!</p>
+      </div>
+      <div class="flex items-center gap-2 pt-2">
+        <button onclick="snoozeReminder()" class="btn-bouncy flex-1 py-3 rounded-2xl bg-slate-100 text-ink font-extrabold text-xs">
+          Snooze 10m
+        </button>
+        <button onclick="completeFromReminder()" class="btn-bouncy flex-1 py-3 rounded-2xl bg-mint text-ink font-extrabold text-xs shadow-playful-sm">
+          Complete Now! 🎉
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING TOAST MESSAGE -->
+  <div id="toast-box" class="fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-2xl bg-ink text-white text-xs sm:text-sm font-extrabold shadow-xl flex items-center gap-2">
+    <i id="toast-icon" class="ph-fill ph-sparkle text-sunny text-lg"></i>
+    <span id="toast-msg">Action completed!</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CURATED BHAGAVAD GITA SHLOKAS (30+ Verses with Sanskrit, Translit, Hindi)
+    // =========================================================================
+    const GEETA_SHLOKAS = [
+      {
+        chapter: "अध्याय 2 • श्लोक 47",
+        sanskrit: "कर्मण्येवाधिकारस्ते मा फलेषु कदाचन।\nमा कर्मफलहेतुर्भूर्मा ते सङ्गोऽस्त्वकर्मणि॥",
+        translit: "karmaṇy-evādhikāras te mā phaleṣhu kadāchana,\nmā karma-phala-hetur bhūr mā te saṅgo ’stvakarmaṇi",
+        hindi: "तेरा अधिकार केवल कर्म करने में है, उसके फलों में कभी नहीं। इसलिए तू कर्मों के फल का हेतु मत बन और तेरी कर्म न करने में भी आसक्ति न हो।",
+        explanationHindi: "कुरुक्षेत्र में कर्तव्य को लेकर दुविधा में फंसे अर्जुन से श्रीकृष्ण कहते हैं कि मनुष्य का नियंत्रण केवल अपने प्रयास और कर्म पर है, परिणाम पर नहीं। फल की अत्यधिक चिंता हमारी ऊर्जा को भटकाती है, और आलस्य हमें अकर्मण्य बनाता है।",
+        takeaway: "Focus 100% on executing the task in front of you today without letting anxiety about results or procrastination hold you back."
+      },
+      {
+        chapter: "अध्याय 2 • श्लोक 48",
+        sanskrit: "योगस्थः कुरु कर्माणि सङ्गं त्यक्त्वा धनञ्जय।\nसिद्ध्यसिद्ध्योः समो भूत्वा समत्वं योग उच्यते॥",
+        translit: "yoga-sthaḥ kuru karmāṇi saṅgaṁ tyaktvā dhanañjaya,\nsiddhy-asiddhyoḥ samo bhūtvā samatvaṁ yoga uchyate",
+        hindi: "हे अर्जुन! आसक्ति को त्यागकर तथा सफलता और असफलता में समान भाव रखकर योग में स्थित हुआ कर्तव्य कर्मों को कर। समत्व भाव ही योग कहलाता है।",
+        explanationHindi: "श्रीकृष्ण मानसिक संतुलन (समत्व) की महत्ता बताते हैं। काम पूरा होने पर अत्यधिक अहंकार या बाधा आने पर निराश होने के बजाय शांत और स्थिर मन से अपना सर्वश्रेष्ठ प्रयास करते रहना ही सच्चा कर्मयोग है।",
+        takeaway: "Stay calm and balanced whether a task goes smoothly or hits a snag—emotional steadiness keeps your momentum alive."
+      },
+      {
+        chapter: "अध्याय 6 • श्लोक 5",
+        sanskrit: "उद्धरेदात्मनात्मानं नात्मानमवसादयेत्।\nआत्मैव ह्यात्मनो बन्धुरात्मैव रिपुरात्मनः॥",
+        translit: "uddhared ātmanātmānaṁ nātmānam avasādayet,\nātmaiva hyātmano bandhur ātmaiva ripur ātmanaḥ",
+        hindi: "मनुष्य को चाहिए कि वह अपने द्वारा अपना उद्धार करे और अपने को अधोगति में न डाले, क्योंकि यह मनुष्य आप ही तो अपना मित्र है और आप ही अपना शत्रु है।",
+        explanationHindi: "ध्यान और आत्म-संयम के अध्याय में श्रीकृष्ण स्पष्ट करते हैं कि हमारी उन्नति या पतन किसी बाहरी व्यक्ति पर नहीं, बल्कि हमारे अपने मन और आदतों पर निर्भर करता है। अनुशासित मन सबसे बड़ा मित्र है।",
+        takeaway: "Be your own best ally today: build positive daily habits and keep your promises to yourself one small task at a time."
+      },
+      {
+        chapter: "अध्याय 3 • श्लोक 19",
+        sanskrit: "तस्मादसक्तः सततं कार्यं कर्म समाचर।\nअसक्तो ह्याचरन्कर्म परमाप्नोति पूरुषः॥",
+        translit: "tasmād asaktaḥ satataṁ kāryaṁ karma samāchara,\nasakto hyācharan karma param āpnoti pūruṣhaḥ",
+        hindi: "इसलिए तू निरंतर आसक्ति से रहित होकर सदा कर्तव्यकर्म को भली-भाँति करता रह, क्योंकि आसक्ति से रहित होकर कर्म करता हुआ मनुष्य परमात्मा को प्राप्त हो जाता है।",
+        explanationHindi: "कर्मयोग का सिद्धांत समझाते हुए श्रीकृष्ण कहते हैं कि निरंतरता (Consistency) और निःस्वार्थ भाव से किया गया कार्य साधारण दिनचर्या को भी आध्यात्मिक साधना में बदल देता है।",
+        takeaway: "Consistency beats intensity—show up steadily for your daily recurring habits and watch big goals unfold naturally."
+      },
+      {
+        chapter: "अध्याय 4 • श्लोक 38",
+        sanskrit: "न हि ज्ञानेन सदृशं पवित्रमिह विद्यते।\nतत्स्वयं योगसंसिद्धः कालेनात्मनि विन्दति॥",
+        translit: "na hi jñānena sadṛiśhaṁ pavitram iha vidyate,\ntat svayaṁ yoga-saṁsiddhaḥ kālenātmani vindati",
+        hindi: "इस संसार में ज्ञान के समान पवित्र करने वाला निःसंदेह कुछ भी नहीं है। उस ज्ञान को कितने ही काल से कर्मयोग के द्वारा शुद्धान्तःकरण हुआ मनुष्य अपने-आप ही आत्मा में पा लेता है।",
+        explanationHindi: "सही समझ और स्पष्ट दृष्टि से हमारे सारे संशय मिट जाते हैं। जब हम नियमित रूप से अपना कर्तव्य निभाते हैं, तो समय के साथ अनुभव और विवेक स्वतः भीतर से प्रकट होता है।",
+        takeaway: "Make time for learning and clarity—planning your day with clear priorities removes confusion and mental clutter."
+      },
+      {
+        chapter: "अध्याय 2 • श्लोक 14",
+        sanskrit: "मात्रास्पर्शास्तु कौन्तेय शीतोष्णसुखदुःखदाः।\nआगमापायिनोऽनित्यास्तांस्तितिक्षस्व भारत॥",
+        translit: "mātrā-sparśhās tu kaunteya śhītoṣhṇa-sukha-duḥkha-dāḥ,\nāgamāpāyino ’nityās tāṁs titikṣhasva bhārata",
+        hindi: "हे कुन्तीपुत्र! सर्दी-गर्मी और सुख-दुःख को देने वाले इंद्रिय और विषयों के संयोग तो उत्पत्ति-विनाशशील और अनित्य हैं, इसलिए हे भारत! उनको तू सहन कर।",
+        explanationHindi: "जीवन में अनुकूल और प्रतिकूल परिस्थितियाँ मौसम की तरह आती-जाती रहती हैं। श्रीकृष्ण धैर्य (तितिक्षा) का उपदेश देते हैं कि अस्थायी असुविधाओं से घबराकर अपना लक्ष्य न छोड़ें।",
+        takeaway: "Temporary distractions, tiredness, or mood swings pass quickly—stay patient and finish what you started."
+      },
+      {
+        chapter: "अध्याय 18 • श्लोक 78",
+        sanskrit: "यत्र योगेश्वरः कृष्णो यत्र पार्थो धनुर्धरः।\nतत्र श्रीर्विजयो भूतिर्ध्रुवा नीतिर्मतिर्मम॥",
+        translit: "yatra yogeśhvaraḥ kṛiṣhṇo yatra pārtho dhanur-dharaḥ,\ntatra śhrīr vijayo bhūtir dhruvā nītir matir mama",
+        hindi: "जहाँ योगेश्वर भगवान श्रीकृष्ण हैं और जहाँ गाण्डीव धनुषधारी अर्जुन हैं, वहीं पर श्री, विजय, विभूति और अचल नीति है—ऐसा मेरा मत है।",
+        explanationHindi: "गीता के इस अंतिम श्लोक में संजय बताते हैं कि जहाँ उच्च आदर्श और ज्ञान (श्रीकृष्ण) के साथ-साथ साहस और सक्रिय कर्म (अर्जुन) का मेल होता है, वहाँ सफलता और समृद्धि निश्चित है।",
+        takeaway: "Combine wise planning (clarity) with decisive action (execution) to guarantee steady progress on your goals."
+      },
+      {
+        chapter: "अध्याय 9 • श्लोक 22",
+        sanskrit: "अनन्याश्चिन्तयन्तो मां ये जनाः पर्युपासते।\nतेषां नित्याभियुक्तानां योगक्षेमं वहाम्यहम्॥",
+        translit: "ananyāśh chintayanto māṁ ye janāḥ paryupāsate,\nteṣhāṁ nityābhiyuktānāṁ yoga-kṣhemaṁ vahāmyaham",
+        hindi: "जो अनन्य प्रेमी भक्तजन मुझ परमेश्वर को निरंतर चिंतन करते हुए निष्काम भाव से भजते हैं, उन नित्य-निरंतर मेरा चिंतन करने वाले पुरुषों का योगक्षेम मैं स्वयं प्राप्त कर देता हूँ।",
+        explanationHindi: "श्रीकृष्ण आश्वासन देते हैं कि जो व्यक्ति पूर्ण समर्पण और एकाग्रता के साथ अपने ध्येय पर लगा रहता है, उसकी आवश्यकताओं और सुरक्षा का भार स्वयं प्रकृति और ईश्वर संभाल लेते हैं।",
+        takeaway: "Give single-minded devotion to your highest priority right now instead of multitasking across ten things at once."
+      },
+      {
+        chapter: "अध्याय 12 • श्लोक 15",
+        sanskrit: "यस्मान्नोद्विजते लोको लोकान्नोद्विजते च यः।\nहर्षामर्षभयोद्वेगैर्मुक्तो यः स च मे प्रियः॥",
+        translit: "yasmān nodvijate loko lokān nodvijate cha yaḥ,\nharṣhāmarṣha-bhayodvegair mukto yaḥ sa cha me priyaḥ",
+        hindi: "जिससे कोई भी जीव उद्वेग को प्राप्त नहीं होता और जो स्वयं भी किसी जीव से उद्वेग को प्राप्त नहीं होता; तथा जो हर्ष, अमर्ष, भय और उद्वेगादि से रहित है—वह भक्त मुझको प्रिय है।",
+        explanationHindi: "भक्तियोग में आदर्श व्यक्ति का स्वभाव बताया गया है—वह न तो दूसरों को तनाव देता है और न ही बाहरी परिस्थितियों से स्वयं विचलित होता है। उसका शांत स्वभाव ही उसकी सबसे बड़ी शक्ति है।",
+        takeaway: "Bring calm, positive energy into your interactions and workspace today—peaceful focus makes hard tasks effortless."
+      },
+      {
+        chapter: "अध्याय 17 • श्लोक 15",
+        sanskrit: "अनुद्वेगकरं वाक्यं सत्यं प्रियहितं च यत्।\nस्वाध्यायाभ्यसनं चैव वाङ्मयं तप उच्यते॥",
+        translit: "anudvega-karaṁ vākyaṁ satyaṁ priya-hitaṁ cha yat,\nsvādhyāyābhyasanaṁ chaiva vāṅ-mayaṁ tapa uchyate",
+        hindi: "जो उद्वेग न करने वाला, प्रिय और हितकारक एवं यथार्थ भाषण है तथा जो वेद-शास्त्रों के पठन का एवं परमेश्वर के नाम-जप का अभ्यास है—वही वाणी-सम्बन्धी तप कहा जाता है।",
+        explanationHindi: "श्रीकृष्ण वाणी के अनुशासन को तपस्या बताते हैं। ऐसी बात बोलना जो सत्य हो, सुनने में मधुर हो और दूसरों का भला करने वाली हो, साथ ही स्वाध्याय करना जीवन में सद्भाव लाता है।",
+        takeaway: "Communicate kindly, clearly, and truthfully in your messages, calls, and meetings today."
+      },
+      {
+        chapter: "अध्याय 6 • श्लोक 26",
+        sanskrit: "यतो यतो निश्चरति मनश्चञ्चलमस्थिरम्।\nततस्ततो नियम्यैतदात्मन्येव वशं नयेत्॥",
+        translit: "yato yato niśhcharati manaśh chañchalam asthiram,\ntatas tato niyamyaitad ātmany eva vaśhaṁ nayet",
+        hindi: "यह स्थिर न रहने वाला और चंचल मन जिस-जिस शब्दादि विषय के निमित्त से संसार में विचरता है, उस-उस विषय से रोककर यानी हटाकर इसे बार-बार परमात्मा में ही निरुद्ध करे।",
+        explanationHindi: "मन का स्वभाव चंचल है और वह बार-बार भटकता है। श्रीकृष्ण कहते हैं कि भटकने पर खुद को कोसने के बजाय, जितनी बार मन भटके, उतनी ही बार कोमलता से उसे वापस अपने लक्ष्य पर ले आएं।",
+        takeaway: "Whenever your mind wanders to distractions, gently guide your attention back to your current task without frustration."
+      },
+      {
+        chapter: "अध्याय 3 • श्लोक 8",
+        sanskrit: "नियतं कुरु कर्म त्वं कर्म ज्यायो ह्यकर्मणः।\nशरीरयात्रापि च ते न प्रसिद्ध्येदकर्मणः॥",
+        translit: "niyataṁ kuru karma tvaṁ karma jyāyo hyakarmaṇaḥ,\nśharīra-yātrāpi cha te na prasiddhyed akarmaṇaḥ",
+        hindi: "तू शास्त्रविहित कर्तव्यकर्म कर, क्योंकि कर्म न करने की अपेक्षा कर्म करना श्रेष्ठ है तथा कर्म न करने से तेरा शरीर-निर्वाह भी नहीं सिद्ध होगा।",
+        explanationHindi: "निष्क्रिय बैठने की तुलना में सक्रिय होकर अपना कर्तव्य निभाना सदैव श्रेष्ठ है। कर्म ही जीवन में ऊर्जा, स्वास्थ्य और प्रगति का संचार करता है।",
+        takeaway: "Action cures anxiety—pick one small overdue or pending task right now and take the very first step."
+      },
+      {
+        chapter: "अध्याय 18 • श्लोक 46",
+        sanskrit: "यतः प्रवृत्तिर्भूतानां येन सर्वमिदं ततम्।\nस्वकर्मणा तमभ्यर्च्य सिद्धिं विन्दति मानवः॥",
+        translit: "yataḥ pravṛittir bhūtānāṁ yena sarvam idaṁ tatam,\nsva-karmaṇā tam abhyarchya siddhiṁ vindati mānavaḥ",
+        hindi: "जिस परमेश्वर से सम्पूर्ण प्राणियों की उत्पत्ति हुई है और जिससे यह समस्त जगत् व्याप्त है, उस परमेश्वर की अपने स्वाभाविक कर्मों द्वारा पूजा करके मनुष्य परम सिद्धि को प्राप्त हो जाता है।",
+        explanationHindi: "हमें ईश्वर की प्राप्ति के लिए अपने दैनिक कार्य छोड़ने की आवश्यकता नहीं है। जब हम अपने पेशे, पढ़ाई या घर के कामों को ईमानदारी और पूजा के भाव से करते हैं, तो वही कर्म सिद्धि दिलाता है।",
+        takeaway: "Treat your everyday work and responsibilities with care and pride—excellence in small duties leads to mastery."
+      },
+      {
+        chapter: "अध्याय 2 • श्लोक 70",
+        sanskrit: "आपूर्यमाणमचलप्रतिष्ठं समुद्रमापः प्रविशन्ति यद्वत्।\nतद्वत्कामा यं प्रविशन्ति सर्वे स शान्तिमाप्नोति न कामकामी॥",
+        translit: "āpūryamāṇam achala-pratiṣhṭhaṁ samudram āpaḥ praviśhanti yadvat,\ntadvat kāmā yaṁ praviśhanti sarve sa śhāntim āpnoti na kāma-kāmī",
+        hindi: "जैसे नाना नदियों के जल सब ओर से परिपूर्ण, अचल प्रतिष्ठा वाले समुद्र में उसको विचलित न करते हुए ही समा जाते हैं, वैसे ही सब भोग जिस स्थितप्रज्ञ पुरुष में किसी प्रकार का विकार उत्पन्न किए बिना ही समा जाते हैं, वही पुरुष परम शांति को प्राप्त होता है।",
+        explanationHindi: "जिस प्रकार विशाल समुद्र में सैकड़ों नदियाँ मिलने पर भी वह अपनी मर्यादा नहीं छोड़ता, उसी प्रकार स्थिर बुद्धि वाला व्यक्ति अनेक इच्छाओं और व्यस्तताओं के बीच भी शांत और संतुलित रहता है।",
+        takeaway: "Even when tasks and requests pour in from every direction, stay grounded like the ocean and tackle them one by one."
+      },
+      {
+        chapter: "अध्याय 4 • श्लोक 7",
+        sanskrit: "यदा यदा हि धर्मस्य ग्लानिर्भवति भारत।\nअभ्युत्थानमधर्मस्य तदात्मानं सृजाम्यहम्॥",
+        translit: "yadā yadā hi dharmasya glānir bhavati bhārata,\nabhyutthānam adharmasya tadātmānaṁ sṛijāmyaham",
+        hindi: "हे भारत! जब-जब धर्म की हानि और अधर्म की वृद्धि होती है, तब-तब ही मैं अपने रूप को रचता हूँ अर्थात् साकार रूप से लोगों के सम्मुख प्रकट होता हूँ।",
+        explanationHindi: "श्रीकृष्ण धर्म और व्यवस्था की पुनः स्थापना का सिद्धांत बताते हैं। जब भी जीवन में अव्यवस्था या आलस्य बढ़ने लगे, तो आत्म-चेतना को जागृत कर पुनः सही दिशा में कदम बढ़ाना चाहिए।",
+        takeaway: "Whenever your routine falls off track, hit reset today—every moment is a fresh chance to restore order."
+      },
+      {
+        chapter: "अध्याय 16 • श्लोक 21",
+        sanskrit: "त्रिविधं नरकस्येदं द्वारं नाशनमात्मनः।\nकामः क्रोधस्तथा लोभस्तस्मादेतत्त्रयं त्यजेत्॥",
+        translit: "tri-vidhaṁ narakasyedaṁ dvāraṁ nāśhanam ātmanaḥ,\nkāmaḥ krodhas tathā lobhas tasmād etat trayaṁ tyajet",
+        hindi: "काम, क्रोध तथा लोभ—ये तीन प्रकार के नरक के द्वार आत्मा का नाश करने वाले अर्थात् उसको अधोगति में ले जाने वाले हैं। अतएव इन तीनों को त्याग देना चाहिए।",
+        explanationHindi: "अत्यधिक लालसा, क्रोध और लोभ मनुष्य की विवेक-बुद्धि को नष्ट कर देते हैं और मानसिक अशांति को जन्म देते हैं। इन तीनों पर नियंत्रण रखने से जीवन में स्पष्टता और सुख आता है।",
+        takeaway: "Let go of impatience and frustration today—clear thinking and gratitude make your daily journey much lighter."
+      },
+      {
+        chapter: "अध्याय 5 • श्लोक 10",
+        sanskrit: "ब्रह्मण्याधाय कर्माणि सङ्गं त्यक्त्वा करोति यः।\nलिप्यते न स पापेन पद्मपत्रमिवाम्भसा॥",
+        translit: "brahmaṇyādhāya karmāṇi saṅgaṁ tyaktvā karoti yaḥ,\nlipyate na sa pāpena padma-patram ivāmbhasā",
+        hindi: "जो पुरुष सब कर्मों को परमात्मा में अर्पण करके और आसक्ति को त्यागकर कर्म करता है, वह पुरुष जल से कमल के पत्ते की भाँति पाप से लिप्त नहीं होता।",
+        explanationHindi: "जैसे कमल का पत्ता कीचड़ और पानी में रहकर भी उससे गीला नहीं होता, वैसे ही जिम्मेदारियों के बीच रहकर भी तनाव और अहंकार से मुक्त रहा जा सकता है।",
+        takeaway: "Stay fully engaged in your responsibilities without letting stress stick to you—be like a lotus leaf in water."
+      },
+      {
+        chapter: "अध्याय 18 • श्लोक 66",
+        sanskrit: "सर्वधर्मान्परित्यज्य मामेकं शरणं व्रज।\nअहं त्वां सर्वपापेभ्यो मोक्षयिष्यामि मा शुचः॥",
+        translit: "sarva-dharmān parityajya mām ekaṁ śharaṇaṁ vraja,\nahaṁ tvāṁ sarva-pāpebhyo mokṣhayiṣhyāmi mā śhuchaḥ",
+        hindi: "सम्पूर्ण धर्मों को अर्थात् सम्पूर्ण कर्तव्य कर्मों को मुझमें त्यागकर तू केवल एक मुझ सर्वशक्तिमान, सर्वाधार परमेश्वर की ही शरण में आ जा। मैं तुझे सम्पूर्ण पापों से मुक्त कर दूँगा, तू शोक मत कर।",
+        explanationHindi: "गीता के इस परम उपदेश में श्रीकृष्ण संपूर्ण चिंता और भय त्यागकर विश्वास रखने का संदेश देते हैं। अपना श्रेष्ठ प्रयास करने के बाद परिणाम को ईश्वर पर छोड़कर निश्चिंत रहें।",
+        takeaway: "Do your honest best on your tasks today, then release all worry and rest peacefully."
+      }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE & LOCAL STORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'karmatask_tasks_v1';
+    const GOOGLE_CLIENT_KEY = 'karmatask_google_client_id';
+    const SNOOZE_KEY = 'karmatask_snoozed';
+
+    let tasks = [];
+    let activeTab = 'today';
+    let allFilter = 'all';
+    let currentReminderTaskId = null;
+    let triggeredReminders = new Set();
+    let recognition = null;
+    let voiceTarget = 'quick';
+
+    // Google Tasks OAuth state
+    let googleAccessToken = null;
+    let googleTaskListId = '@default';
+    let tokenClient = null;
+
+    // =========================================================================
+    // 3. INITIALIZATION & SEED DATA
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      updateHeaderDate();
+      loadTasksFromStorage();
+      renderDailyGeeta();
+      initNotificationIcon();
+      initGoogleClientIdFromStorage();
+      renderAllViews();
+
+      // Start background reminder check every 15 seconds
+      setInterval(checkReminders, 15000);
+      setTimeout(checkReminders, 2500);
+    });
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      const local = new Date(now.getTime() - offset * 60000);
+      return local.toISOString().split('T')[0];
+    }
+
+    function getTomorrowISO() {
+      const now = new Date();
+      now.setDate(now.getDate() + 1);
+      const offset = now.getTimezoneOffset();
+      const local = new Date(now.getTime() - offset * 60000);
+      return local.toISOString().split('T')[0];
+    }
+
+    function updateHeaderDate() {
+      const options = { weekday: 'short', month: 'short', day: 'numeric' };
+      document.getElementById('header-date-sub').textContent = new Date().toLocaleDateString('en-US', options);
+    }
+
+    function loadTasksFromStorage() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        try {
+          tasks = JSON.parse(raw);
+        } catch (e) {
+          tasks = [];
+        }
+      } else {
+        // Seed friendly starter tasks so the app feels alive immediately
+        const today = getTodayISO();
+        const tomorrow = getTomorrowISO();
+        tasks = [
+          {
+            id: 'seed-1',
+            title: 'Plan top 3 priorities for today 🌟',
+            notes: 'Keep focus sharp and celebrate small wins!',
+            dueDate: today,
+            dueTime: '10:00',
+            repeat: 'daily',
+            category: 'work',
+            completed: false,
+            completedAt: null,
+            createdAt: new Date().toISOString()
+          },
+          {
+            id: 'seed-2',
+            title: 'Evening 20-minute mindful walk 🚶‍♂️',
+            notes: 'Listen to calming music or reflect on daily Geeta shloka.',
+            dueDate: today,
+            dueTime: '18:30',
+            repeat: 'daily',
+            category: 'health',
+            completed: false,
+            completedAt: null,
+            createdAt: new Date().toISOString()
+          },
+          {
+            id: 'seed-3',
+            title: 'Read 10 pages of a favorite book 📖',
+            notes: '',
+            dueDate: tomorrow,
+            dueTime: '',
+            repeat: 'none',
+            category: 'personal',
+            completed: false,
+            completedAt: null,
+            createdAt: new Date().toISOString()
+          }
+        ];
+        saveTasksToStorage();
+      }
+    }
+
+    function saveTasksToStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    }
+
+    // =========================================================================
+    // 4. NAVIGATION & TAB SWITCHING
+    // =========================================================================
+    function switchTab(tabName) {
+      activeTab = tabName;
+
+      // Toggle views
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      const targetView = document.getElementById(`tab-${tabName}`);
+      if (targetView) targetView.classList.remove('hidden');
+
+      // Show Quick Add bar only on task list tabs
+      const quickAdd = document.getElementById('quick-add-section');
+      if (['today', 'all', 'completed'].includes(tabName)) {
+        quickAdd.classList.remove('hidden');
+      } else {
+        quickAdd.classList.add('hidden');
+      }
+
+      // Desktop nav styling
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add('bg-ink', 'text-white', 'shadow-playful-sm');
+          btn.classList.remove('text-slate-600', 'hover:bg-amber-100/60');
+        } else {
+          btn.classList.remove('bg-ink', 'text-white', 'shadow-playful-sm');
+          btn.classList.add('text-slate-600', 'hover:bg-amber-100/60');
+        }
+      });
+
+      // Mobile nav styling
+      document.querySelectorAll('.nav-tab-btn-mobile').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add('bg-sunny/30', 'text-ink');
+          btn.classList.remove('text-slate-400');
+        } else {
+          btn.classList.remove('bg-sunny/30', 'text-ink');
+          btn.classList.add('text-slate-400');
+        }
+      });
+
+      if (tabName === 'stats') renderStats();
+      if (tabName === 'geeta') renderDailyGeeta();
+    }
+
+    // =========================================================================
+    // 5. TASK CRUD, RECURRENCE & RENDERING
+    // =========================================================================
+    function getNextOccurrenceDate(currentDateStr, repeatRule) {
+      const base = currentDateStr ? new Date(currentDateStr + 'T00:00:00') : new Date();
+      if (repeatRule === 'daily') {
+        base.setDate(base.getDate() + 1);
+      } else if (repeatRule === 'weekdays') {
+        do {
+          base.setDate(base.getDate() + 1);
+        } while (base.getDay() === 0 || base.getDay() === 6);
+      } else if (repeatRule === 'weekly') {
+        base.setDate(base.getDate() + 7);
+      } else if (repeatRule === 'monthly') {
+        base.setMonth(base.getMonth() + 1);
+      }
+      const offset = base.getTimezoneOffset();
+      return new Date(base.getTime() - offset * 60000).toISOString().split('T')[0];
+    }
+
+    function toggleTaskComplete(id, event) {
+      if (event) event.stopPropagation();
+      const idx = tasks.findIndex(t => t.id === id);
+      if (idx === -1) return;
+
+      const task = tasks[idx];
+      const becomingCompleted = !task.completed;
+      task.completed = becomingCompleted;
+      task.completedAt = becomingCompleted ? new Date().toISOString() : null;
+
+      if (becomingCompleted) {
+        triggerCelebration();
+        playSuccessChime();
+
+        // If task has a repeat rule, schedule the next occurrence automatically!
+        if (task.repeat && task.repeat !== 'none') {
+          const nextDate = getNextOccurrenceDate(task.dueDate, task.repeat);
+          const nextTask = {
+            ...task,
+            id: 'task-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            dueDate: nextDate,
+            completed: false,
+            completedAt: null,
+            googleTaskId: null,
+            createdAt: new Date().toISOString()
+          };
+          tasks.unshift(nextTask);
+          showToast(`Awesome! Next "${task.repeat}" task scheduled for ${formatFriendlyDate(nextDate)} 🔁`);
+          if (googleAccessToken) pushTaskToGoogle(nextTask);
+        } else {
+          showToast('Woohoo! +25 Karma XP earned 🎉');
+        }
+      }
+
+      saveTasksToStorage();
+      if (googleAccessToken) pushTaskToGoogle(task);
+      renderAllViews();
+    }
+
+    function handleQuickAdd() {
+      const input = document.getElementById('quick-task-input');
+      const rawText = input.value.trim();
+      if (!rawText) return;
+
+      const parsed = parseNaturalTaskText(rawText);
+      const newTask = {
+        id: 'task-' + Date.now(),
+        title: parsed.title,
+        notes: '',
+        dueDate: parsed.dueDate || getTodayISO(),
+        dueTime: parsed.dueTime || '',
+        repeat: parsed.repeat || 'none',
+        category: 'personal',
+        completed: false,
+        completedAt: null,
+        createdAt: new Date().toISOString()
+      };
+
+      tasks.unshift(newTask);
+      saveTasksToStorage();
+      input.value = '';
+      showToast('Task added! ✨');
+      if (googleAccessToken) pushTaskToGoogle(newTask);
+      renderAllViews();
+    }
+
+    function openTaskModal(taskId = null) {
+      const modal = document.getElementById('task-modal');
+      const form = document.getElementById('task-form');
+      form.reset();
+
+      if (taskId) {
+        const task = tasks.find(t => t.id === taskId);
+        if (!task) return;
+        document.getElementById('modal-title').innerHTML = `<span class="w-8 h-8 rounded-xl bg-sunny/40 text-amber-700 flex items-center justify-center"><i class="ph-bold ph-pencil-simple"></i></span><span>Edit Task</span>`;
+        document.getElementById('task-id').value = task.id;
+        document.getElementById('task-title').value = task.title;
+        document.getElementById('task-notes').value = task.notes || '';
+        document.getElementById('task-date').value = task.dueDate || getTodayISO();
+        document.getElementById('task-time').value = task.dueTime || '';
+        document.getElementById('task-repeat').value = task.repeat || 'none';
+        document.getElementById('task-category').value = task.category || 'personal';
+        document.getElementById('task-completed-checkbox').checked = !!task.completed;
+        document.getElementById('edit-status-row').classList.remove('hidden');
+        document.getElementById('btn-delete-task').classList.remove('hidden');
+      } else {
+        document.getElementById('modal-title').innerHTML = `<span class="w-8 h-8 rounded-xl bg-plum/15 text-plum flex items-center justify-center"><i class="ph-bold ph-plus-circle"></i></span><span>New Playful Task</span>`;
+        document.getElementById('task-id').value = '';
+        document.getElementById('task-date').value = getTodayISO();
+        document.getElementById('task-time').value = '';
+        document.getElementById('task-repeat').value = 'none';
+        document.getElementById('task-category').value = 'personal';
+        document.getElementById('edit-status-row').classList.add('hidden');
+        document.getElementById('btn-delete-task').classList.add('hidden');
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeTaskModal() {
+      document.getElementById('task-modal').classList.add('hidden');
+    }
+
+    function saveTaskFromModal(e) {
+      e.preventDefault();
+      const id = document.getElementById('task-id').value;
+      const title = document.getElementById('task-title').value.trim();
+      if (!title) return;
+
+      const notes = document.getElementById('task-notes').value.trim();
+      const dueDate = document.getElementById('task-date').value || getTodayISO();
+      const dueTime = document.getElementById('task-time').value || '';
+      const repeat = document.getElementById('task-repeat').value || 'none';
+      const category = document.getElementById('task-category').value || 'personal';
+
+      if (id) {
+        const idx = tasks.findIndex(t => t.id === id);
+        if (idx !== -1) {
+          const isCompleted = document.getElementById('task-completed-checkbox').checked;
+          const wasCompleted = tasks[idx].completed;
+          tasks[idx] = {
+            ...tasks[idx],
+            title,
+            notes,
+            dueDate,
+            dueTime,
+            repeat,
+            category,
+            completed: isCompleted,
+            completedAt: isCompleted ? (tasks[idx].completedAt || new Date().toISOString()) : null
+          };
+          if (!wasCompleted && isCompleted) triggerCelebration();
+          if (googleAccessToken) pushTaskToGoogle(tasks[idx]);
+          showToast('Task updated! ✨');
+        }
+      } else {
+        const newTask = {
+          id: 'task-' + Date.now(),
+          title,
+          notes,
+          dueDate,
+          dueTime,
+          repeat,
+          category,
+          completed: false,
+          completedAt: null,
+          createdAt: new Date().toISOString()
+        };
+        tasks.unshift(newTask);
+        if (googleAccessToken) pushTaskToGoogle(newTask);
+        showToast('New task scheduled! 🚀');
+      }
+
+      saveTasksToStorage();
+      closeTaskModal();
+      renderAllViews();
+    }
+
+    function deleteTaskFromModal() {
+      const id = document.getElementById('task-id').value;
+      if (!id) return;
+      const task = tasks.find(t => t.id === id);
+      tasks = tasks.filter(t => t.id !== id);
+      saveTasksToStorage();
+      if (googleAccessToken && task && task.googleTaskId) {
+        deleteTaskFromGoogle(task.googleTaskId);
+      }
+      closeTaskModal();
+      showToast('Task deleted 🗑️');
+      renderAllViews();
+    }
+
+    function rescheduleAllOverdueToToday() {
+      const today = getTodayISO();
+      let count = 0;
+      tasks.forEach(t => {
+        if (!t.completed && t.dueDate && t.dueDate < today) {
+          t.dueDate = today;
+          count++;
+          if (googleAccessToken) pushTaskToGoogle(t);
+        }
+      });
+      if (count > 0) {
+        saveTasksToStorage();
+        renderAllViews();
+        showToast(`Moved ${count} overdue task(s) to Today! 📅`);
+      }
+    }
+
+    function clearCompletedTasks() {
+      const completedTasks = tasks.filter(t => t.completed);
+      if (completedTasks.length === 0) return;
+      tasks = tasks.filter(t => !t.completed);
+      saveTasksToStorage();
+      renderAllViews();
+      showToast('Cleared completed tasks ✨');
+    }
+
+    function setAllFilter(filter) {
+      allFilter = filter;
+      document.querySelectorAll('.all-filter-btn').forEach(btn => {
+        if (btn.dataset.filter === filter) {
+          btn.classList.add('bg-plum', 'text-white');
+          btn.classList.remove('text-slate-600');
+        } else {
+          btn.classList.remove('bg-plum', 'text-white');
+          btn.classList.add('text-slate-600');
+        }
+      });
+      renderAllTasksTab();
+    }
+
+    // =========================================================================
+    // 6. RENDERING TASK CARDS & TABS
+    // =========================================================================
+    const CATEGORY_STYLES = {
+      personal: { label: 'Personal', bg: 'bg-purple-100', text: 'text-purple-700', icon: '🌟' },
+      work:     { label: 'Work',     bg: 'bg-sky-100',    text: 'text-sky-700',    icon: '🚀' },
+      health:   { label: 'Health',   bg: 'bg-emerald-100',text: 'text-emerald-700',icon: '🧘' },
+      errands:  { label: 'Errands',  bg: 'bg-amber-100',  text: 'text-amber-800',  icon: '🛒' }
+    };
+
+    const REPEAT_LABELS = {
+      daily: 'Daily',
+      weekdays: 'Weekdays',
+      weekly: 'Weekly',
+      monthly: 'Monthly'
+    };
+
+    function formatFriendlyDate(isoDate) {
+      if (!isoDate) return '';
+      const today = getTodayISO();
+      const tomorrow = getTomorrowISO();
+      if (isoDate === today) return 'Today';
+      if (isoDate === tomorrow) return 'Tomorrow';
+      const d = new Date(isoDate + 'T00:00:00');
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }
+
+    function formatFriendlyTime(time24) {
+      if (!time24) return '';
+      const [hStr, mStr] = time24.split(':');
+      let h = parseInt(hStr, 10);
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      return `${h}:${mStr} ${ampm}`;
+    }
+
+    function createTaskCardHTML(task, isOverdue = false) {
+      const cat = CATEGORY_STYLES[task.category] || CATEGORY_STYLES.personal;
+      const borderClass = isOverdue
+        ? 'border-coral/70 bg-rose-50/40'
+        : task.completed
+          ? 'border-slate-200 bg-slate-50/80 opacity-80'
+          : 'border-slate-200 bg-white hover:border-plum/50';
+
+      const repeatBadge = task.repeat && task.repeat !== 'none'
+        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-600 text-[11px] font-extrabold"><i class="ph-bold ph-repeat"></i> ${REPEAT_LABELS[task.repeat] || task.repeat}</span>`
+        : '';
+
+      const timeBadge = task.dueTime
+        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg ${isOverdue ? 'bg-coral/15 text-coral' : 'bg-amber-100/80 text-amber-800'} text-[11px] font-extrabold"><i class="ph-bold ph-clock"></i> ${formatFriendlyTime(task.dueTime)}</span>`
+        : '';
+
+      const dateBadge = task.dueDate
+        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg ${isOverdue ? 'bg-coral text-white' : 'bg-slate-100 text-slate-600'} text-[11px] font-extrabold"><i class="ph-bold ph-calendar-blank"></i> ${formatFriendlyDate(task.dueDate)}</span>`
+        : '';
+
+      return `
+        <div onclick="openTaskModal('${task.id}')" class="task-card cursor-pointer rounded-3xl p-4 border-2 ${borderClass} shadow-playful-sm flex items-start gap-3.5">
+          <!-- Check Button -->
+          <button type="button" onclick="toggleTaskComplete('${task.id}', event)"
+            class="btn-bouncy mt-0.5 w-7 h-7 rounded-xl border-2 flex items-center justify-center shrink-0 transition-colors ${task.completed ? 'bg-mint border-mint text-white' : 'border-slate-300 bg-white hover:border-mint'}">
+            ${task.completed ? '<i class="ph-bold ph-check text-base"></i>' : ''}
+          </button>
+
+          <!-- Task Details -->
+          <div class="flex-1 min-w-0">
+            <div class="flex items-start justify-between gap-2">
+              <p class="font-extrabold text-sm sm:text-base text-ink leading-snug ${task.completed ? 'line-through text-slate-400' : ''}">
+                ${escapeHTML(task.title)}
+              </p>
+              <span class="shrink-0 px-2 py-0.5 rounded-xl ${cat.bg} ${cat.text} text-[11px] font-extrabold">
+                ${cat.icon} ${cat.label}
+              </span>
+            </div>
+
+            ${task.notes ? `<p class="text-xs font-semibold text-slate-500 mt-1 line-clamp-2">${escapeHTML(task.notes)}</p>` : ''}
+
+            <div class="flex flex-wrap items-center gap-1.5 mt-2.5">
+              ${dateBadge}
+              ${timeBadge}
+              ${repeatBadge}
+              <span class="ml-auto text-[11px] font-bold text-slate-400 flex items-center gap-0.5">
+                <i class="ph-bold ph-pencil-simple"></i> Edit
+              </span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAllViews() {
+      renderTodayAndOverdueTab();
+      renderAllTasksTab();
+      renderCompletedTab();
+      if (activeTab === 'stats') renderStats();
+    }
+
+    function renderTodayAndOverdueTab() {
+      const today = getTodayISO();
+      const activeTasks = tasks.filter(t => !t.completed);
+
+      const overdue = activeTasks.filter(t => t.dueDate && t.dueDate < today)
+        .sort((a, b) => (a.dueDate + (a.dueTime || '')).localeCompare(b.dueDate + (b.dueTime || '')));
+
+      const dueToday = activeTasks.filter(t => t.dueDate === today)
+        .sort((a, b) => (a.dueTime || '99:99').localeCompare(b.dueTime || '99:99'));
+
+      const completedToday = tasks.filter(t => t.completed && t.dueDate === today);
+
+      // Update badges
+      const totalAttention = overdue.length + dueToday.length;
+      document.getElementById('badge-today-desktop').textContent = totalAttention;
+      const mobileBadge = document.getElementById('badge-today-mobile');
+      if (totalAttention > 0) {
+        mobileBadge.textContent = totalAttention;
+        mobileBadge.classList.remove('hidden');
+      } else {
+        mobileBadge.classList.add('hidden');
+      }
+
+      // Progress hero banner
+      const totalTodayAll = dueToday.length + completedToday.length;
+      const pct = totalTodayAll === 0 ? 100 : Math.round((completedToday.length / totalTodayAll) * 100);
+      document.getElementById('today-percent').textContent = `${pct}%`;
+      document.getElementById('today-progress-text').textContent = `${completedToday.length} of ${totalTodayAll} tasks completed today`;
+
+      // Render Overdue
+      const overdueContainer = document.getElementById('overdue-container');
+      const overdueList = document.getElementById('overdue-list');
+      if (overdue.length > 0) {
+        overdueContainer.classList.remove('hidden');
+        document.getElementById('overdue-count').textContent = overdue.length;
+        overdueList.innerHTML = overdue.map(t => createTaskCardHTML(t, true)).join('');
+      } else {
+        overdueContainer.classList.add('hidden');
+        overdueList.innerHTML = '';
+      }
+
+      // Render Today
+      document.getElementById('today-count').textContent = dueToday.length;
+      const todayList = document.getElementById('today-list');
+      if (dueToday.length === 0) {
+        todayList.innerHTML = `
+          <div class="bg-white/80 rounded-3xl p-8 border-2 border-dashed border-amber-200 text-center space-y-2">
+            <div class="text-4xl">🌈</div>
+            <h4 class="font-display text-lg font-bold text-ink">All clear for today!</h4>
+            <p class="text-xs font-bold text-slate-500">Add a task above or enjoy some peaceful mind-space.</p>
+          </div>
+        `;
+      } else {
+        todayList.innerHTML = dueToday.map(t => createTaskCardHTML(t, false)).join('');
+      }
+    }
+
+    function renderAllTasksTab() {
+      const today = getTodayISO();
+      let list = tasks.filter(t => !t.completed);
+
+      if (allFilter === 'upcoming') {
+        list = list.filter(t => t.dueDate && t.dueDate > today);
+      } else if (allFilter === 'recurring') {
+        list = list.filter(t => t.repeat && t.repeat !== 'none');
+      }
+
+      list.sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
+
+      const container = document.getElementById('all-tasks-list');
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white/80 rounded-3xl p-8 border-2 border-dashed border-slate-200 text-center space-y-2">
+            <div class="text-4xl">🪁</div>
+            <h4 class="font-display text-lg font-bold text-ink">No tasks in this view</h4>
+            <p class="text-xs font-bold text-slate-500">Create a new task using the bar above!</p>
+          </div>
+        `;
+      } else {
+        container.innerHTML = list.map(t => createTaskCardHTML(t, t.dueDate && t.dueDate < today)).join('');
+      }
+    }
+
+    function renderCompletedTab() {
+      const completed = tasks.filter(t => t.completed)
+        .sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || ''));
+
+      const container = document.getElementById('completed-list');
+      if (completed.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white/80 rounded-3xl p-8 border-2 border-dashed border-slate-200 text-center space-y-2">
+            <div class="text-4xl">🏅</div>
+            <h4 class="font-display text-lg font-bold text-ink">Your trophy shelf is ready!</h4>
+            <p class="text-xs font-bold text-slate-500">Complete tasks to see your victories logged here.</p>
+          </div>
+        `;
+      } else {
+        container.innerHTML = completed.map(t => createTaskCardHTML(t, false)).join('');
+      }
+    }
+
+    // =========================================================================
+    // 7. CREATIVE & MEANINGFUL STATS ENGINE
+    // =========================================================================
+    function renderStats() {
+      const completed = tasks.filter(t => t.completed);
+      const totalDone = completed.length;
+      const karmaXP = totalDone * 25;
+
+      // Rank title based on XP
+      let rankTitle = 'Seedling Planner 🌱';
+      if (karmaXP >= 500) rankTitle = 'Karma Grandmaster 👑';
+      else if (karmaXP >= 250) rankTitle = 'Focus Wizard 🧙‍♂️';
+      else if (karmaXP >= 100) rankTitle = 'Task Ninja 🥷';
+      else if (karmaXP >= 25) rankTitle = 'Momentum Builder 🚀';
+
+      document.getElementById('stat-rank-title').textContent = rankTitle;
+      document.getElementById('stat-karma-xp').textContent = `${karmaXP} XP`;
+      document.getElementById('stat-total-done').textContent = totalDone;
+
+      // Streak calculation
+      const doneDates = new Set(
+        completed.map(t => (t.completedAt || t.dueDate || '').split('T')[0]).filter(Boolean)
+      );
+      let streak = 0;
+      const cursor = new Date();
+      while (true) {
+        const offset = cursor.getTimezoneOffset();
+        const iso = new Date(cursor.getTime() - offset * 60000).toISOString().split('T')[0];
+        if (doneDates.has(iso)) {
+          streak++;
+          cursor.setDate(cursor.getDate() - 1);
+        } else if (streak === 0 && iso === getTodayISO()) {
+          // Check yesterday if today has 0 completed so far
+          cursor.setDate(cursor.getDate() - 1);
+        } else {
+          break;
+        }
+      }
+      document.getElementById('stat-streak').textContent = `${streak}d`;
+
+      // On-Time Rate
+      let onTimeCount = 0;
+      completed.forEach(t => {
+        const doneDay = (t.completedAt || t.dueDate || '').split('T')[0];
+        if (!t.dueDate || doneDay <= t.dueDate) onTimeCount++;
+      });
+      const onTimeRate = totalDone === 0 ? 100 : Math.round((onTimeCount / totalDone) * 100);
+      document.getElementById('stat-ontime-rate').textContent = `${onTimeRate}%`;
+
+      // 7-Day Bar Chart
+      const chartEl = document.getElementById('weekly-chart');
+      const days = [];
+      let maxCount = 1;
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const offset = d.getTimezoneOffset();
+        const iso = new Date(d.getTime() - offset * 60000).toISOString().split('T')[0];
+        const count = completed.filter(t => (t.completedAt || '').startsWith(iso)).length;
+        if (count > maxCount) maxCount = count;
+        days.push({
+          label: d.toLocaleDateString('en-US', { weekday: 'short' }),
+          count,
+          isToday: i === 0
+        });
+      }
+
+      chartEl.innerHTML = days.map(day => {
+        const heightPct = Math.max(12, Math.round((day.count / maxCount) * 100));
+        return `
+          <div class="flex flex-col items-center gap-1.5 h-full justify-end">
+            <span class="text-[11px] font-black text-ink">${day.count}</span>
+            <div class="w-full max-w-[34px] rounded-t-xl transition-all duration-500 ${day.isToday ? 'bg-coral' : 'bg-sunny'}" style="height: ${heightPct}%"></div>
+            <span class="text-[11px] font-extrabold ${day.isToday ? 'text-coral' : 'text-slate-400'}">${day.label}</span>
+          </div>
+        `;
+      }).join('');
+
+      // Peak Focus Window (Morning, Afternoon, Evening, Night)
+      const buckets = { Morning: 0, Afternoon: 0, Evening: 0, Night: 0 };
+      completed.forEach(t => {
+        if (!t.completedAt) return;
+        const hr = new Date(t.completedAt).getHours();
+        if (hr >= 5 && hr < 12) buckets.Morning++;
+        else if (hr >= 12 && hr < 17) buckets.Afternoon++;
+        else if (hr >= 17 && hr < 21) buckets.Evening++;
+        else buckets.Night++;
+      });
+      const totalBucket = Math.max(1, totalDone);
+      document.getElementById('time-of-day-stats').innerHTML = Object.entries(buckets).map(([name, val]) => {
+        const w = Math.round((val / totalBucket) * 100);
+        return `
+          <div>
+            <div class="flex justify-between mb-1"><span>${name}</span><span class="text-slate-500">${val} (${w}%)</span></div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-amber-400 rounded-full" style="width: ${w}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Vibe Category Breakdown
+      const catCounts = { personal: 0, work: 0, health: 0, errands: 0 };
+      tasks.forEach(t => {
+        if (catCounts[t.category] !== undefined) catCounts[t.category]++;
+      });
+      const totalAll = Math.max(1, tasks.length);
+      document.getElementById('category-stats').innerHTML = Object.entries(catCounts).map(([key, val]) => {
+        const meta = CATEGORY_STYLES[key];
+        const w = Math.round((val / totalAll) * 100);
+        return `
+          <div>
+            <div class="flex justify-between mb-1"><span>${meta.icon} ${meta.label}</span><span class="text-slate-500">${val}</span></div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-plum rounded-full" style="width: ${w}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 8. DAILY BHAGAVAD GEETA SHLOKA (Refreshes Deterministically Every Day)
+    // =========================================================================
+    function renderDailyGeeta() {
+      const now = new Date();
+      // Compute day number since epoch in local timezone so it refreshes cleanly at local midnight
+      const dayIndex = Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000);
+      const shloka = GEETA_SHLOKAS[Math.abs(dayIndex) % GEETA_SHLOKAS.length];
+
+      document.getElementById('geeta-chapter-badge').textContent = shloka.chapter;
+      document.getElementById('geeta-sanskrit').textContent = shloka.sanskrit;
+      document.getElementById('geeta-translit').textContent = shloka.translit;
+      document.getElementById('geeta-hindi').textContent = shloka.hindi;
+      document.getElementById('geeta-explanation').innerHTML = `
+        <p class="font-devanagari font-semibold text-ink">${escapeHTML(shloka.explanationHindi)}</p>
+        <p class="text-xs sm:text-sm font-semibold text-amber-900/90 bg-amber-50/90 px-3.5 py-2.5 rounded-xl border border-amber-200/60">
+          💡 <strong>Daily Task Takeaway:</strong> ${escapeHTML(shloka.takeaway)}
+        </p>
+      `;
+    }
+
+    function copyDailyShloka() {
+      const chap = document.getElementById('geeta-chapter-badge').textContent;
+      const sanskrit = document.getElementById('geeta-sanskrit').textContent;
+      const hindi = document.getElementById('geeta-hindi').textContent;
+      const explanation = document.getElementById('geeta-explanation').innerText.trim();
+      const fullText = `🕉️ श्रीमद्भगवद्गीता (${chap})\n\n${sanskrit}\n\nभावार्थ:\n${hindi}\n\nव्याख्या:\n${explanation}`;
+
+      const temp = document.createElement('textarea');
+      temp.value = fullText;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast('Shloka & explanation copied! 🙏');
+    }
+
+    function copyDailyShloka() {
+      const chap = document.getElementById('geeta-chapter-badge').textContent;
+      const sanskrit = document.getElementById('geeta-sanskrit').textContent;
+      const hindi = document.getElementById('geeta-hindi').textContent;
+      const fullText = `🕉️ श्रीमद्भगवद्गीता (${chap})\n\n${sanskrit}\n\nभावार्थ:\n${hindi}`;
+
+      const temp = document.createElement('textarea');
+      temp.value = fullText;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast('Shloka copied to clipboard! 🙏');
+    }
+
+    // =========================================================================
+    // 9. VOICE INPUT & NATURAL LANGUAGE PARSER
+    // =========================================================================
+    function parseNaturalTaskText(raw) {
+      let text = raw;
+      let dueDate = getTodayISO();
+      let dueTime = '';
+      let repeat = 'none';
+
+      // Detect Repeat keywords
+      if (/\b(every\s*day|daily)\b/i.test(text)) {
+        repeat = 'daily';
+        text = text.replace(/\b(every\s*day|daily)\b/gi, '');
+      } else if (/\b(every\s*week|weekly)\b/i.test(text)) {
+        repeat = 'weekly';
+        text = text.replace(/\b(every\s*week|weekly)\b/gi, '');
+      } else if (/\b(weekdays|every\s*weekday)\b/i.test(text)) {
+        repeat = 'weekdays';
+        text = text.replace(/\b(weekdays|every\s*weekday)\b/gi, '');
+      } else if (/\b(every\s*month|monthly)\b/i.test(text)) {
+        repeat = 'monthly';
+        text = text.replace(/\b(every\s*month|monthly)\b/gi, '');
+      }
+
+      // Detect Date keywords
+      if (/\btomorrow\b/i.test(text)) {
+        dueDate = getTomorrowISO();
+        text = text.replace(/\btomorrow\b/gi, '');
+      } else if (/\btoday\b/i.test(text)) {
+        dueDate = getTodayISO();
+        text = text.replace(/\btoday\b/gi, '');
+      }
+
+      // Detect Time keywords (e.g. "at 5 pm", "5:30 pm", "at 14:00")
+      const timeMatch = text.match(/\b(?:at\s*)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i);
+      if (timeMatch) {
+        let hour = parseInt(timeMatch[1], 10);
+        const mins = timeMatch[2] || '00';
+        const period = timeMatch[3].toLowerCase();
+        if (period === 'pm' && hour < 12) hour += 12;
+        if (period === 'am' && hour === 12) hour = 0;
+        dueTime = `${String(hour).padStart(2, '0')}:${mins}`;
+        text = text.replace(timeMatch[0], '');
+      }
+
+      const cleanTitle = text.replace(/\s+/g, ' ').trim();
+      return {
+        title: cleanTitle ? cleanTitle.charAt(0).toUpperCase() + cleanTitle.slice(1) : raw,
+        dueDate,
+        dueTime,
+        repeat
+      };
+    }
+
+    function startVoiceInput(target = 'quick') {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showToast('Voice input is not supported in this browser 🎤');
+        return;
+      }
+
+      voiceTarget = target;
+      recognition = new SpeechRecognition();
+      recognition.lang = 'en-IN';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      const btn = target === 'quick' ? document.getElementById('btn-voice-quick') : document.getElementById('btn-voice-modal');
+      btn.classList.add('voice-pulse', 'bg-coral', 'text-white');
+      document.getElementById('voice-status-banner').classList.remove('hidden');
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        const parsed = parseNaturalTaskText(transcript);
+
+        if (voiceTarget === 'quick') {
+          document.getElementById('quick-task-input').value = transcript;
+          handleQuickAdd();
+        } else {
+          document.getElementById('task-title').value = parsed.title;
+          document.getElementById('task-date').value = parsed.dueDate;
+          if (parsed.dueTime) document.getElementById('task-time').value = parsed.dueTime;
+          if (parsed.repeat !== 'none') document.getElementById('task-repeat').value = parsed.repeat;
+          showToast('Voice captured! Review & save 🎤');
+        }
+      };
+
+      recognition.onerror = () => {
+        showToast('Could not hear clearly. Please try again!');
+      };
+
+      recognition.onend = () => {
+        stopVoiceInput();
+      };
+
+      recognition.start();
+    }
+
+    function stopVoiceInput() {
+      if (recognition) {
+        try { recognition.stop(); } catch (e) {}
+      }
+      document.getElementById('btn-voice-quick').classList.remove('voice-pulse', 'bg-coral', 'text-white');
+      document.getElementById('btn-voice-modal').classList.remove('voice-pulse', 'bg-coral', 'text-white');
+      document.getElementById('voice-status-banner').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 10. SMART REMINDER FEATURE & AUDIO CHIME
+    // =========================================================================
+    function initNotificationIcon() {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        document.getElementById('notif-dot').classList.remove('hidden');
+      }
+    }
+
+    function requestNotificationPermission() {
+      if (!('Notification' in window)) {
+        showToast('Browser notifications not supported, in-app alerts are active! 🔔');
+        return;
+      }
+      Notification.requestPermission().then(perm => {
+        if (perm === 'granted') {
+          document.getElementById('notif-dot').classList.remove('hidden');
+          showToast('Smart Reminders enabled! 🔔');
+        } else {
+          showToast('In-app popup reminders are active!');
+        }
+      });
+    }
+
+    function checkReminders() {
+      const now = new Date();
+      const todayISO = getTodayISO();
+      const currentHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const snoozedMap = JSON.parse(localStorage.getItem(SNOOZE_KEY) || '{}');
+
+      for (const task of tasks) {
+        if (task.completed || !task.dueDate || !task.dueTime) continue;
+
+        // Check snooze
+        if (snoozedMap[task.id] && Date.now() < snoozedMap[task.id]) continue;
+
+        const reminderKey = `${task.id}_${task.dueDate}_${task.dueTime}`;
+        if (triggeredReminders.has(reminderKey)) continue;
+
+        if (task.dueDate === todayISO && task.dueTime === currentHHMM) {
+          triggeredReminders.add(reminderKey);
+          triggerTaskReminder(task);
+          break;
+        }
+      }
+    }
+
+    function triggerTaskReminder(task) {
+      currentReminderTaskId = task.id;
+      document.getElementById('reminder-task-title').textContent = task.title;
+      document.getElementById('reminder-task-time').textContent = `Scheduled for ${formatFriendlyTime(task.dueTime)}`;
+      document.getElementById('reminder-alert-modal').classList.remove('hidden');
+
+      playReminderChime();
+
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('⏰ KarmaTask Reminder', {
+          body: `${task.title} (${formatFriendlyTime(task.dueTime)})`
+        });
+      }
+    }
+
+    function snoozeReminder() {
+      if (currentReminderTaskId) {
+        const snoozedMap = JSON.parse(localStorage.getItem(SNOOZE_KEY) || '{}');
+        snoozedMap[currentReminderTaskId] = Date.now() + 10 * 60 * 1000;
+        localStorage.setItem(SNOOZE_KEY, JSON.stringify(snoozedMap));
+        // Allow re-triggering after snooze
+        triggeredReminders.forEach(k => {
+          if (k.startsWith(currentReminderTaskId)) triggeredReminders.delete(k);
+        });
+        showToast('Snoozed for 10 minutes 💤');
+      }
+      document.getElementById('reminder-alert-modal').classList.add('hidden');
+    }
+
+    function completeFromReminder() {
+      if (currentReminderTaskId) {
+        toggleTaskComplete(currentReminderTaskId);
+      }
+      document.getElementById('reminder-alert-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 11. GOOGLE TASKS API BIDIRECTIONAL SYNC
+    // =========================================================================
+    function initGoogleClientIdFromStorage() {
+      const savedId = localStorage.getItem(GOOGLE_CLIENT_KEY);
+      if (savedId) {
+        document.getElementById('google-client-id-input').value = savedId;
+      }
+    }
+
+    function openSyncModal() {
+      document.getElementById('sync-modal').classList.remove('hidden');
+    }
+
+    function closeSyncModal() {
+      document.getElementById('sync-modal').classList.add('hidden');
+    }
+
+    function connectGoogleTasks() {
+      const clientId = document.getElementById('google-client-id-input').value.trim();
+      if (!clientId) {
+        showToast('Please enter a valid Google OAuth Client ID');
+        return;
+      }
+      localStorage.setItem(GOOGLE_CLIENT_KEY, clientId);
+
+      if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
+        showToast('Google Identity script still loading. Try again in a moment.');
+        return;
+      }
+
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: 'https://www.googleapis.com/auth/tasks',
+        callback: async (resp) => {
+          if (resp.error) {
+            showToast('Google sign-in failed.');
+            return;
+          }
+          googleAccessToken = resp.access_token;
+          updateSyncUIState(true);
+          closeSyncModal();
+          await syncWithGoogleTasks();
+        }
+      });
+
+      tokenClient.requestAccessToken({ prompt: 'consent' });
+    }
+
+    function disconnectGoogleTasks() {
+      googleAccessToken = null;
+      updateSyncUIState(false);
+      showToast('Disconnected from Google Tasks');
+    }
+
+    function updateSyncUIState(connected) {
+      const indicator = document.getElementById('sync-indicator');
+      const label = document.getElementById('sync-label');
+      const modalStatus = document.getElementById('modal-sync-status-text');
+      const disconnectBtn = document.getElementById('btn-google-disconnect');
+
+      if (connected) {
+        indicator.classList.remove('bg-amber-400');
+        indicator.classList.add('bg-mint');
+        label.textContent = 'Google Synced';
+        modalStatus.textContent = 'Connected to Google Tasks';
+        modalStatus.className = 'text-emerald-600';
+        disconnectBtn.classList.remove('hidden');
+      } else {
+        indicator.classList.add('bg-amber-400');
+        indicator.classList.remove('bg-mint');
+        label.textContent = 'Local Mode';
+        modalStatus.textContent = 'Not connected (Saving locally)';
+        modalStatus.className = 'text-amber-600';
+        disconnectBtn.classList.add('hidden');
+      }
+    }
+
+    async function syncWithGoogleTasks() {
+      if (!googleAccessToken) return;
+      const spin = document.getElementById('sync-spin-icon');
+      spin.classList.add('animate-spin');
+
+      try {
+        // 1. Fetch remote tasks from default list
+        const res = await fetch(`https://tasks.googleapis.com/tasks/v1/lists/${googleTaskListId}/tasks?showCompleted=true&showHidden=true`, {
+          headers: { Authorization: `Bearer ${googleAccessToken}` }
+        });
+        if (!res.ok) throw new Error('Failed to fetch Google Tasks');
+        const data = await res.json();
+        const remoteItems = data.items || [];
+
+        // 2. Merge remote tasks into local tasks
+        const remoteById = new Map(remoteItems.map(item => [item.id, item]));
+
+        remoteItems.forEach(rItem => {
+          if (!rItem.title) return;
+          const existing = tasks.find(t => t.googleTaskId === rItem.id);
+          const remoteDue = rItem.due ? rItem.due.split('T')[0] : getTodayISO();
+          const remoteCompleted = rItem.status === 'completed';
+
+          if (existing) {
+            existing.title = rItem.title;
+            existing.notes = rItem.notes || existing.notes;
+            existing.dueDate = remoteDue;
+            existing.completed = remoteCompleted;
+          } else {
+            tasks.push({
+              id: 'gtask-' + rItem.id,
+              googleTaskId: rItem.id,
+              title: rItem.title,
+              notes: rItem.notes || '',
+              dueDate: remoteDue,
+              dueTime: '',
+              repeat: 'none',
+              category: 'personal',
+              completed: remoteCompleted,
+              completedAt: rItem.completed || null,
+              createdAt: rItem.updated || new Date().toISOString()
+            });
+          }
+        });
+
+        // 3. Push local-only tasks up to Google Tasks
+        for (const localTask of tasks) {
+          if (!localTask.googleTaskId) {
+            await pushTaskToGoogle(localTask);
+          }
+        }
+
+        saveTasksToStorage();
+        renderAllViews();
+        showToast('Synced with Google Tasks! ☁️');
+      } catch (err) {
+        console.error(err);
+        showToast('Sync error — check API permissions');
+      } finally {
+        spin.classList.remove('animate-spin');
+      }
+    }
+
+    async function pushTaskToGoogle(task) {
+      if (!googleAccessToken) return;
+      const body = {
+        title: task.title,
+        notes: task.notes || '',
+        status: task.completed ? 'completed' : 'needsAction'
+      };
+      if (task.dueDate) {
+        body.due = `${task.dueDate}T00:00:00.000Z`;
+      }
+
+      try {
+        if (task.googleTaskId) {
+          await fetch(`https://tasks.googleapis.com/tasks/v1/lists/${googleTaskListId}/tasks/${task.googleTaskId}`, {
+            method: 'PATCH',
+            headers: {
+              Authorization: `Bearer ${googleAccessToken}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(body)
+          });
+        } else {
+          const res = await fetch(`https://tasks.googleapis.com/tasks/v1/lists/${googleTaskListId}/tasks`, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${googleAccessToken}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(body)
+          });
+          if (res.ok) {
+            const created = await res.json();
+            task.googleTaskId = created.id;
+            saveTasksToStorage();
+          }
+        }
+      } catch (e) {
+        console.error('Google Task push error:', e);
+      }
+    }
+
+    async function deleteTaskFromGoogle(googleTaskId) {
+      if (!googleAccessToken || !googleTaskId) return;
+      try {
+        await fetch(`https://tasks.googleapis.com/tasks/v1/lists/${googleTaskListId}/tasks/${googleTaskId}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${googleAccessToken}` }
+        });
+      } catch (e) {
+        console.error('Google Task delete error:', e);
+      }
+    }
+
+    // =========================================================================
+    // 12. PLAYFUL CONFETTI, SOUND CHIMES & TOAST HELPERS
+    // =========================================================================
+    function triggerCelebration() {
+      if (typeof confetti === 'function') {
+        confetti({
+          particleCount: 55,
+          spread: 65,
+          origin: { y: 0.7 },
+          colors: ['#FF6B6B', '#FFD166', '#06D6A0', '#6C5CE7']
+        });
+      }
+    }
+
+    function playSuccessChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
+        osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.09); // E5
+        osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.18); // G5
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.45);
+      } catch (e) {}
+    }
+
+    function playReminderChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        [880, 1046.5, 880, 1046.5].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.18);
+          gain.gain.setValueAtTime(0.18, ctx.currentTime + i * 0.18);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.18 + 0.16);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.18);
+          osc.stop(ctx.currentTime + i * 0.18 + 0.16);
+        });
+      } catch (e) {}
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-msg').textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Activate initial tab state cleanly
+    switchTab('today');
+  </script>
+</body>
+</html>
