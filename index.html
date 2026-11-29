@@ -32,7 +32,7 @@
             coral: '#FF6B6B',
             sunny: '#FFD166',
             mint: '#06D6A0',
-            sky: '#118AB2',
+            sky: { DEFAULT: '#118AB2', 50: '#f0f9ff', 100: '#e0f2fe', 700: '#0369a1' },
             plum: '#6C5CE7',
             ink: '#2D3142'
           },
@@ -109,6 +109,90 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+
+    /* ===== Playful "sticker book" theme ===== */
+    body { background-color: #FFF6E9; }
+    .bg-dots {
+      background-image:
+        radial-gradient(circle at 8% 12%, rgba(255,107,107,.20) 0 90px, transparent 91px),
+        radial-gradient(circle at 92% 22%, rgba(108,92,231,.17) 0 120px, transparent 121px),
+        radial-gradient(circle at 12% 82%, rgba(6,214,160,.18) 0 130px, transparent 131px),
+        radial-gradient(circle at 88% 88%, rgba(255,209,102,.30) 0 100px, transparent 101px),
+        radial-gradient(#F3D9B8 1.6px, transparent 1.6px);
+      background-size: auto, auto, auto, auto, 22px 22px;
+      background-attachment: fixed;
+    }
+    header { background: linear-gradient(100deg, #FFE3EC, #FFF1C9 50%, #DDF7F0) !important; border-color: #2D3142 !important; }
+    main .rounded-3xl.border-2, #quick-add-section > div, #search-box {
+      border-color: #2D3142;
+      box-shadow: 4px 5px 0 #2D3142;
+    }
+    main .rounded-3xl.border-dashed { box-shadow: none; border-color: #B9A7E8; }
+    .task-card { box-shadow: 4px 5px 0 #2D3142; border-left-width: 10px !important; }
+    .task-card.type-personal { border-left-color: #A78BFA !important; }
+    .task-card.type-work { border-left-color: #38BDF8 !important; }
+    main .task-card.is-overdue.border-2 { background: #FFF0F0; border-color: #E5484D; box-shadow: 4px 5px 0 #E5484D; }
+    .task-card:hover { transform: translateY(-3px) rotate(-.35deg); }
+    #task-modal > div, #sync-modal > div, #note-modal > div, #backup-modal > div { border: 3px solid #2D3142; box-shadow: 8px 8px 0 #FFD166; }
+    .nav-tab-btn.is-active, .nav-tab-btn-mobile.is-active {
+      background: linear-gradient(110deg, #6C5CE7, #D6457A); color: #fff; box-shadow: 0 3px 0 #2D3142; transform: rotate(-1.5deg);
+    }
+    .nav-tab-btn.is-active span[id^="badge"] { background: #fff; color: #C81E4A; }
+    .note-card:nth-child(4n+1) { background: #FFF3B0; }
+    .note-card:nth-child(4n+2) { background: #FFD9E4; }
+    .note-card:nth-child(4n+3) { background: #D4F5E9; }
+    .note-card:nth-child(4n)   { background: #DCEBFF; }
+    .type-option input:checked + span { background: #2D3142; color: #fff; border-color: #2D3142; transform: rotate(-1.5deg); }
+    .type-option input:focus-visible + span { outline: 3px solid #6C5CE7; outline-offset: 2px; }
+    @keyframes wiggle { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
+    .wiggle { animation: wiggle 2.4s ease-in-out infinite; display: inline-block; }
+    @media (prefers-reduced-motion: reduce) {
+      .wiggle, .voice-pulse::before, .animate-bounce { animation: none !important; }
+      .task-card, .btn-bouncy { transition: none !important; }
+    }
+
+    /* Stand-ins used only when the icon library fails to load */
+    html.no-icons i[class*="ph-"] { font-family: system-ui, sans-serif !important; font-style: normal; line-height: 1; }
+    html.no-icons i.ph-alarm::before { content: "⏰"; }
+    html.no-icons i.ph-arrows-clockwise::before { content: "🔄"; }
+    html.no-icons i.ph-bell::before { content: "🔔"; }
+    html.no-icons i.ph-book-open-text::before { content: "📖"; }
+    html.no-icons i.ph-calendar-blank::before { content: "📅"; }
+    html.no-icons i.ph-calendar-check::before { content: "📅"; }
+    html.no-icons i.ph-chart-bar::before { content: "📊"; }
+    html.no-icons i.ph-chart-polar::before { content: "📊"; }
+    html.no-icons i.ph-check::before { content: "✓"; }
+    html.no-icons i.ph-check-circle::before { content: "✅"; }
+    html.no-icons i.ph-check-fat::before { content: "✔"; }
+    html.no-icons i.ph-clock::before { content: "🕒"; }
+    html.no-icons i.ph-clock-afternoon::before { content: "🕒"; }
+    html.no-icons i.ph-confetti::before { content: "🎉"; }
+    html.no-icons i.ph-copy::before { content: "📋"; }
+    html.no-icons i.ph-fire::before { content: "🔥"; }
+    html.no-icons i.ph-floppy-disk::before { content: "💾"; }
+    html.no-icons i.ph-google-logo::before { content: "G"; }
+    html.no-icons i.ph-kanban::before { content: "🗂️"; }
+    html.no-icons i.ph-list-checks::before { content: "📋"; }
+    html.no-icons i.ph-magnifying-glass::before { content: "🔍"; }
+    html.no-icons i.ph-microphone::before { content: "🎤"; }
+    html.no-icons i.ph-note-pencil::before { content: "📝"; }
+    html.no-icons i.ph-paper-plane-right::before { content: "➤"; }
+    html.no-icons i.ph-pencil-simple::before { content: "✎"; }
+    html.no-icons i.ph-plus::before { content: "＋"; }
+    html.no-icons i.ph-plus-circle::before { content: "⊕"; }
+    html.no-icons i.ph-repeat::before { content: "🔁"; }
+    html.no-icons i.ph-sign-in::before { content: "➜"; }
+    html.no-icons i.ph-sparkle::before { content: "✨"; }
+    html.no-icons i.ph-sun::before { content: "☀️"; }
+    html.no-icons i.ph-sun-dim::before { content: "🔅"; }
+    html.no-icons i.ph-sun-horizon::before { content: "🌅"; }
+    html.no-icons i.ph-tag::before { content: "🏷️"; }
+    html.no-icons i.ph-target::before { content: "🎯"; }
+    html.no-icons i.ph-translate::before { content: "🔤"; }
+    html.no-icons i.ph-trash::before { content: "🗑️"; }
+    html.no-icons i.ph-warning-circle::before { content: "⚠️"; }
+    html.no-icons i.ph-waveform::before { content: "〰"; }
+    html.no-icons i.ph-x::before { content: "✕"; }
   </style>
 </head>
 <body class="bg-dots min-h-screen pb-28 sm:pb-12">
@@ -118,7 +202,7 @@
     <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
       <!-- Brand Logo -->
       <div class="flex items-center gap-2.5">
-        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-coral to-sunny flex items-center justify-center text-white shadow-playful-sm rotate-[-4deg]">
+        <div class="wiggle w-10 h-10 shrink-0 rounded-2xl bg-gradient-to-tr from-coral to-sunny flex items-center justify-center text-white shadow-playful-sm rotate-[-4deg]">
           <i class="ph-bold ph-sparkle text-2xl"></i>
         </div>
         <div>
@@ -136,6 +220,11 @@
           <span id="notif-dot" class="hidden absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-mint border-2 border-white"></span>
         </button>
 
+        <button onclick="openBackupModal()" title="Backup & Restore" aria-label="Backup and restore"
+          class="btn-bouncy p-2.5 rounded-2xl bg-white border-2 border-slate-200 text-slate-600 hover:border-mint shadow-playful-sm">
+          <i class="ph-bold ph-floppy-disk text-lg"></i>
+        </button>
+
         <!-- Google Tasks Sync Button -->
         <button id="btn-google-sync" onclick="openSyncModal()"
           class="btn-bouncy flex items-center gap-2 px-3 py-2 rounded-2xl bg-white border-2 border-slate-200 hover:border-sky text-xs sm:text-sm font-extrabold text-ink shadow-playful-sm">
@@ -150,7 +239,7 @@
     <nav class="hidden sm:flex max-w-3xl mx-auto mt-3 pt-2 border-t border-amber-100/70 gap-2 overflow-x-auto no-scrollbar">
       <button onclick="switchTab('today')" data-tab="today" class="nav-tab-btn flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-2xl font-extrabold text-sm transition-all">
         <i class="ph-bold ph-sun-horizon text-lg"></i>
-        <span>Today & Overdue</span>
+        <span>Today</span>
         <span id="badge-today-desktop" class="px-2 py-0.5 text-xs rounded-full bg-coral/15 text-coral font-black">0</span>
       </button>
       <button onclick="switchTab('all')" data-tab="all" class="nav-tab-btn flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-2xl font-extrabold text-sm transition-all">
@@ -161,19 +250,32 @@
         <i class="ph-bold ph-check-circle text-lg"></i>
         <span>Completed</span>
       </button>
+      <button onclick="switchTab('notes')" data-tab="notes" class="nav-tab-btn flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-2xl font-extrabold text-sm transition-all">
+        <i class="ph-bold ph-note-pencil text-lg"></i>
+        <span>Notes</span>
+      </button>
       <button onclick="switchTab('stats')" data-tab="stats" class="nav-tab-btn flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-2xl font-extrabold text-sm transition-all">
         <i class="ph-bold ph-chart-polar text-lg"></i>
         <span>Stats</span>
       </button>
       <button onclick="switchTab('geeta')" data-tab="geeta" class="nav-tab-btn flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-2xl font-extrabold text-sm transition-all">
         <i class="ph-bold ph-book-open-text text-lg"></i>
-        <span>Daily Geeta</span>
+        <span>Geeta</span>
       </button>
     </nav>
   </header>
 
   <!-- Main Container -->
   <main class="max-w-3xl mx-auto px-4 pt-5">
+
+    <section id="search-section" class="mb-4">
+      <div id="search-box" class="bg-white rounded-2xl border-2 border-slate-200 flex items-center gap-2 px-3 py-2">
+        <i class="ph-bold ph-magnifying-glass text-lg text-plum"></i>
+        <input id="task-search" type="search" oninput="renderSearch()" placeholder="Search tasks by title, notes, type or date" aria-label="Search tasks"
+          class="w-full bg-transparent text-sm font-bold text-ink placeholder-slate-400 focus:outline-none" />
+        <button id="btn-search-clear" onclick="clearSearch()" aria-label="Clear search" class="hidden text-xs font-extrabold text-coral">Clear</button>
+      </div>
+    </section>
 
     <!-- Quick Add + Voice Bar (Visible on Today, All, Completed tabs) -->
     <section id="quick-add-section" class="mb-6">
@@ -183,9 +285,9 @@
           <i class="ph-bold ph-plus text-xl"></i>
         </button>
 
-        <input id="quick-task-input" type="text" placeholder="Add a playful task... (e.g. Call Mom tomorrow 5pm)"
+        <input id="quick-task-input" type="text" placeholder="Add a task... (e.g. Call Mom tomorrow 5pm)"
           onkeydown="if(event.key === 'Enter') handleQuickAdd()"
-          class="w-full bg-transparent text-sm sm:text-base font-bold text-ink placeholder-slate-400 focus:outline-none px-1" />
+          class="w-full min-w-0 bg-transparent text-sm sm:text-base font-bold text-ink placeholder-slate-400 focus:outline-none px-1" />
 
         <!-- Voice Add Button -->
         <button id="btn-voice-quick" onclick="startVoiceInput('quick')" title="Speak to Add Task"
@@ -195,8 +297,8 @@
 
         <!-- Quick Submit Button -->
         <button onclick="handleQuickAdd()"
-          class="btn-bouncy px-4 h-11 rounded-2xl bg-mint text-ink font-extrabold text-sm shrink-0 shadow-playful-sm hidden xs:flex sm:flex items-center gap-1">
-          <span>Add</span>
+          aria-label="Add task" class="btn-bouncy px-3 sm:px-4 h-11 rounded-2xl bg-mint text-ink font-extrabold text-sm shrink-0 shadow-playful-sm flex items-center gap-1">
+          <span class="hidden sm:inline">Add</span>
           <i class="ph-bold ph-paper-plane-right"></i>
         </button>
       </div>
@@ -205,6 +307,8 @@
         <button onclick="stopVoiceInput()" class="underline">Stop</button>
       </div>
     </section>
+
+    <section id="search-results" class="hidden space-y-3" aria-live="polite"></section>
 
     <!-- TAB 1: TODAY & OVERDUE -->
     <section id="tab-today" class="tab-view space-y-6">
@@ -221,6 +325,20 @@
         </div>
       </div>
 
+      <!-- Brief stats -->
+      <button type="button" onclick="switchTab('stats')" class="block w-full text-left bg-white rounded-3xl p-4 border-2 border-slate-200">
+        <div class="flex items-center justify-between mb-3">
+          <span class="font-display font-bold text-ink">📊 Quick Stats</span>
+          <span class="text-xs font-extrabold text-plum">See all →</span>
+        </div>
+        <div class="grid grid-cols-4 gap-2 text-center">
+          <div class="rounded-2xl bg-orange-100 py-2"><div id="home-streak" class="font-display text-xl font-bold">0d</div><div class="text-[10px] font-extrabold text-slate-600">🔥 Streak</div></div>
+          <div class="rounded-2xl bg-emerald-100 py-2"><div id="home-week" class="font-display text-xl font-bold">0</div><div class="text-[10px] font-extrabold text-slate-600">✅ 7 days</div></div>
+          <div class="rounded-2xl bg-sky-100 py-2"><div id="home-ontime" class="font-display text-xl font-bold">100%</div><div class="text-[10px] font-extrabold text-slate-600">🎯 On time</div></div>
+          <div class="rounded-2xl bg-purple-100 py-2"><div id="home-xp" class="font-display text-xl font-bold">0</div><div class="text-[10px] font-extrabold text-slate-600">⭐ XP</div></div>
+        </div>
+      </button>
+
       <!-- Overdue Tasks Block -->
       <div id="overdue-container" class="hidden space-y-3">
         <div class="flex items-center justify-between px-1">
@@ -230,7 +348,7 @@
             <span id="overdue-count" class="px-2 py-0.5 rounded-full bg-coral text-white text-xs font-black">0</span>
           </h3>
           <button onclick="rescheduleAllOverdueToToday()" class="text-xs font-extrabold text-sky hover:underline">
-            Move all to Today
+            Move one-time tasks to Today
           </button>
         </div>
         <div id="overdue-list" class="space-y-3"></div>
@@ -256,12 +374,14 @@
         <h2 class="text-xl font-bold text-ink flex items-center gap-2">
           <i class="ph-fill ph-kanban text-plum text-2xl"></i>
           <span>All Active Tasks</span>
+          <span id="all-count" class="px-2 py-0.5 rounded-full bg-plum/15 text-plum text-xs font-black">0</span>
         </h2>
         <!-- Filter Pills -->
         <div class="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border-2 border-slate-200 text-xs font-extrabold">
           <button onclick="setAllFilter('all')" data-filter="all" class="all-filter-btn px-3 py-1.5 rounded-xl bg-plum text-white">All</button>
           <button onclick="setAllFilter('upcoming')" data-filter="upcoming" class="all-filter-btn px-3 py-1.5 rounded-xl text-slate-600">Upcoming</button>
           <button onclick="setAllFilter('recurring')" data-filter="recurring" class="all-filter-btn px-3 py-1.5 rounded-xl text-slate-600">Recurring</button>
+          <button onclick="setAllFilter('nodate')" data-filter="nodate" class="all-filter-btn px-3 py-1.5 rounded-xl text-slate-600">No date</button>
         </div>
       </div>
       <div id="all-tasks-list" class="space-y-3"></div>
@@ -358,13 +478,22 @@
         <div class="bg-white rounded-3xl p-5 border-2 border-slate-200 shadow-card">
           <h3 class="font-bold text-base text-ink mb-3 flex items-center gap-2">
             <i class="ph-fill ph-tag text-plum text-xl"></i>
-            <span>Vibe Breakdown</span>
+            <span>Personal vs Work</span>
           </h3>
           <div id="category-stats" class="space-y-2.5 text-xs font-extrabold">
             <!-- Injected via JS -->
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- NOTES TAB -->
+    <section id="tab-notes" class="tab-view hidden space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-xl font-bold text-ink flex items-center gap-2"><span class="wiggle">📝</span> Important Notes</h2>
+        <button onclick="openNoteModal()" class="btn-bouncy px-4 py-2 rounded-2xl bg-plum text-white text-sm font-extrabold shadow-playful-sm">+ New Note</button>
+      </div>
+      <div id="notes-list" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
     </section>
 
     <!-- TAB 5: DAILY BHAGAVAD GEETA SHLOKA -->
@@ -437,24 +566,28 @@
 
   <!-- Mobile Bottom Navigation Bar -->
   <nav class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t-2 border-amber-100 px-2 py-2 flex items-center justify-around shadow-lg">
-    <button onclick="switchTab('today')" data-tab="today" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-2.5 rounded-2xl text-xs font-extrabold relative">
+    <button onclick="switchTab('today')" data-tab="today" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-1.5 min-w-[52px] rounded-2xl text-[11px] font-extrabold relative">
       <i class="ph-bold ph-sun-horizon text-xl"></i>
       <span>Today</span>
       <span id="badge-today-mobile" class="hidden absolute -top-1 right-1 px-1.5 text-[10px] rounded-full bg-coral text-white font-black">0</span>
     </button>
-    <button onclick="switchTab('all')" data-tab="all" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-2.5 rounded-2xl text-xs font-extrabold">
+    <button onclick="switchTab('all')" data-tab="all" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-1.5 min-w-[52px] rounded-2xl text-[11px] font-extrabold">
       <i class="ph-bold ph-list-checks text-xl"></i>
       <span>All</span>
     </button>
-    <button onclick="switchTab('completed')" data-tab="completed" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-2.5 rounded-2xl text-xs font-extrabold">
+    <button onclick="switchTab('completed')" data-tab="completed" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-1.5 min-w-[52px] rounded-2xl text-[11px] font-extrabold">
       <i class="ph-bold ph-check-circle text-xl"></i>
       <span>Done</span>
     </button>
-    <button onclick="switchTab('stats')" data-tab="stats" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-2.5 rounded-2xl text-xs font-extrabold">
+    <button onclick="switchTab('notes')" data-tab="notes" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-1.5 min-w-[52px] rounded-2xl text-[11px] font-extrabold">
+      <i class="ph-bold ph-note-pencil text-xl"></i>
+      <span>Notes</span>
+    </button>
+    <button onclick="switchTab('stats')" data-tab="stats" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-1.5 min-w-[52px] rounded-2xl text-[11px] font-extrabold">
       <i class="ph-bold ph-chart-polar text-xl"></i>
       <span>Stats</span>
     </button>
-    <button onclick="switchTab('geeta')" data-tab="geeta" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-2.5 rounded-2xl text-xs font-extrabold">
+    <button onclick="switchTab('geeta')" data-tab="geeta" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-1.5 min-w-[52px] rounded-2xl text-[11px] font-extrabold">
       <i class="ph-bold ph-book-open-text text-xl"></i>
       <span>Geeta</span>
     </button>
@@ -466,7 +599,7 @@
       <div class="flex items-center justify-between mb-4">
         <h3 id="modal-title" class="text-xl font-bold text-ink flex items-center gap-2">
           <span class="w-8 h-8 rounded-xl bg-plum/15 text-plum flex items-center justify-center"><i class="ph-bold ph-pencil-simple"></i></span>
-          <span>New Playful Task</span>
+          <span>New Task</span>
         </h3>
         <div class="flex items-center gap-2">
           <!-- Voice Fill Inside Modal -->
@@ -491,7 +624,7 @@
         </div>
 
         <!-- Notes -->
-        <div>
+        <div id="task-notes-row">
           <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Notes (Optional)</label>
           <textarea id="task-notes" rows="2" placeholder="Add extra details, links, or sub-steps..."
             class="w-full px-4 py-2.5 rounded-2xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-semibold text-sm text-ink"></textarea>
@@ -500,9 +633,14 @@
         <!-- Date & Optional Time -->
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Due Date *</label>
-            <input id="task-date" type="date" required
+            <label for="task-date" class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Due Date *</label>
+            <input id="task-date" type="date" oninput="clearDateError()"
               class="w-full px-3.5 py-2.5 rounded-2xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-bold text-sm text-ink" />
+            <div class="flex gap-2 mt-1.5">
+              <button type="button" onclick="pickDate(getTodayISO())" class="px-2.5 py-1 rounded-xl bg-sunny/40 text-[11px] font-extrabold">Today</button>
+              <button type="button" onclick="pickDate(getTomorrowISO())" class="px-2.5 py-1 rounded-xl bg-peach text-[11px] font-extrabold">Tomorrow</button>
+            </div>
+            <p id="task-date-error" class="hidden mt-1 text-[11px] font-extrabold text-coral" role="alert">Please pick a date.</p>
           </div>
           <div>
             <div class="flex items-center justify-between mb-1">
@@ -514,10 +652,10 @@
           </div>
         </div>
 
-        <!-- Repeat (Optional) & Vibe Category -->
+        <!-- Repeat (Optional) & Type -->
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Repeat (Optional)</label>
+            <label for="task-repeat" class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Repeat (Optional)</label>
             <select id="task-repeat"
               class="w-full px-3.5 py-2.5 rounded-2xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-bold text-sm text-ink">
               <option value="none">Does not repeat</option>
@@ -527,23 +665,27 @@
               <option value="monthly">Every Month</option>
             </select>
           </div>
-
-          <div>
-            <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Vibe Tag</label>
-            <select id="task-category"
-              class="w-full px-3.5 py-2.5 rounded-2xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-bold text-sm text-ink">
-              <option value="personal">🌟 Personal</option>
-              <option value="work">🚀 Work & Focus</option>
-              <option value="health">🧘 Health & Mind</option>
-              <option value="errands">🛒 Errands</option>
-            </select>
-          </div>
+          <fieldset>
+            <legend class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Type</legend>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="type-option cursor-pointer"><input type="radio" name="task-type" value="personal" class="sr-only" checked><span class="block text-center py-2.5 rounded-2xl border-2 border-slate-200 bg-white text-xs font-extrabold">🏡 Personal</span></label>
+              <label class="type-option cursor-pointer"><input type="radio" name="task-type" value="work" class="sr-only"><span class="block text-center py-2.5 rounded-2xl border-2 border-slate-200 bg-white text-xs font-extrabold">💼 Work</span></label>
+            </div>
+          </fieldset>
         </div>
 
         <!-- Status Toggle (Helpful when editing completed/active tasks) -->
         <div id="edit-status-row" class="hidden flex items-center justify-between bg-white px-4 py-3 rounded-2xl border-2 border-slate-200">
           <span class="text-sm font-bold text-ink">Mark as Completed</span>
           <input id="task-completed-checkbox" type="checkbox" class="w-5 h-5 accent-mint rounded cursor-pointer" />
+        </div>
+
+        <div id="delete-choice" class="hidden p-3 rounded-2xl bg-rose-50 border-2 border-coral/40 space-y-2">
+          <p class="text-xs font-extrabold text-ink">This task repeats. What should be deleted?</p>
+          <div class="flex gap-2">
+            <button type="button" onclick="performDelete(true)" class="flex-1 py-2 rounded-xl bg-white border-2 border-slate-200 text-xs font-extrabold">Only this one</button>
+            <button type="button" onclick="performDelete(false)" class="flex-1 py-2 rounded-xl bg-coral text-white text-xs font-extrabold">Stop repeating too</button>
+          </div>
         </div>
 
         <!-- Action Buttons -->
@@ -596,6 +738,45 @@
         <button id="btn-google-disconnect" onclick="disconnectGoogleTasks()" class="hidden btn-bouncy py-3 px-4 rounded-2xl bg-slate-200 text-slate-700 font-extrabold text-sm">
           Disconnect
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTE MODAL -->
+  <div id="note-modal" class="fixed inset-0 z-50 hidden bg-ink/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <form onsubmit="saveNote(event)" class="bg-cream w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-6 space-y-3 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="note-modal-title" class="text-xl font-bold">New Note</h3>
+        <button type="button" onclick="closeNoteModal()" aria-label="Close" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-500"><i class="ph-bold ph-x"></i></button>
+      </div>
+      <input type="hidden" id="note-id">
+      <input id="note-title" type="text" placeholder="Title" aria-label="Note title" class="w-full px-4 py-3 rounded-2xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-bold">
+      <textarea id="note-body" rows="7" placeholder="Write the important stuff here..." aria-label="Note text" class="w-full px-4 py-3 rounded-2xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-semibold text-sm"></textarea>
+      <label class="flex items-center gap-2 text-sm font-bold"><input id="note-important" type="checkbox" class="w-5 h-5 accent-coral"> 📌 Pin as important</label>
+      <div class="flex gap-3">
+        <button type="button" id="btn-delete-note" onclick="deleteNote()" aria-label="Delete note" class="hidden btn-bouncy px-4 py-3 rounded-2xl bg-rose-100 text-coral"><i class="ph-bold ph-trash text-lg"></i></button>
+        <button type="submit" class="btn-bouncy flex-1 py-3 rounded-2xl bg-plum text-white font-extrabold">Save Note</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- BACKUP MODAL -->
+  <div id="backup-modal" class="fixed inset-0 z-50 hidden bg-ink/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-cream w-full max-w-md rounded-3xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xl font-bold">💾 Backup &amp; Restore</h3>
+        <button onclick="closeBackupModal()" aria-label="Close" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-500"><i class="ph-bold ph-x"></i></button>
+      </div>
+      <p class="text-xs font-bold text-slate-600">Your tasks and notes are stored only in this browser. Download a backup file regularly and keep it somewhere safe.</p>
+      <button onclick="downloadBackup()" class="btn-bouncy w-full py-3 rounded-2xl bg-mint text-ink font-extrabold shadow-playful-sm">⬇️ Download Backup</button>
+      <p id="backup-last" class="text-xs font-bold text-slate-500"></p>
+      <div class="border-t-2 border-dashed border-amber-200 pt-3 space-y-2">
+        <label for="backup-file" class="block text-xs font-extrabold uppercase tracking-wider text-slate-500">Restore from a backup file</label>
+        <input id="backup-file" type="file" accept=".json,application/json" class="w-full text-xs font-bold">
+        <div class="flex gap-2">
+          <button onclick="restoreBackup('merge')" class="btn-bouncy flex-1 py-2.5 rounded-2xl bg-sky text-white text-xs font-extrabold">Add to current data</button>
+          <button onclick="restoreBackup('replace')" class="btn-bouncy flex-1 py-2.5 rounded-2xl bg-slate-200 text-ink text-xs font-extrabold">Replace everything</button>
+        </div>
       </div>
     </div>
   </div>
@@ -785,6 +966,12 @@
     const STORAGE_KEY = 'karmatask_tasks_v1';
     const GOOGLE_CLIENT_KEY = 'karmatask_google_client_id';
     const SNOOZE_KEY = 'karmatask_snoozed';
+    const NOTES_KEY = 'karmatask_notes_v1';
+    const SYNC_META_KEY = 'karmatask_sync_v1';
+    const LAST_BACKUP_KEY = 'karmatask_last_backup';
+    const MAX_MISSED = 30; // most missed occurrences recreated per repeating task
+    let notes = [];
+    let syncMeta = { deleted: [], hidden: [] };
 
     let tasks = [];
     let activeTab = 'today';
@@ -796,7 +983,8 @@
 
     // Google Tasks OAuth state
     let googleAccessToken = null;
-    let googleTaskListId = '@default';
+    let isSyncing = false;
+    const pushQueue = new Map();
     let tokenClient = null;
 
     // =========================================================================
@@ -805,6 +993,8 @@
     document.addEventListener('DOMContentLoaded', () => {
       updateHeaderDate();
       loadTasksFromStorage();
+      loadNotesAndMeta();
+      rollRecurringTasks();
       renderDailyGeeta();
       initNotificationIcon();
       initGoogleClientIdFromStorage();
@@ -813,6 +1003,19 @@
       // Start background reminder check every 15 seconds
       setInterval(checkReminders, 15000);
       setTimeout(checkReminders, 2500);
+
+      // Refresh when the date changes while the app stays open
+      let shownDay = getTodayISO();
+      const onNewDay = () => {
+        if (getTodayISO() === shownDay) return;
+        shownDay = getTodayISO();
+        updateHeaderDate();
+        rollRecurringTasks();
+        renderAllViews();
+        renderDailyGeeta();
+      };
+      setInterval(onNewDay, 60000);
+      document.addEventListener('visibilitychange', onNewDay);
     });
 
     function getTodayISO() {
@@ -839,8 +1042,10 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         try {
-          tasks = JSON.parse(raw);
+          tasks = normalizeTasks(JSON.parse(raw));
+          saveTasksToStorage();
         } catch (e) {
+          localStorage.setItem(STORAGE_KEY + '_unreadable', raw); // keep a copy, never lose data
           tasks = [];
         }
       } else {
@@ -867,7 +1072,7 @@
             dueDate: today,
             dueTime: '18:30',
             repeat: 'daily',
-            category: 'health',
+            category: 'personal',
             completed: false,
             completedAt: null,
             createdAt: new Date().toISOString()
@@ -885,6 +1090,7 @@
             createdAt: new Date().toISOString()
           }
         ];
+        tasks = normalizeTasks(tasks);
         saveTasksToStorage();
       }
     }
@@ -898,6 +1104,10 @@
     // =========================================================================
     function switchTab(tabName) {
       activeTab = tabName;
+      document.getElementById('task-search').value = '';
+      document.getElementById('btn-search-clear').classList.add('hidden');
+      document.getElementById('search-results').classList.add('hidden');
+      document.getElementById('search-section').classList.toggle('hidden', !['today', 'all', 'completed'].includes(tabName));
 
       // Toggle views
       document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
@@ -915,10 +1125,10 @@
       // Desktop nav styling
       document.querySelectorAll('.nav-tab-btn').forEach(btn => {
         if (btn.dataset.tab === tabName) {
-          btn.classList.add('bg-ink', 'text-white', 'shadow-playful-sm');
+          btn.classList.add('is-active');
           btn.classList.remove('text-slate-600', 'hover:bg-amber-100/60');
         } else {
-          btn.classList.remove('bg-ink', 'text-white', 'shadow-playful-sm');
+          btn.classList.remove('is-active');
           btn.classList.add('text-slate-600', 'hover:bg-amber-100/60');
         }
       });
@@ -926,23 +1136,68 @@
       // Mobile nav styling
       document.querySelectorAll('.nav-tab-btn-mobile').forEach(btn => {
         if (btn.dataset.tab === tabName) {
-          btn.classList.add('bg-sunny/30', 'text-ink');
-          btn.classList.remove('text-slate-400');
+          btn.classList.add('is-active');
+          btn.classList.remove('text-slate-500');
         } else {
-          btn.classList.remove('bg-sunny/30', 'text-ink');
-          btn.classList.add('text-slate-400');
+          btn.classList.remove('is-active');
+          btn.classList.add('text-slate-500');
         }
       });
 
       if (tabName === 'stats') renderStats();
       if (tabName === 'geeta') renderDailyGeeta();
+      window.scrollTo(0, 0);
     }
 
     // =========================================================================
     // 5. TASK CRUD, RECURRENCE & RENDERING
     // =========================================================================
-    function getNextOccurrenceDate(currentDateStr, repeatRule) {
-      const base = currentDateStr ? new Date(currentDateStr + 'T00:00:00') : new Date();
+    function isoOf(date) {
+      return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+    }
+
+    function newId(prefix = 'task') {
+      return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    // Cleans stored / imported data and upgrades tasks saved by the older version
+    function normalizeTasks(list) {
+      if (!Array.isArray(list)) throw new Error('Not a task list');
+      const safeId = v => typeof v === 'string' && /^[\w@.:=+\-]+$/.test(v);
+      const clean = list.filter(t => t && typeof t === 'object').map(t => ({
+        ...t,
+        id: safeId(t.id) ? t.id : newId(),
+        title: String(t.title || '(No title)'),
+        notes: String(t.notes || ''),
+        dueDate: /^\d{4}-\d{2}-\d{2}$/.test(t.dueDate) ? t.dueDate : '',
+        dueTime: /^\d{2}:\d{2}$/.test(t.dueTime) ? t.dueTime : '',
+        repeat: ['daily', 'weekdays', 'weekly', 'monthly'].includes(t.repeat) ? t.repeat : 'none',
+        category: t.category === 'work' ? 'work' : 'personal',
+        completed: !!t.completed,
+        completedAt: typeof t.completedAt === 'string' ? t.completedAt : null
+      }));
+
+      // Older data has no series info: group copies of the same repeating task,
+      // so only the newest one creates future occurrences.
+      const groups = new Map();
+      clean.filter(t => t.repeat !== 'none' && !t.seriesId).forEach(t => {
+        const key = [t.title, t.repeat, t.dueTime].join('|');
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(t);
+      });
+      groups.forEach(group => {
+        group.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+        const seriesId = group[0].id;
+        group.forEach((t, i) => {
+          t.seriesId = seriesId;
+          t.spawned = t.completed || i < group.length - 1;
+        });
+      });
+      return clean;
+    }
+
+    function getNextOccurrenceDate(currentDateStr, repeatRule, anchorDay) {
+      const base = new Date((currentDateStr || getTodayISO()) + 'T12:00:00');
       if (repeatRule === 'daily') {
         base.setDate(base.getDate() + 1);
       } else if (repeatRule === 'weekdays') {
@@ -952,10 +1207,76 @@
       } else if (repeatRule === 'weekly') {
         base.setDate(base.getDate() + 7);
       } else if (repeatRule === 'monthly') {
+        const day = anchorDay || base.getDate();
+        base.setDate(1);
         base.setMonth(base.getMonth() + 1);
+        const lastDay = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
+        base.setDate(Math.min(day, lastDay));
       }
-      const offset = base.getTimezoneOffset();
-      return new Date(base.getTime() - offset * 60000).toISOString().split('T')[0];
+      return isoOf(base);
+    }
+
+    function createOccurrence(source, dueDate) {
+      const seriesId = source.seriesId || source.id;
+      const existing = tasks.find(t => t.seriesId === seriesId && t.dueDate === dueDate);
+      if (existing) return existing;
+      const { googleTaskId, googleListId, googleListName, dirty, rev, spawned, ...base } = source;
+      const next = {
+        ...base,
+        id: `${seriesId}@${dueDate}`,
+        seriesId,
+        dueDate,
+        completed: false,
+        completedAt: null,
+        createdAt: new Date().toISOString()
+      };
+      if (tasks.some(t => t.id === next.id)) next.id = newId();
+      tasks.unshift(next);
+      return next;
+    }
+
+    // Creates the single next occurrence of a repeating task (only once per task)
+    function spawnNext(task) {
+      if (task.repeat === 'none' || !task.repeat || task.spawned || !task.dueDate) return null;
+      task.seriesId = task.seriesId || task.id;
+      task.repeatDay = task.repeatDay || Number(task.dueDate.slice(8));
+      const next = createOccurrence(task, getNextOccurrenceDate(task.dueDate, task.repeat, task.repeatDay));
+      task.spawned = true;
+      return next;
+    }
+
+    // Missed occurrences stay in Overdue, and the series still shows up for today / the next date
+    function rollRecurringTasks() {
+      const today = getTodayISO();
+      let changed = false;
+      tasks.filter(t => t.repeat && t.repeat !== 'none' && !t.spawned && t.dueDate && t.dueDate < today)
+        .forEach(task => {
+          task.seriesId = task.seriesId || task.id;
+          task.repeatDay = task.repeatDay || Number(task.dueDate.slice(8));
+          const dates = [];
+          let date = task.dueDate;
+          do {
+            date = getNextOccurrenceDate(date, task.repeat, task.repeatDay);
+            dates.push(date);
+          } while (date < today);
+
+          const recent = dates.slice(-(MAX_MISSED + 1));
+          recent.forEach((d, i) => {
+            const item = createOccurrence(task, d);
+            if (i < recent.length - 1) item.spawned = true;
+          });
+          task.spawned = true;
+          changed = true;
+        });
+      if (changed) saveTasksToStorage();
+      return changed;
+    }
+
+    // Remember local edits to Google-linked tasks so a later sync does not undo them
+    function markChanged(task) {
+      if (!task.googleTaskId) return;
+      task.dirty = true;
+      task.rev = (task.rev || 0) + 1;
     }
 
     function toggleTaskComplete(id, event) {
@@ -967,92 +1288,75 @@
       const becomingCompleted = !task.completed;
       task.completed = becomingCompleted;
       task.completedAt = becomingCompleted ? new Date().toISOString() : null;
+      markChanged(task);
 
       if (becomingCompleted) {
         triggerCelebration();
         playSuccessChime();
 
-        // If task has a repeat rule, schedule the next occurrence automatically!
-        if (task.repeat && task.repeat !== 'none') {
-          const nextDate = getNextOccurrenceDate(task.dueDate, task.repeat);
-          const nextTask = {
-            ...task,
-            id: 'task-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
-            dueDate: nextDate,
-            completed: false,
-            completedAt: null,
-            googleTaskId: null,
-            createdAt: new Date().toISOString()
-          };
-          tasks.unshift(nextTask);
-          showToast(`Awesome! Next "${task.repeat}" task scheduled for ${formatFriendlyDate(nextDate)} 🔁`);
-          if (googleAccessToken) pushTaskToGoogle(nextTask);
+        const nextTask = spawnNext(task);
+        if (nextTask) {
+          showToast(`Awesome! Next "${task.repeat}" task scheduled for ${formatFriendlyDate(nextTask.dueDate)} 🔁`);
+          pushTaskToGoogle(nextTask);
         } else {
           showToast('Woohoo! +25 Karma XP earned 🎉');
         }
       }
 
       saveTasksToStorage();
-      if (googleAccessToken) pushTaskToGoogle(task);
+      pushTaskToGoogle(task);
       renderAllViews();
     }
 
+    // Quick add never saves directly: it opens a confirmation so the date is checked first
     function handleQuickAdd() {
-      const input = document.getElementById('quick-task-input');
-      const rawText = input.value.trim();
+      const rawText = document.getElementById('quick-task-input').value.trim();
       if (!rawText) return;
-
-      const parsed = parseNaturalTaskText(rawText);
-      const newTask = {
-        id: 'task-' + Date.now(),
-        title: parsed.title,
-        notes: '',
-        dueDate: parsed.dueDate || getTodayISO(),
-        dueTime: parsed.dueTime || '',
-        repeat: parsed.repeat || 'none',
-        category: 'personal',
-        completed: false,
-        completedAt: null,
-        createdAt: new Date().toISOString()
-      };
-
-      tasks.unshift(newTask);
-      saveTasksToStorage();
-      input.value = '';
-      showToast('Task added! ✨');
-      if (googleAccessToken) pushTaskToGoogle(newTask);
-      renderAllViews();
+      openTaskModal(null, parseNaturalTaskText(rawText));
     }
 
-    function openTaskModal(taskId = null) {
-      const modal = document.getElementById('task-modal');
-      const form = document.getElementById('task-form');
-      form.reset();
+    let modalFromQuickAdd = false;
 
-      if (taskId) {
-        const task = tasks.find(t => t.id === taskId);
-        if (!task) return;
-        document.getElementById('modal-title').innerHTML = `<span class="w-8 h-8 rounded-xl bg-sunny/40 text-amber-700 flex items-center justify-center"><i class="ph-bold ph-pencil-simple"></i></span><span>Edit Task</span>`;
-        document.getElementById('task-id').value = task.id;
-        document.getElementById('task-title').value = task.title;
-        document.getElementById('task-notes').value = task.notes || '';
-        document.getElementById('task-date').value = task.dueDate || getTodayISO();
-        document.getElementById('task-time').value = task.dueTime || '';
-        document.getElementById('task-repeat').value = task.repeat || 'none';
-        document.getElementById('task-category').value = task.category || 'personal';
-        document.getElementById('task-completed-checkbox').checked = !!task.completed;
-        document.getElementById('edit-status-row').classList.remove('hidden');
-        document.getElementById('btn-delete-task').classList.remove('hidden');
-      } else {
-        document.getElementById('modal-title').innerHTML = `<span class="w-8 h-8 rounded-xl bg-plum/15 text-plum flex items-center justify-center"><i class="ph-bold ph-plus-circle"></i></span><span>New Playful Task</span>`;
-        document.getElementById('task-id').value = '';
-        document.getElementById('task-date').value = getTodayISO();
-        document.getElementById('task-time').value = '';
-        document.getElementById('task-repeat').value = 'none';
-        document.getElementById('task-category').value = 'personal';
-        document.getElementById('edit-status-row').classList.add('hidden');
-        document.getElementById('btn-delete-task').classList.add('hidden');
-      }
+    function pickDate(iso) {
+      document.getElementById('task-date').value = iso;
+      clearDateError();
+    }
+
+    function clearDateError() {
+      document.getElementById('task-date-error').classList.add('hidden');
+    }
+
+    function setTaskType(type) {
+      document.querySelector(`input[name="task-type"][value="${type === 'work' ? 'work' : 'personal'}"]`).checked = true;
+    }
+
+    function openTaskModal(taskId = null, prefill = null) {
+      const modal = document.getElementById('task-modal');
+      document.getElementById('task-form').reset();
+      clearDateError();
+      document.getElementById('delete-choice').classList.add('hidden');
+      modalFromQuickAdd = !!prefill;
+      document.getElementById('task-notes-row').classList.toggle('hidden', modalFromQuickAdd);
+
+      const task = taskId ? tasks.find(t => t.id === taskId) : null;
+      if (taskId && !task) return;
+      const data = task || prefill || {};
+
+      const heading = task ? 'Edit Task' : prefill ? 'Confirm your task' : 'New Task';
+      const icon = task ? 'ph-pencil-simple' : prefill ? 'ph-calendar-check' : 'ph-plus-circle';
+      document.getElementById('modal-title').innerHTML = `<span class="w-8 h-8 rounded-xl bg-sunny/40 text-amber-700 flex items-center justify-center"><i class="ph-bold ${icon}"></i></span><span>${heading}</span>`;
+
+      document.getElementById('task-id').value = task ? task.id : '';
+      document.getElementById('task-title').value = data.title || '';
+      document.getElementById('task-notes').value = data.notes || '';
+      // New tasks start with an empty date unless the quick-add text named one
+      document.getElementById('task-date').value = data.dueDate || '';
+      document.getElementById('task-time').value = data.dueTime || '';
+      document.getElementById('task-repeat').value = data.repeat || 'none';
+      setTaskType(data.category);
+      document.getElementById('task-completed-checkbox').checked = !!(task && task.completed);
+      document.getElementById('edit-status-row').classList.toggle('hidden', !task);
+      document.getElementById('btn-delete-task').classList.toggle('hidden', !task);
 
       modal.classList.remove('hidden');
     }
@@ -1067,63 +1371,86 @@
       const title = document.getElementById('task-title').value.trim();
       if (!title) return;
 
-      const notes = document.getElementById('task-notes').value.trim();
-      const dueDate = document.getElementById('task-date').value || getTodayISO();
+      const notesText = document.getElementById('task-notes').value.trim();
+      const dueDate = document.getElementById('task-date').value;
       const dueTime = document.getElementById('task-time').value || '';
       const repeat = document.getElementById('task-repeat').value || 'none';
-      const category = document.getElementById('task-category').value || 'personal';
+      const category = document.querySelector('input[name="task-type"]:checked').value;
+      const existing = id ? tasks.find(t => t.id === id) : null;
 
-      if (id) {
-        const idx = tasks.findIndex(t => t.id === id);
-        if (idx !== -1) {
-          const isCompleted = document.getElementById('task-completed-checkbox').checked;
-          const wasCompleted = tasks[idx].completed;
-          tasks[idx] = {
-            ...tasks[idx],
-            title,
-            notes,
-            dueDate,
-            dueTime,
-            repeat,
-            category,
-            completed: isCompleted,
-            completedAt: isCompleted ? (tasks[idx].completedAt || new Date().toISOString()) : null
-          };
-          if (!wasCompleted && isCompleted) triggerCelebration();
-          if (googleAccessToken) pushTaskToGoogle(tasks[idx]);
-          showToast('Task updated! ✨');
+      // A date is required, except when editing a task that never had one (e.g. from Google)
+      const mayBeUndated = existing && !existing.dueDate && repeat === 'none' && !dueTime;
+      if (!dueDate && !mayBeUndated) {
+        document.getElementById('task-date-error').classList.remove('hidden');
+        document.getElementById('task-date').focus();
+        return;
+      }
+
+      if (existing) {
+        const isCompleted = document.getElementById('task-completed-checkbox').checked;
+        const wasCompleted = existing.completed;
+        if (existing.repeat === 'none' && repeat !== 'none') {
+          existing.seriesId = existing.id;
+          existing.spawned = false;
         }
+        if (existing.dueDate !== dueDate) delete existing.repeatDay;
+        Object.assign(existing, {
+          title, notes: notesText, dueDate, dueTime, repeat, category,
+          completed: isCompleted,
+          completedAt: isCompleted ? (existing.completedAt || new Date().toISOString()) : null
+        });
+        markChanged(existing);
+        if (!wasCompleted && isCompleted) {
+          triggerCelebration();
+          const next = spawnNext(existing);
+          if (next) pushTaskToGoogle(next);
+        }
+        pushTaskToGoogle(existing);
+        showToast('Task updated! ✨');
       } else {
         const newTask = {
-          id: 'task-' + Date.now(),
-          title,
-          notes,
-          dueDate,
-          dueTime,
-          repeat,
-          category,
+          id: newId(),
+          title, notes: notesText, dueDate, dueTime, repeat, category,
           completed: false,
           completedAt: null,
           createdAt: new Date().toISOString()
         };
+        if (repeat !== 'none') newTask.seriesId = newTask.id;
         tasks.unshift(newTask);
-        if (googleAccessToken) pushTaskToGoogle(newTask);
+        pushTaskToGoogle(newTask);
         showToast('New task scheduled! 🚀');
+        if (modalFromQuickAdd) document.getElementById('quick-task-input').value = '';
       }
 
+      rollRecurringTasks();
       saveTasksToStorage();
       closeTaskModal();
       renderAllViews();
     }
 
     function deleteTaskFromModal() {
-      const id = document.getElementById('task-id').value;
-      if (!id) return;
-      const task = tasks.find(t => t.id === id);
-      tasks = tasks.filter(t => t.id !== id);
+      const task = tasks.find(t => t.id === document.getElementById('task-id').value);
+      if (!task) return;
+      if (task.repeat !== 'none' && !task.spawned) {
+        document.getElementById('delete-choice').classList.remove('hidden');
+        return;
+      }
+      performDelete(false);
+    }
+
+    function performDelete(keepRepeating) {
+      const task = tasks.find(t => t.id === document.getElementById('task-id').value);
+      if (!task) return;
+      if (keepRepeating) {
+        const next = spawnNext(task);
+        if (next) pushTaskToGoogle(next);
+      }
+      tasks = tasks.filter(t => t !== task);
       saveTasksToStorage();
-      if (googleAccessToken && task && task.googleTaskId) {
-        deleteTaskFromGoogle(task.googleTaskId);
+      if (task.googleTaskId) {
+        syncMeta.deleted.push({ id: task.googleTaskId, listId: task.googleListId || '@default' });
+        saveSyncMeta();
+        flushGoogleDeletes();
       }
       closeTaskModal();
       showToast('Task deleted 🗑️');
@@ -1134,22 +1461,29 @@
       const today = getTodayISO();
       let count = 0;
       tasks.forEach(t => {
-        if (!t.completed && t.dueDate && t.dueDate < today) {
+        if (!t.completed && t.repeat === 'none' && t.dueDate && t.dueDate < today) {
           t.dueDate = today;
           count++;
-          if (googleAccessToken) pushTaskToGoogle(t);
+          markChanged(t);
+          pushTaskToGoogle(t);
         }
       });
       if (count > 0) {
         saveTasksToStorage();
         renderAllViews();
         showToast(`Moved ${count} overdue task(s) to Today! 📅`);
+      } else {
+        showToast('Missed repeating tasks stay here: tick or delete them 🔁');
       }
     }
 
     function clearCompletedTasks() {
       const completedTasks = tasks.filter(t => t.completed);
       if (completedTasks.length === 0) return;
+      if (!confirm(`Remove ${completedTasks.length} completed task(s)? This also resets the stats built from them.`)) return;
+      // Cleared Google tasks stay in Google but are not imported again
+      syncMeta.hidden.push(...completedTasks.map(t => t.googleTaskId).filter(Boolean));
+      saveSyncMeta();
       tasks = tasks.filter(t => !t.completed);
       saveTasksToStorage();
       renderAllViews();
@@ -1174,10 +1508,8 @@
     // 6. RENDERING TASK CARDS & TABS
     // =========================================================================
     const CATEGORY_STYLES = {
-      personal: { label: 'Personal', bg: 'bg-purple-100', text: 'text-purple-700', icon: '🌟' },
-      work:     { label: 'Work',     bg: 'bg-sky-100',    text: 'text-sky-700',    icon: '🚀' },
-      health:   { label: 'Health',   bg: 'bg-emerald-100',text: 'text-emerald-700',icon: '🧘' },
-      errands:  { label: 'Errands',  bg: 'bg-amber-100',  text: 'text-amber-800',  icon: '🛒' }
+      personal: { label: 'Personal', bg: 'bg-purple-100', text: 'text-purple-700', icon: '🏡' },
+      work:     { label: 'Work',     bg: 'bg-sky-100',    text: 'text-sky-700',    icon: '💼' }
     };
 
     const REPEAT_LABELS = {
@@ -1194,7 +1526,9 @@
       if (isoDate === today) return 'Today';
       if (isoDate === tomorrow) return 'Tomorrow';
       const d = new Date(isoDate + 'T00:00:00');
-      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const opts = { month: 'short', day: 'numeric' };
+      if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
+      return d.toLocaleDateString('en-US', opts);
     }
 
     function formatFriendlyTime(time24) {
@@ -1226,8 +1560,13 @@
         ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg ${isOverdue ? 'bg-coral text-white' : 'bg-slate-100 text-slate-600'} text-[11px] font-extrabold"><i class="ph-bold ph-calendar-blank"></i> ${formatFriendlyDate(task.dueDate)}</span>`
         : '';
 
+      const undatedBadge = task.dueDate ? '' : '<span class="inline-flex px-2 py-0.5 rounded-lg bg-slate-100 text-slate-500 text-[11px] font-extrabold">No date</span>';
+      const listBadge = task.googleListName
+        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-50 text-sky-700 text-[11px] font-extrabold"><i class="ph-bold ph-google-logo"></i> ${escapeHTML(task.googleListName)}</span>`
+        : '';
+
       return `
-        <div onclick="openTaskModal('${task.id}')" class="task-card cursor-pointer rounded-3xl p-4 border-2 ${borderClass} shadow-playful-sm flex items-start gap-3.5">
+        <div onclick="openTaskModal('${task.id}')" class="task-card type-${task.category === 'work' ? 'work' : 'personal'} ${isOverdue ? 'is-overdue' : ''} cursor-pointer rounded-3xl p-4 border-2 ${borderClass} flex items-start gap-3.5">
           <!-- Check Button -->
           <button type="button" onclick="toggleTaskComplete('${task.id}', event)"
             class="btn-bouncy mt-0.5 w-7 h-7 rounded-xl border-2 flex items-center justify-center shrink-0 transition-colors ${task.completed ? 'bg-mint border-mint text-white' : 'border-slate-300 bg-white hover:border-mint'}">
@@ -1248,9 +1587,10 @@
             ${task.notes ? `<p class="text-xs font-semibold text-slate-500 mt-1 line-clamp-2">${escapeHTML(task.notes)}</p>` : ''}
 
             <div class="flex flex-wrap items-center gap-1.5 mt-2.5">
-              ${dateBadge}
+              ${dateBadge}${undatedBadge}
               ${timeBadge}
               ${repeatBadge}
+              ${listBadge}
               <span class="ml-auto text-[11px] font-bold text-slate-400 flex items-center gap-0.5">
                 <i class="ph-bold ph-pencil-simple"></i> Edit
               </span>
@@ -1264,7 +1604,38 @@
       renderTodayAndOverdueTab();
       renderAllTasksTab();
       renderCompletedTab();
+      renderHomeStats();
+      renderSearch();
       if (activeTab === 'stats') renderStats();
+    }
+
+    function renderSearch() {
+      const query = document.getElementById('task-search').value.trim().toLowerCase();
+      const box = document.getElementById('search-results');
+      const searching = !!query && ['today', 'all', 'completed'].includes(activeTab);
+      box.classList.toggle('hidden', !searching);
+      document.getElementById('btn-search-clear').classList.toggle('hidden', !query);
+      const view = document.getElementById(`tab-${activeTab}`);
+      if (view) view.classList.toggle('hidden', searching);
+      if (!searching) { box.innerHTML = ''; return; }
+
+      const words = query.split(/\s+/);
+      const today = getTodayISO();
+      const found = tasks.filter(t => {
+        const hay = [t.title, t.notes, t.category, t.repeat === 'none' ? '' : t.repeat, t.dueDate,
+          formatFriendlyDate(t.dueDate), t.googleListName || '', t.completed ? 'completed done' : ''].join(' ').toLowerCase();
+        return words.every(w => hay.includes(w));
+      }).sort((a, b) => (a.completed - b.completed) || (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
+
+      box.innerHTML = `<p class="text-xs font-extrabold text-slate-500 px-1">${found.length} task(s) found</p>` +
+        (found.length
+          ? found.map(t => createTaskCardHTML(t, !t.completed && !!t.dueDate && t.dueDate < today)).join('')
+          : '<div class="bg-white/80 rounded-3xl p-6 border-2 border-dashed text-center font-bold text-slate-500">🔍 No matching tasks. Try a shorter word.</div>');
+    }
+
+    function clearSearch() {
+      document.getElementById('task-search').value = '';
+      renderSearch();
     }
 
     function renderTodayAndOverdueTab() {
@@ -1289,6 +1660,10 @@
       } else {
         mobileBadge.classList.add('hidden');
       }
+
+      const hour = new Date().getHours();
+      document.getElementById('today-greeting').textContent =
+        hour < 12 ? 'Good morning, superstar! 🌞' : hour < 17 ? 'Keep rolling this afternoon! 🚀' : 'Evening wind-down time 🌙';
 
       // Progress hero banner
       const totalTodayAll = dueToday.length + completedToday.length;
@@ -1332,7 +1707,10 @@
         list = list.filter(t => t.dueDate && t.dueDate > today);
       } else if (allFilter === 'recurring') {
         list = list.filter(t => t.repeat && t.repeat !== 'none');
+      } else if (allFilter === 'nodate') {
+        list = list.filter(t => !t.dueDate);
       }
+      document.getElementById('all-count').textContent = list.length;
 
       list.sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
 
@@ -1371,72 +1749,69 @@
     // =========================================================================
     // 7. CREATIVE & MEANINGFUL STATS ENGINE
     // =========================================================================
-    function renderStats() {
+    function computeStats() {
       const completed = tasks.filter(t => t.completed);
-      const totalDone = completed.length;
-      const karmaXP = totalDone * 25;
+      const doneDay = t => t.completedAt ? isoOf(new Date(t.completedAt)) : t.dueDate; // local date, not UTC
+      const doneDates = new Set(completed.map(doneDay).filter(Boolean));
 
-      // Rank title based on XP
-      let rankTitle = 'Seedling Planner 🌱';
-      if (karmaXP >= 500) rankTitle = 'Karma Grandmaster 👑';
-      else if (karmaXP >= 250) rankTitle = 'Focus Wizard 🧙‍♂️';
-      else if (karmaXP >= 100) rankTitle = 'Task Ninja 🥷';
-      else if (karmaXP >= 25) rankTitle = 'Momentum Builder 🚀';
-
-      document.getElementById('stat-rank-title').textContent = rankTitle;
-      document.getElementById('stat-karma-xp').textContent = `${karmaXP} XP`;
-      document.getElementById('stat-total-done').textContent = totalDone;
-
-      // Streak calculation
-      const doneDates = new Set(
-        completed.map(t => (t.completedAt || t.dueDate || '').split('T')[0]).filter(Boolean)
-      );
       let streak = 0;
       const cursor = new Date();
-      while (true) {
-        const offset = cursor.getTimezoneOffset();
-        const iso = new Date(cursor.getTime() - offset * 60000).toISOString().split('T')[0];
-        if (doneDates.has(iso)) {
-          streak++;
-          cursor.setDate(cursor.getDate() - 1);
-        } else if (streak === 0 && iso === getTodayISO()) {
-          // Check yesterday if today has 0 completed so far
-          cursor.setDate(cursor.getDate() - 1);
-        } else {
-          break;
-        }
+      if (!doneDates.has(isoOf(cursor))) cursor.setDate(cursor.getDate() - 1);
+      while (doneDates.has(isoOf(cursor))) {
+        streak++;
+        cursor.setDate(cursor.getDate() - 1);
       }
-      document.getElementById('stat-streak').textContent = `${streak}d`;
 
-      // On-Time Rate
-      let onTimeCount = 0;
-      completed.forEach(t => {
-        const doneDay = (t.completedAt || t.dueDate || '').split('T')[0];
-        if (!t.dueDate || doneDay <= t.dueDate) onTimeCount++;
-      });
-      const onTimeRate = totalDone === 0 ? 100 : Math.round((onTimeCount / totalDone) * 100);
-      document.getElementById('stat-ontime-rate').textContent = `${onTimeRate}%`;
-
-      // 7-Day Bar Chart
-      const chartEl = document.getElementById('weekly-chart');
+      const onTime = completed.filter(t => !t.dueDate || doneDay(t) <= t.dueDate).length;
       const days = [];
-      let maxCount = 1;
       for (let i = 6; i >= 0; i--) {
         const d = new Date();
         d.setDate(d.getDate() - i);
-        const offset = d.getTimezoneOffset();
-        const iso = new Date(d.getTime() - offset * 60000).toISOString().split('T')[0];
-        const count = completed.filter(t => (t.completedAt || '').startsWith(iso)).length;
-        if (count > maxCount) maxCount = count;
+        const iso = isoOf(d);
         days.push({
           label: d.toLocaleDateString('en-US', { weekday: 'short' }),
-          count,
+          count: completed.filter(t => t.completedAt && doneDay(t) === iso).length,
           isToday: i === 0
         });
       }
 
-      chartEl.innerHTML = days.map(day => {
-        const heightPct = Math.max(12, Math.round((day.count / maxCount) * 100));
+      return {
+        completed,
+        totalDone: completed.length,
+        xp: completed.length * 25,
+        streak,
+        onTimeRate: completed.length === 0 ? 100 : Math.round((onTime / completed.length) * 100),
+        days,
+        week: days.reduce((sum, d) => sum + d.count, 0)
+      };
+    }
+
+    function renderHomeStats() {
+      const s = computeStats();
+      document.getElementById('home-streak').textContent = `${s.streak}d`;
+      document.getElementById('home-week').textContent = s.week;
+      document.getElementById('home-ontime').textContent = `${s.onTimeRate}%`;
+      document.getElementById('home-xp').textContent = s.xp;
+    }
+
+    function renderStats() {
+      const { completed, totalDone, xp, streak, onTimeRate, days } = computeStats();
+
+      let rankTitle = 'Seedling Planner 🌱';
+      if (xp >= 500) rankTitle = 'Karma Grandmaster 👑';
+      else if (xp >= 250) rankTitle = 'Focus Wizard 🧙‍♂️';
+      else if (xp >= 100) rankTitle = 'Task Ninja 🥷';
+      else if (xp >= 25) rankTitle = 'Momentum Builder 🚀';
+
+      document.getElementById('stat-rank-title').textContent = rankTitle;
+      document.getElementById('stat-karma-xp').textContent = `${xp} XP`;
+      document.getElementById('stat-total-done').textContent = totalDone;
+      document.getElementById('stat-streak').textContent = `${streak}d`;
+      document.getElementById('stat-ontime-rate').textContent = `${onTimeRate}%`;
+
+      const maxCount = Math.max(1, ...days.map(d => d.count));
+      document.getElementById('weekly-chart').innerHTML = days.map(day => {
+        const heightPct = Math.max(6, Math.round((day.count / maxCount) * 60));
         return `
           <div class="flex flex-col items-center gap-1.5 h-full justify-end">
             <span class="text-[11px] font-black text-ink">${day.count}</span>
@@ -1446,7 +1821,6 @@
         `;
       }).join('');
 
-      // Peak Focus Window (Morning, Afternoon, Evening, Night)
       const buckets = { Morning: 0, Afternoon: 0, Evening: 0, Night: 0 };
       completed.forEach(t => {
         if (!t.completedAt) return;
@@ -1469,18 +1843,14 @@
         `;
       }).join('');
 
-      // Vibe Category Breakdown
-      const catCounts = { personal: 0, work: 0, health: 0, errands: 0 };
-      tasks.forEach(t => {
-        if (catCounts[t.category] !== undefined) catCounts[t.category]++;
-      });
       const totalAll = Math.max(1, tasks.length);
-      document.getElementById('category-stats').innerHTML = Object.entries(catCounts).map(([key, val]) => {
-        const meta = CATEGORY_STYLES[key];
-        const w = Math.round((val / totalAll) * 100);
+      document.getElementById('category-stats').innerHTML = Object.entries(CATEGORY_STYLES).map(([key, meta]) => {
+        const mine = tasks.filter(t => t.category === key);
+        const done = mine.filter(t => t.completed).length;
+        const w = Math.round((mine.length / totalAll) * 100);
         return `
           <div>
-            <div class="flex justify-between mb-1"><span>${meta.icon} ${meta.label}</span><span class="text-slate-500">${val}</span></div>
+            <div class="flex justify-between mb-1"><span>${meta.icon} ${meta.label}</span><span class="text-slate-500">${done} done of ${mine.length}</span></div>
             <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
               <div class="h-full bg-plum rounded-full" style="width: ${w}%"></div>
             </div>
@@ -1546,7 +1916,7 @@
     // =========================================================================
     function parseNaturalTaskText(raw) {
       let text = raw;
-      let dueDate = getTodayISO();
+      let dueDate = '';
       let dueTime = '';
       let repeat = 'none';
 
@@ -1621,7 +1991,7 @@
           handleQuickAdd();
         } else {
           document.getElementById('task-title').value = parsed.title;
-          document.getElementById('task-date').value = parsed.dueDate;
+          if (parsed.dueDate) pickDate(parsed.dueDate);
           if (parsed.dueTime) document.getElementById('task-time').value = parsed.dueTime;
           if (parsed.repeat !== 'none') document.getElementById('task-repeat').value = parsed.repeat;
           showToast('Voice captured! Review & save 🎤');
@@ -1809,119 +2179,323 @@
       }
     }
 
+    const TASKS_API = 'https://tasks.googleapis.com/tasks/v1';
+    const listUrl = listId => `${TASKS_API}/lists/${encodeURIComponent(listId)}/tasks`;
+
+    async function googleFetch(url, options = {}) {
+      const res = await fetch(url, {
+        ...options,
+        headers: {
+          Authorization: `Bearer ${googleAccessToken}`,
+          ...(options.body ? { 'Content-Type': 'application/json' } : {})
+        }
+      });
+      if (res.status === 401) { // sign-in expired
+        googleAccessToken = null;
+        updateSyncUIState(false);
+      }
+      return res;
+    }
+
+    // Google returns only 20 items per page by default, so follow every page
+    async function fetchAllPages(url, params = {}) {
+      const items = [];
+      let pageToken = '';
+      do {
+        const query = new URLSearchParams({ maxResults: '100', ...params });
+        if (pageToken) query.set('pageToken', pageToken);
+        const res = await googleFetch(`${url}?${query}`);
+        if (!res.ok) throw new Error(`Google Tasks request failed (${res.status})`);
+        const data = await res.json();
+        items.push(...(data.items || []));
+        pageToken = data.nextPageToken || '';
+      } while (pageToken);
+      return items;
+    }
+
+    function mergeRemoteTask(item, list) {
+      const title = (item.title || '').trim();
+      const notesText = item.notes || '';
+      if (item.deleted || (!title && !notesText)) return false;
+      if (syncMeta.hidden.includes(item.id) || syncMeta.deleted.some(d => d.id === item.id)) return false;
+
+      const remote = {
+        title: title || '(No title)',
+        notes: notesText,
+        dueDate: item.due ? item.due.split('T')[0] : '',
+        completed: item.status === 'completed',
+        completedAt: item.completed || null
+      };
+
+      // Match by Google id first, then adopt an identical unlinked local task to avoid duplicates
+      const task = tasks.find(t => t.googleTaskId === item.id) ||
+        tasks.find(t => !t.googleTaskId && t.title === remote.title && t.dueDate === remote.dueDate && t.completed === remote.completed);
+      const link = { googleTaskId: item.id, googleListId: list.id, googleListName: list.title || '' };
+
+      if (task) {
+        Object.assign(task, link);
+        if (!task.dirty) Object.assign(task, remote); // un-pushed local edits win
+      } else {
+        tasks.push({
+          id: 'gtask-' + item.id,
+          ...link,
+          ...remote,
+          dueTime: '',
+          repeat: 'none',
+          category: 'personal',
+          createdAt: item.updated || new Date().toISOString()
+        });
+      }
+      return true;
+    }
+
     async function syncWithGoogleTasks() {
-      if (!googleAccessToken) return;
+      if (!googleAccessToken || isSyncing) return;
+      isSyncing = true;
       const spin = document.getElementById('sync-spin-icon');
       spin.classList.add('animate-spin');
 
       try {
-        // 1. Fetch remote tasks from default list
-        const res = await fetch(`https://tasks.googleapis.com/tasks/v1/lists/${googleTaskListId}/tasks?showCompleted=true&showHidden=true`, {
-          headers: { Authorization: `Bearer ${googleAccessToken}` }
-        });
-        if (!res.ok) throw new Error('Failed to fetch Google Tasks');
-        const data = await res.json();
-        const remoteItems = data.items || [];
+        await flushGoogleDeletes();
 
-        // 2. Merge remote tasks into local tasks
-        const remoteById = new Map(remoteItems.map(item => [item.id, item]));
+        // Every task list in the account, not only the default one
+        const lists = await fetchAllPages(`${TASKS_API}/users/@me/lists`);
+        let received = 0;
+        for (const list of lists) {
+          const items = await fetchAllPages(listUrl(list.id), {
+            showCompleted: 'true', showHidden: 'true', showAssigned: 'true'
+          });
+          items.forEach(item => { if (mergeRemoteTask(item, list)) received++; });
+        }
 
-        remoteItems.forEach(rItem => {
-          if (!rItem.title) return;
-          const existing = tasks.find(t => t.googleTaskId === rItem.id);
-          const remoteDue = rItem.due ? rItem.due.split('T')[0] : getTodayISO();
-          const remoteCompleted = rItem.status === 'completed';
+        tasks.filter(t => t.completed).forEach(t => spawnNext(t));
+        rollRecurringTasks();
+        saveTasksToStorage();
+        renderAllViews();
 
-          if (existing) {
-            existing.title = rItem.title;
-            existing.notes = rItem.notes || existing.notes;
-            existing.dueDate = remoteDue;
-            existing.completed = remoteCompleted;
-          } else {
-            tasks.push({
-              id: 'gtask-' + rItem.id,
-              googleTaskId: rItem.id,
-              title: rItem.title,
-              notes: rItem.notes || '',
-              dueDate: remoteDue,
-              dueTime: '',
-              repeat: 'none',
-              category: 'personal',
-              completed: remoteCompleted,
-              completedAt: rItem.completed || null,
-              createdAt: rItem.updated || new Date().toISOString()
-            });
-          }
-        });
-
-        // 3. Push local-only tasks up to Google Tasks
-        for (const localTask of tasks) {
-          if (!localTask.googleTaskId) {
-            await pushTaskToGoogle(localTask);
+        // Upload new and locally edited tasks
+        let failed = 0;
+        for (const task of [...tasks]) {
+          if (!task.googleTaskId || task.dirty) {
+            if (!(await pushTaskToGoogle(task))) failed++;
           }
         }
 
         saveTasksToStorage();
         renderAllViews();
-        showToast('Synced with Google Tasks! ☁️');
+        showToast(failed
+          ? `Synced, but ${failed} task(s) did not upload. Sync again later.`
+          : `Synced ${received} Google task(s) from ${lists.length} list(s) ☁️`);
       } catch (err) {
         console.error(err);
-        showToast('Sync error — check API permissions');
+        saveTasksToStorage();
+        renderAllViews();
+        showToast('Sync error — check sign-in and API permissions');
       } finally {
+        isSyncing = false;
         spin.classList.remove('animate-spin');
       }
     }
 
-    async function pushTaskToGoogle(task) {
-      if (!googleAccessToken) return;
+    // Pushes for the same task run one after another, so it is never created twice
+    function pushTaskToGoogle(task) {
+      if (!googleAccessToken) return Promise.resolve(false);
+      const run = (pushQueue.get(task.id) || Promise.resolve()).then(() => sendTaskToGoogle(task));
+      pushQueue.set(task.id, run);
+      return run;
+    }
+
+    async function sendTaskToGoogle(task) {
+      if (!googleAccessToken || !tasks.includes(task)) return false;
+      const isNew = !task.googleTaskId;
+      const rev = task.rev || 0;
       const body = {
         title: task.title,
         notes: task.notes || '',
         status: task.completed ? 'completed' : 'needsAction'
       };
-      if (task.dueDate) {
-        body.due = `${task.dueDate}T00:00:00.000Z`;
-      }
+      if (task.dueDate) body.due = `${task.dueDate}T00:00:00.000Z`;
+      else if (!isNew) body.due = null;
+      if (!isNew && !task.completed) body.completed = null;
 
       try {
-        if (task.googleTaskId) {
-          await fetch(`https://tasks.googleapis.com/tasks/v1/lists/${googleTaskListId}/tasks/${task.googleTaskId}`, {
-            method: 'PATCH',
-            headers: {
-              Authorization: `Bearer ${googleAccessToken}`,
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(body)
-          });
-        } else {
-          const res = await fetch(`https://tasks.googleapis.com/tasks/v1/lists/${googleTaskListId}/tasks`, {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${googleAccessToken}`,
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(body)
-          });
-          if (res.ok) {
-            const created = await res.json();
-            task.googleTaskId = created.id;
-            saveTasksToStorage();
-          }
-        }
+        const listId = task.googleListId || '@default';
+        const url = isNew ? listUrl(listId) : `${listUrl(listId)}/${encodeURIComponent(task.googleTaskId)}`;
+        const res = await googleFetch(url, { method: isNew ? 'POST' : 'PATCH', body: JSON.stringify(body) });
+        if (!res.ok) return false;
+        if (isNew) task.googleTaskId = (await res.json()).id;
+        if ((task.rev || 0) === rev) task.dirty = false;
+        saveTasksToStorage();
+        return true;
       } catch (e) {
         console.error('Google Task push error:', e);
+        return false;
       }
     }
 
-    async function deleteTaskFromGoogle(googleTaskId) {
-      if (!googleAccessToken || !googleTaskId) return;
+    async function flushGoogleDeletes() {
+      if (!googleAccessToken) return;
+      for (const entry of [...syncMeta.deleted]) {
+        try {
+          const res = await googleFetch(`${listUrl(entry.listId)}/${encodeURIComponent(entry.id)}`, { method: 'DELETE' });
+          if (res.ok || res.status === 404) {
+            syncMeta.deleted = syncMeta.deleted.filter(d => d.id !== entry.id);
+            syncMeta.hidden.push(entry.id);
+            saveSyncMeta();
+          }
+        } catch (e) {
+          console.error('Google Task delete error:', e);
+        }
+      }
+    }
+
+    // =========================================================================
+    // NOTES
+    // =========================================================================
+    function normalizeNotes(list) {
+      return (Array.isArray(list) ? list : []).filter(n => n && typeof n === 'object').map(n => ({
+        id: /^[\w\-]+$/.test(n.id) ? n.id : newId('note'),
+        title: String(n.title || ''),
+        body: String(n.body || ''),
+        important: !!n.important,
+        updatedAt: String(n.updatedAt || new Date().toISOString())
+      }));
+    }
+
+    function normalizeMeta(meta) {
+      return {
+        deleted: Array.isArray(meta && meta.deleted) ? meta.deleted.filter(d => d && d.id && d.listId) : [],
+        hidden: Array.isArray(meta && meta.hidden) ? meta.hidden.filter(x => typeof x === 'string') : []
+      };
+    }
+
+    function loadNotesAndMeta() {
+      const read = key => {
+        try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; }
+      };
+      notes = normalizeNotes(read(NOTES_KEY));
+      syncMeta = normalizeMeta(read(SYNC_META_KEY));
+      renderNotes();
+    }
+
+    function saveNotes() { localStorage.setItem(NOTES_KEY, JSON.stringify(notes)); }
+    function saveSyncMeta() { localStorage.setItem(SYNC_META_KEY, JSON.stringify(syncMeta)); }
+
+    function renderNotes() {
+      const sorted = [...notes].sort((a, b) => (b.important - a.important) || b.updatedAt.localeCompare(a.updatedAt));
+      document.getElementById('notes-list').innerHTML = sorted.length
+        ? sorted.map(n => `
+          <button type="button" onclick="openNoteModal('${n.id}')" class="note-card text-left rounded-3xl p-4 border-2 min-w-0">
+            <p class="font-display font-bold text-ink break-words">${n.important ? '📌 ' : ''}${escapeHTML(n.title || 'Untitled')}</p>
+            <p class="text-sm font-semibold text-slate-700 mt-1 whitespace-pre-wrap break-words line-clamp-6">${escapeHTML(n.body)}</p>
+            <p class="text-[11px] font-bold text-slate-500 mt-2">${new Date(n.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+          </button>`).join('')
+        : '<div class="sm:col-span-2 bg-white/80 rounded-3xl p-8 border-2 border-dashed text-center font-bold text-slate-500">🗒️ No notes yet. Tap “New Note” to save something important.</div>';
+    }
+
+    function openNoteModal(id = null) {
+      const note = notes.find(n => n.id === id);
+      document.getElementById('note-modal-title').textContent = note ? 'Edit Note' : 'New Note';
+      document.getElementById('note-id').value = note ? note.id : '';
+      document.getElementById('note-title').value = note ? note.title : '';
+      document.getElementById('note-body').value = note ? note.body : '';
+      document.getElementById('note-important').checked = !!(note && note.important);
+      document.getElementById('btn-delete-note').classList.toggle('hidden', !note);
+      document.getElementById('note-modal').classList.remove('hidden');
+    }
+
+    function closeNoteModal() { document.getElementById('note-modal').classList.add('hidden'); }
+
+    function saveNote(e) {
+      e.preventDefault();
+      const id = document.getElementById('note-id').value;
+      const data = {
+        title: document.getElementById('note-title').value.trim(),
+        body: document.getElementById('note-body').value.trim(),
+        important: document.getElementById('note-important').checked,
+        updatedAt: new Date().toISOString()
+      };
+      if (!data.title && !data.body) { showToast('Write something first ✍️'); return; }
+      const note = notes.find(n => n.id === id);
+      if (note) Object.assign(note, data);
+      else notes.push({ id: newId('note'), ...data });
+      saveNotes();
+      renderNotes();
+      closeNoteModal();
+      showToast('Note saved 📝');
+    }
+
+    function deleteNote() {
+      if (!confirm('Delete this note?')) return;
+      notes = notes.filter(n => n.id !== document.getElementById('note-id').value);
+      saveNotes();
+      renderNotes();
+      closeNoteModal();
+    }
+
+    // =========================================================================
+    // BACKUP & RESTORE
+    // =========================================================================
+    function openBackupModal() {
+      const last = localStorage.getItem(LAST_BACKUP_KEY);
+      document.getElementById('backup-last').textContent = last
+        ? `Last backup: ${new Date(last).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}`
+        : 'No backup taken yet on this device.';
+      document.getElementById('backup-file').value = '';
+      document.getElementById('backup-modal').classList.remove('hidden');
+    }
+
+    function closeBackupModal() { document.getElementById('backup-modal').classList.add('hidden'); }
+
+    function downloadBackup() {
+      const data = { app: 'KarmaTask', version: 1, exportedAt: new Date().toISOString(), tasks, notes, syncMeta };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `karmatask-backup-${getTodayISO()}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      localStorage.setItem(LAST_BACKUP_KEY, data.exportedAt);
+      openBackupModal();
+      showToast('Backup downloaded 💾');
+    }
+
+    async function restoreBackup(mode) {
+      const file = document.getElementById('backup-file').files[0];
+      if (!file) { showToast('Choose a backup file first 📂'); return; }
       try {
-        await fetch(`https://tasks.googleapis.com/tasks/v1/lists/${googleTaskListId}/tasks/${googleTaskId}`, {
-          method: 'DELETE',
-          headers: { Authorization: `Bearer ${googleAccessToken}` }
-        });
+        const data = JSON.parse(await file.text());
+        if (data.app !== 'KarmaTask') throw new Error('Not a KarmaTask backup');
+        const inTasks = normalizeTasks(data.tasks);
+        const inNotes = normalizeNotes(data.notes);
+        const meta = normalizeMeta(data.syncMeta);
+
+        if (mode === 'replace') {
+          if (!confirm(`Replace all current tasks and notes with ${inTasks.length} task(s) and ${inNotes.length} note(s) from this file?`)) return;
+          tasks = inTasks;
+          notes = inNotes;
+          syncMeta = meta;
+        } else {
+          const addMissing = (current, incoming) => {
+            const ids = new Set(current.map(x => x.id));
+            return current.concat(incoming.filter(x => !ids.has(x.id)));
+          };
+          tasks = addMissing(tasks, inTasks);
+          notes = addMissing(notes, inNotes);
+        }
+        rollRecurringTasks();
+        saveTasksToStorage();
+        saveNotes();
+        saveSyncMeta();
+        renderAllViews();
+        renderNotes();
+        closeBackupModal();
+        showToast('Backup restored ✅');
       } catch (e) {
-        console.error('Google Task delete error:', e);
+        console.error(e);
+        showToast('That file is not a valid KarmaTask backup');
       }
     }
 
@@ -1991,6 +2565,32 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
     }
+
+    // Icons count as loaded only if both the icon styles AND the icon font files arrive
+    async function iconStyleWorks(style) {
+      const probe = document.createElement('i');
+      probe.className = `${style} ph-plus`;
+      document.body.appendChild(probe);
+      const content = getComputedStyle(probe, '::before').content;
+      const family = getComputedStyle(probe).fontFamily;
+      probe.remove();
+      if (content === 'none' || content === 'normal') return false;
+      try {
+        const faces = await document.fonts.load(`16px ${family}`, content.replace(/["']/g, ''));
+        return faces.length > 0;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function checkIconFont() {
+      const root = document.documentElement;
+      root.classList.remove('no-icons');
+      const results = await Promise.all(['ph-bold', 'ph-fill'].map(iconStyleWorks));
+      root.classList.toggle('no-icons', results.includes(false));
+    }
+    window.addEventListener('load', () => { checkIconFont(); setTimeout(checkIconFont, 3000); });
+    setTimeout(checkIconFont, 2000); // in case a blocked resource delays the load event
 
     // Activate initial tab state cleanly
     switchTab('today');
