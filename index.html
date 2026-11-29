@@ -711,14 +711,31 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label for="task-repeat" class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Repeat (Optional)</label>
-            <select id="task-repeat"
+            <select id="task-repeat" onchange="toggleCustomRepeatOptions()"
               class="w-full px-3.5 py-2.5 rounded-2xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-bold text-sm text-ink">
               <option value="none">Does not repeat</option>
               <option value="daily">Every Day</option>
               <option value="weekdays">Weekdays (Mon–Fri)</option>
               <option value="weekly">Every Week</option>
               <option value="monthly">Every Month</option>
+              <option value="custom">Custom interval…</option>
             </select>
+            <div id="custom-repeat-options" class="hidden mt-2 grid grid-cols-2 gap-2">
+              <div>
+                <label for="task-repeat-interval" class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">Every</label>
+                <input id="task-repeat-interval" type="number" min="1" max="365" value="2"
+                  class="w-full px-3 py-2 rounded-xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-bold text-sm text-ink" />
+              </div>
+              <div>
+                <label for="task-repeat-unit" class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">Unit</label>
+                <select id="task-repeat-unit" class="w-full px-3 py-2 rounded-xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-bold text-sm text-ink">
+                  <option value="days">Days</option>
+                  <option value="weeks">Weeks</option>
+                  <option value="months">Months</option>
+                </select>
+              </div>
+              <p class="col-span-2 text-[11px] font-semibold text-slate-500">Repeats every chosen number of days, weeks, or months.</p>
+            </div>
           </div>
           <fieldset>
             <legend class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Type</legend>
@@ -1258,7 +1275,7 @@
       return clean;
     }
 
-    function getNextOccurrenceDate(currentDateStr, repeatRule, anchorDay) {
+    function getNextOccurrenceDate(currentDateStr, repeatRule, anchorDay, repeatInterval, repeatUnit) {
       const base = new Date((currentDateStr || getTodayISO()) + 'T12:00:00');
       if (repeatRule === 'daily') {
         base.setDate(base.getDate() + 1);
@@ -1274,6 +1291,20 @@
         base.setMonth(base.getMonth() + 1);
         const lastDay = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
         base.setDate(Math.min(day, lastDay));
+      } else if (repeatRule === 'custom') {
+        const interval = Math.max(1, Math.min(365, Number(repeatInterval) || 1));
+        const unit = repeatUnit || 'days';
+        if (unit === 'weeks') {
+          base.setDate(base.getDate() + interval * 7);
+        } else if (unit === 'months') {
+          const day = anchorDay || base.getDate();
+          base.setDate(1);
+          base.setMonth(base.getMonth() + interval);
+          const lastDay = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
+          base.setDate(Math.min(day, lastDay));
+        } else {
+          base.setDate(base.getDate() + interval);
+        }
       }
       return isoOf(base);
     }
@@ -1302,7 +1333,7 @@
       if (task.repeat === 'none' || !task.repeat || task.spawned || !task.dueDate) return null;
       task.seriesId = task.seriesId || task.id;
       task.repeatDay = task.repeatDay || Number(task.dueDate.slice(8));
-      const next = createOccurrence(task, getNextOccurrenceDate(task.dueDate, task.repeat, task.repeatDay));
+      const next = createOccurrence(task, getNextOccurrenceDate(task.dueDate, task.repeat, task.repeatDay, task.repeatInterval, task.repeatUnit));
       task.spawned = true;
       return next;
     }
@@ -1318,7 +1349,7 @@
           const dates = [];
           let date = task.dueDate;
           do {
-            date = getNextOccurrenceDate(date, task.repeat, task.repeatDay);
+            date = getNextOccurrenceDate(date, task.repeat, task.repeatDay, task.repeatInterval, task.repeatUnit);
             dates.push(date);
           } while (date < today);
 
@@ -1392,6 +1423,11 @@
       document.querySelector(`input[name="task-type"][value="${type === 'work' ? 'work' : 'personal'}"]`).checked = true;
     }
 
+    function toggleCustomRepeatOptions() {
+      const isCustom = document.getElementById('task-repeat').value === 'custom';
+      document.getElementById('custom-repeat-options').classList.toggle('hidden', !isCustom);
+    }
+
     function openTaskModal(taskId = null, prefill = null) {
       const modal = document.getElementById('task-modal');
       document.getElementById('task-form').reset();
@@ -1415,6 +1451,9 @@
       document.getElementById('task-date').value = data.dueDate || '';
       document.getElementById('task-time').value = data.dueTime || '';
       document.getElementById('task-repeat').value = data.repeat || 'none';
+      document.getElementById('task-repeat-interval').value = data.repeatInterval || 2;
+      document.getElementById('task-repeat-unit').value = data.repeatUnit || 'days';
+      toggleCustomRepeatOptions();
       setTaskType(data.category);
       document.getElementById('task-completed-checkbox').checked = !!(task && task.completed);
       document.getElementById('edit-status-row').classList.toggle('hidden', !task);
@@ -1437,6 +1476,8 @@
       const dueDate = document.getElementById('task-date').value;
       const dueTime = document.getElementById('task-time').value || '';
       const repeat = document.getElementById('task-repeat').value || 'none';
+      const repeatInterval = Math.max(1, Math.min(365, Number(document.getElementById('task-repeat-interval').value) || 1));
+      const repeatUnit = document.getElementById('task-repeat-unit').value || 'days';
       const category = document.querySelector('input[name="task-type"]:checked').value;
       const existing = id ? tasks.find(t => t.id === id) : null;
 
@@ -1457,7 +1498,7 @@
         }
         if (existing.dueDate !== dueDate) delete existing.repeatDay;
         Object.assign(existing, {
-          title, notes: notesText, dueDate, dueTime, repeat, category,
+          title, notes: notesText, dueDate, dueTime, repeat, repeatInterval, repeatUnit, category,
           completed: isCompleted,
           completedAt: isCompleted ? (existing.completedAt || new Date().toISOString()) : null
         });
@@ -1472,7 +1513,7 @@
       } else {
         const newTask = {
           id: newId(),
-          title, notes: notesText, dueDate, dueTime, repeat, category,
+          title, notes: notesText, dueDate, dueTime, repeat, repeatInterval, repeatUnit, category,
           completed: false,
           completedAt: null,
           createdAt: new Date().toISOString()
@@ -1611,7 +1652,7 @@
           : 'border-slate-200 bg-white hover:border-plum/50';
 
       const repeatBadge = task.repeat && task.repeat !== 'none'
-        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-600 text-[11px] font-extrabold"><i class="ph-bold ph-repeat"></i> ${REPEAT_LABELS[task.repeat] || task.repeat}</span>`
+        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-600 text-[11px] font-extrabold"><i class="ph-bold ph-repeat"></i> ${task.repeat === 'custom' ? `Every ${task.repeatInterval || 1} ${task.repeatUnit || 'days'}` : (REPEAT_LABELS[task.repeat] || task.repeat)}</span>`
         : '';
 
       const timeBadge = task.dueTime
