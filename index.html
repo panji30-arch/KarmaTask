@@ -284,6 +284,8 @@
       header .gap-2 { gap: 5px; }
       header .gap-2\.5 { gap: 6px; }
     }
+    html.no-icons i.ph-list-checks::before { content: "📋"; }
+    #stat-metrics > div { padding: .75rem .25rem; min-width: 0; }
   </style>
 </head>
 <body class="bg-dots min-h-screen pb-28 sm:pb-12">
@@ -337,10 +339,6 @@
       <button onclick="switchTab('all')" data-tab="all" class="nav-tab-btn flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-2xl font-extrabold text-sm transition-all">
         <i class="ph-bold ph-list-checks text-lg"></i>
         <span>All Tasks</span>
-      </button>
-      <button onclick="switchTab('completed')" data-tab="completed" class="nav-tab-btn flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-2xl font-extrabold text-sm transition-all">
-        <i class="ph-bold ph-check-circle text-lg"></i>
-        <span>Completed</span>
       </button>
       <button onclick="switchTab('notes')" data-tab="notes" class="nav-tab-btn flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-2xl font-extrabold text-sm transition-all">
         <i class="ph-bold ph-note-pencil text-lg"></i>
@@ -413,7 +411,7 @@
         <h2 id="today-greeting" class="text-xl sm:text-2xl font-bold text-ink mb-3">Let's crush today's goals!</h2>
         <span id="today-progress" class="block" aria-hidden="true"><span id="today-progress-fill"></span></span>
         <div class="grid grid-cols-4 gap-2 text-center">
-          <div class="rounded-2xl bg-white py-2"><div id="today-planned" class="font-display text-xl font-bold">0</div><div class="text-[10px] font-extrabold text-slate-600">📝 Planned</div></div>
+          <div class="rounded-2xl bg-white py-2"><div id="today-pending" class="font-display text-xl font-bold">0</div><div class="text-[10px] font-extrabold text-slate-600">⏳ Pending</div></div>
           <div class="rounded-2xl bg-emerald-100 py-2"><div id="today-done" class="font-display text-xl font-bold">0</div><div class="text-[10px] font-extrabold text-slate-600">✅ Done</div></div>
           <div class="rounded-2xl bg-sky-100 py-2"><div id="today-percent" class="font-display text-xl font-bold">0%</div><div class="text-[10px] font-extrabold text-slate-600">🎯 Complete</div></div>
           <div class="rounded-2xl bg-orange-100 py-2"><div id="home-streak" class="font-display text-xl font-bold">0d</div><div class="text-[10px] font-extrabold text-slate-600">🔥 Streak</div></div>
@@ -461,12 +459,8 @@
 
     <!-- TAB 2: ALL TASKS -->
     <section id="tab-all" class="tab-view hidden space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-xl font-bold text-ink flex items-center gap-2">
-          <i class="ph-fill ph-kanban text-plum text-2xl"></i>
-          <span>All Active Tasks</span>
-          <span id="all-count" class="px-2 py-0.5 rounded-full bg-plum/15 text-plum text-xs font-black">0</span>
-        </h2>
+      <details id="all-active-section" open class="space-y-3">
+        <summary class="cursor-pointer text-lg font-bold text-ink py-2">🗂️ Active Tasks <span id="all-count" class="px-2 py-0.5 rounded-full bg-plum/15 text-plum text-xs font-black">0</span></summary>
         <!-- Filter Pills -->
         <div class="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border-2 border-slate-200 text-xs font-extrabold">
           <button onclick="setAllFilter('all')" data-filter="all" class="all-filter-btn px-3 py-1.5 rounded-xl bg-plum text-white">All</button>
@@ -474,26 +468,19 @@
           <button onclick="setAllFilter('recurring')" data-filter="recurring" class="all-filter-btn px-3 py-1.5 rounded-xl text-slate-600">Recurring</button>
           <button onclick="setAllFilter('nodate')" data-filter="nodate" class="all-filter-btn px-3 py-1.5 rounded-xl text-slate-600">No date</button>
         </div>
-      </div>
-      <div id="all-tasks-list" class="space-y-3"></div>
+        <div id="all-tasks-list" class="space-y-3 mt-3"></div>
+      </details>
+      <details id="all-done-section" open class="space-y-3">
+        <summary class="cursor-pointer text-lg font-bold text-ink py-2">✅ Done <span id="all-done-count" class="px-2 py-0.5 rounded-full bg-plum/15 text-plum text-xs font-black">0</span></summary>
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-bold text-slate-500">Tap a task to edit, or untick to restore</p>
+          <button type="button" onclick="clearCompletedTasks()" class="shrink-0 px-3 py-1.5 rounded-xl bg-rose-50 text-coral border border-rose-200 text-xs font-extrabold">Clear All</button>
+        </div>
+        <div id="all-done-list" class="space-y-3"></div>
+        <button type="button" id="all-done-more" onclick="allDoneLimit += 50; renderAllDone()" class="hidden w-full py-2 rounded-2xl bg-white border-2 border-slate-200 text-sm font-extrabold">Show more</button>
+      </details>
     </section>
 
-    <!-- TAB 3: COMPLETED TASKS -->
-    <section id="tab-completed" class="tab-view hidden space-y-5">
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-xl font-bold text-ink flex items-center gap-2">
-            <i class="ph-fill ph-confetti text-mint text-2xl"></i>
-            <span>Completed Victory Log</span>
-          </h2>
-          <p class="text-xs font-bold text-slate-500">Tap any task to edit or uncheck to restore</p>
-        </div>
-        <button onclick="clearCompletedTasks()" class="btn-bouncy px-3 py-2 rounded-2xl bg-rose-50 text-coral border border-rose-200 text-xs font-extrabold hover:bg-coral hover:text-white transition-colors">
-          Clear All
-        </button>
-      </div>
-      <div id="completed-list" class="space-y-3"></div>
-    </section>
 
     <!-- TAB 4: CREATIVE STATS -->
     <section id="tab-stats" class="tab-view hidden space-y-5">
@@ -513,14 +500,22 @@
         <i class="ph-fill ph-sparkle text-8xl text-white/10 absolute -bottom-4 -right-4"></i>
       </div>
 
-      <!-- 3 Key Metrics Grid -->
-      <div class="grid grid-cols-3 gap-3">
+      <!-- Key Metrics Grid -->
+      <div id="stat-metrics" class="grid grid-cols-4 gap-2">
         <div class="bg-white rounded-3xl p-4 border-2 border-slate-200 text-center shadow-playful-sm">
           <div class="w-10 h-10 mx-auto rounded-2xl bg-orange-100 text-orange-500 flex items-center justify-center mb-2">
             <i class="ph-fill ph-fire text-2xl"></i>
           </div>
           <div id="stat-streak" class="font-display text-2xl font-bold text-ink">0d</div>
           <div class="text-xs font-extrabold text-slate-400">Day Streak</div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 border-2 border-slate-200 text-center shadow-playful-sm">
+          <div class="w-10 h-10 mx-auto rounded-2xl bg-purple-100 text-plum flex items-center justify-center mb-2">
+            <i class="ph-fill ph-list-checks text-2xl"></i>
+          </div>
+          <div id="stat-all-tasks" class="font-display text-2xl font-bold text-ink">0</div>
+          <div class="text-xs font-extrabold text-slate-400">All Tasks</div>
         </div>
 
         <div class="bg-white rounded-3xl p-4 border-2 border-slate-200 text-center shadow-playful-sm">
@@ -685,10 +680,6 @@
     <button onclick="switchTab('all')" data-tab="all" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-1.5 min-w-[52px] rounded-2xl text-[11px] font-extrabold">
       <i class="ph-bold ph-list-checks text-xl"></i>
       <span>All</span>
-    </button>
-    <button onclick="switchTab('completed')" data-tab="completed" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-1.5 min-w-[52px] rounded-2xl text-[11px] font-extrabold">
-      <i class="ph-bold ph-check-circle text-xl"></i>
-      <span>Done</span>
     </button>
     <button onclick="switchTab('notes')" data-tab="notes" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-1.5 min-w-[52px] rounded-2xl text-[11px] font-extrabold">
       <i class="ph-bold ph-note-pencil text-xl"></i>
@@ -885,7 +876,6 @@
         <button type="button" onclick="closeNoteModal()" aria-label="Close" class="w-9 h-9 rounded-xl bg-slate-100 text-slate-500"><i class="ph-bold ph-x"></i></button>
       </div>
       <input type="hidden" id="note-id">
-      <input id="note-title" type="text" placeholder="Title" aria-label="Note title" class="w-full px-4 py-3 rounded-2xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-bold">
       <textarea id="note-body" rows="7" placeholder="Write the important stuff here..." aria-label="Note text" class="w-full px-4 py-3 rounded-2xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-semibold text-sm"></textarea>
       <label class="flex items-center gap-2 text-sm font-bold"><input id="note-important" type="checkbox" class="w-5 h-5 accent-coral"> 📌 Pin as important</label>
       <div class="flex gap-3">
@@ -1251,7 +1241,7 @@
       document.getElementById('task-search').value = '';
       document.getElementById('btn-search-clear').classList.add('hidden');
       document.getElementById('search-results').classList.add('hidden');
-      document.getElementById('search-section').classList.toggle('hidden', !['today', 'all', 'completed'].includes(tabName));
+      document.getElementById('search-section').classList.toggle('hidden', !['today', 'all'].includes(tabName));
 
       // Toggle views
       document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
@@ -1260,7 +1250,7 @@
 
       // Show Quick Add bar only on task list tabs
       const quickAdd = document.getElementById('quick-add-section');
-      if (['today', 'all', 'completed'].includes(tabName)) {
+      if (['today', 'all'].includes(tabName)) {
         quickAdd.classList.remove('hidden');
       } else {
         quickAdd.classList.add('hidden');
@@ -1457,7 +1447,7 @@
 
         const nextTask = spawnNext(task);
         if (nextTask) {
-          showToast(`Awesome! Next "${task.repeat}" task scheduled for ${formatFriendlyDate(nextTask.dueDate)} 🔁`);
+          showToast(`Awesome! Next repeat scheduled for ${formatFriendlyDate(nextTask.dueDate)} 🔁`);
           pushTaskToGoogle(nextTask);
         } else {
           showToast('Woohoo! +25 Karma XP earned 🎉');
@@ -1788,7 +1778,6 @@
     function renderAllViews() {
       renderTodayAndOverdueTab();
       renderAllTasksTab();
-      renderCompletedTab();
       renderHomeStats();
       renderSearch();
       if (activeTab === 'stats') renderStats();
@@ -1816,7 +1805,7 @@
     function renderSearch() {
       const query = document.getElementById('task-search').value.trim().toLowerCase();
       const box = document.getElementById('search-results');
-      const searching = !!query && ['today', 'all', 'completed'].includes(activeTab);
+      const searching = !!query && ['today', 'all'].includes(activeTab);
       box.classList.toggle('hidden', !searching);
       document.getElementById('btn-search-clear').classList.toggle('hidden', !query);
       const view = document.getElementById(`tab-${activeTab}`);
@@ -1852,7 +1841,9 @@
       const dueToday = activeTasks.filter(t => t.dueDate === today)
         .sort((a, b) => (a.dueTime || '99:99').localeCompare(b.dueTime || '99:99'));
 
-      const completedToday = tasks.filter(t => t.completed && t.dueDate === today);
+      // Done today: finished today (including overdue ones), or due today and already done
+      const completedToday = tasks.filter(t => t.completed &&
+        (t.dueDate === today || (t.completedAt && isoOf(new Date(t.completedAt)) === today)));
 
       // Update badges
       const totalAttention = overdue.length + dueToday.length;
@@ -1870,11 +1861,12 @@
         hour < 12 ? 'Good morning, superstar! 🌞' : hour < 17 ? 'Keep rolling this afternoon! 🚀' : 'Evening wind-down time 🌙';
 
       // Progress hero banner
-      const totalTodayAll = dueToday.length + completedToday.length;
+      const pending = overdue.length + dueToday.length;
+      const totalTodayAll = pending + completedToday.length;
       const pct = totalTodayAll === 0 ? 0 : Math.round((completedToday.length / totalTodayAll) * 100);
       document.getElementById('today-percent').textContent = `${pct}%`;
       document.getElementById('today-progress-fill').style.width = `${pct}%`;
-      document.getElementById('today-planned').textContent = totalTodayAll;
+      document.getElementById('today-pending').textContent = pending;
       document.getElementById('today-done').textContent = completedToday.length;
 
       // Render Overdue
@@ -1905,7 +1897,20 @@
       }
     }
 
+    let allDoneLimit = 20;
+    function renderAllDone() {
+      const done = tasks.filter(t => t.completed)
+        .sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || ''));
+      document.getElementById('all-done-section').classList.toggle('hidden', allFilter !== 'all');
+      document.getElementById('all-done-count').textContent = done.length;
+      document.getElementById('all-done-list').innerHTML = done.length
+        ? done.slice(0, allDoneLimit).map(t => createTaskCardHTML(t, false)).join('')
+        : '<p class="text-xs font-bold text-slate-500">Nothing completed yet.</p>';
+      document.getElementById('all-done-more').classList.toggle('hidden', done.length <= allDoneLimit);
+    }
+
     function renderAllTasksTab() {
+      renderAllDone();
       const today = getTodayISO();
       let list = tasks.filter(t => !t.completed);
 
@@ -1931,24 +1936,6 @@
         `;
       } else {
         container.innerHTML = list.map(t => createTaskCardHTML(t, t.dueDate && t.dueDate < today)).join('');
-      }
-    }
-
-    function renderCompletedTab() {
-      const completed = tasks.filter(t => t.completed)
-        .sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || ''));
-
-      const container = document.getElementById('completed-list');
-      if (completed.length === 0) {
-        container.innerHTML = `
-          <div class="bg-white/80 rounded-3xl p-8 border-2 border-dashed border-slate-200 text-center space-y-2">
-            <div class="text-4xl">🏅</div>
-            <h4 class="font-display text-lg font-bold text-ink">Your trophy shelf is ready!</h4>
-            <p class="text-xs font-bold text-slate-500">Complete tasks to see your victories logged here.</p>
-          </div>
-        `;
-      } else {
-        container.innerHTML = completed.map(t => createTaskCardHTML(t, false)).join('');
       }
     }
 
@@ -2054,6 +2041,7 @@
 
       document.getElementById('stat-rank-title').textContent = rankTitle;
       document.getElementById('stat-karma-xp').textContent = `${xp} XP`;
+      document.getElementById('stat-all-tasks').textContent = tasks.length;
       document.getElementById('stat-total-done').textContent = totalDone;
       document.getElementById('stat-streak').textContent = `${streak}d`;
       document.getElementById('stat-ontime-rate').textContent = `${onTimeRate}%`;
@@ -2694,8 +2682,8 @@
     function normalizeNotes(list) {
       return (Array.isArray(list) ? list : []).filter(n => n && typeof n === 'object').map(n => ({
         id: /^[\w\-]+$/.test(n.id) ? n.id : newId('note'),
-        title: String(n.title || ''),
-        body: String(n.body || ''),
+        // older notes had a title: keep that text as the first line
+        body: [n.title, n.body].filter(Boolean).map(String).join('\n'),
         important: !!n.important,
         updatedAt: String(n.updatedAt || new Date().toISOString())
       }));
@@ -2724,11 +2712,13 @@
       const sorted = [...notes].sort((a, b) => (b.important - a.important) || b.updatedAt.localeCompare(a.updatedAt));
       document.getElementById('notes-list').innerHTML = sorted.length
         ? sorted.map(n => `
-          <button type="button" onclick="openNoteModal('${n.id}')" class="note-card text-left rounded-3xl p-4 border-2 min-w-0">
-            <p class="font-display font-bold text-ink break-words">${n.important ? '📌 ' : ''}${escapeHTML(n.title || 'Untitled')}</p>
-            <p class="text-sm font-semibold text-slate-700 mt-1 whitespace-pre-wrap break-words line-clamp-6">${escapeHTML(n.body)}</p>
-            <p class="text-[11px] font-bold text-slate-500 mt-2">${new Date(n.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
-          </button>`).join('')
+          <div class="note-card rounded-3xl p-4 border-2 min-w-0 flex items-start gap-2">
+            <button type="button" onclick="openNoteModal('${n.id}')" class="flex-1 min-w-0 text-left">
+              <p class="text-sm font-bold text-ink whitespace-pre-wrap break-words line-clamp-6">${n.important ? '📌 ' : ''}${escapeHTML(n.body)}</p>
+              <p class="text-[11px] font-bold text-slate-500 mt-2">${new Date(n.updatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+            </button>
+            <button type="button" onclick="deleteNote('${n.id}')" aria-label="Delete note" class="shrink-0 w-9 h-9 rounded-xl bg-white/80 text-coral"><i class="ph-bold ph-trash"></i></button>
+          </div>`).join('')
         : '<div class="sm:col-span-2 bg-white/80 rounded-3xl p-8 border-2 border-dashed text-center font-bold text-slate-500">🗒️ No notes yet. Tap “New Note” to save something important.</div>';
     }
 
@@ -2736,7 +2726,6 @@
       const note = notes.find(n => n.id === id);
       document.getElementById('note-modal-title').textContent = note ? 'Edit Note' : 'New Note';
       document.getElementById('note-id').value = note ? note.id : '';
-      document.getElementById('note-title').value = note ? note.title : '';
       document.getElementById('note-body').value = note ? note.body : '';
       document.getElementById('note-important').checked = !!(note && note.important);
       document.getElementById('btn-delete-note').classList.toggle('hidden', !note);
@@ -2749,12 +2738,11 @@
       e.preventDefault();
       const id = document.getElementById('note-id').value;
       const data = {
-        title: document.getElementById('note-title').value.trim(),
         body: document.getElementById('note-body').value.trim(),
         important: document.getElementById('note-important').checked,
         updatedAt: new Date().toISOString()
       };
-      if (!data.title && !data.body) { showToast('Write something first ✍️'); return; }
+      if (!data.body) { showToast('Write something first ✍️'); return; }
       const note = notes.find(n => n.id === id);
       if (note) Object.assign(note, data);
       else notes.push({ id: newId('note'), ...data });
@@ -2764,9 +2752,10 @@
       showToast('Note saved 📝');
     }
 
-    function deleteNote() {
+    function deleteNote(id) {
       if (!confirm('Delete this note?')) return;
-      notes = notes.filter(n => n.id !== document.getElementById('note-id').value);
+      const target = id || document.getElementById('note-id').value;
+      notes = notes.filter(n => n.id !== target);
       saveNotes();
       renderNotes();
       closeNoteModal();
