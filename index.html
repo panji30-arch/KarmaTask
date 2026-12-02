@@ -261,6 +261,12 @@
     html.needs-reconnect body #btn-google-sync { background: #FFD166; color: #1B1D30; }
     html body .nav-tab-btn:not(.is-active):hover { background: #303350; }
 
+    /* Collapsible Today sections */
+    .section-caret { transition: transform .2s ease; }
+    button[aria-expanded="false"] .section-caret { transform: rotate(-90deg); }
+    html.no-icons i.ph-caret-down::before { content: "▾"; }
+    @media (prefers-reduced-motion: reduce) { .section-caret { transition: none; } }
+
     /* ===== UI polish ===== */
     html body #task-advanced-options { background: #1F2135; }
     button:focus-visible, summary:focus-visible { outline: 3px solid #FFD166; outline-offset: 2px; }
@@ -421,10 +427,13 @@
       <!-- Overdue Tasks Block -->
       <div id="overdue-container" class="hidden space-y-3">
         <div class="flex items-center justify-between px-1">
-          <h3 class="text-base font-bold text-coral flex items-center gap-2">
-            <i class="ph-fill ph-warning-circle text-xl"></i>
-            <span>Overdue Tasks</span>
-            <span id="overdue-count" class="px-2 py-0.5 rounded-full bg-coral text-white text-xs font-black">0</span>
+          <h3 class="text-base font-bold text-coral">
+            <button type="button" id="toggle-overdue" onclick="toggleSection('overdue')" aria-expanded="true" aria-controls="overdue-list" class="flex items-center gap-2 text-left">
+              <i class="ph-fill ph-warning-circle text-xl"></i>
+              <span>Overdue Tasks</span>
+              <span id="overdue-count" class="px-2 py-0.5 rounded-full bg-coral text-white text-xs font-black">0</span>
+              <i class="ph-bold ph-caret-down section-caret text-base"></i>
+            </button>
           </h3>
           <button onclick="rescheduleAllOverdueToToday()" title="Moves one-time tasks only" class="shrink-0 px-3 py-1.5 rounded-xl bg-white border-2 border-slate-200 text-xs font-extrabold text-sky hover:underline">
             Move to Today
@@ -436,10 +445,13 @@
       <!-- Today's Tasks Block -->
       <div class="space-y-3">
         <div class="flex items-center justify-between px-1">
-          <h3 class="text-base font-bold text-ink flex items-center gap-2">
-            <i class="ph-fill ph-sun text-xl text-amber-500"></i>
-            <span>Today's Tasks</span>
-            <span id="today-count" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-black">0</span>
+          <h3 class="text-base font-bold text-ink">
+            <button type="button" id="toggle-today" onclick="toggleSection('today')" aria-expanded="true" aria-controls="today-list" class="flex items-center gap-2 text-left">
+              <i class="ph-fill ph-sun text-xl text-amber-500"></i>
+              <span>Today's Tasks</span>
+              <span id="today-count" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-black">0</span>
+              <i class="ph-bold ph-caret-down section-caret text-base"></i>
+            </button>
           </h3>
           <button onclick="openTaskModal()" class="text-xs font-extrabold text-plum hover:underline">+ Detailed Task</button>
         </div>
@@ -1831,6 +1843,26 @@
       renderSearch();
     }
 
+    // Collapse state of the Overdue and Today lists, remembered between visits
+    const COLLAPSE_KEY = 'karmatask_collapsed_v1';
+    function readCollapsed() {
+      try { const v = JSON.parse(localStorage.getItem(COLLAPSE_KEY)); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; }
+    }
+    function applySections() {
+      const state = readCollapsed();
+      ['overdue', 'today'].forEach(name => {
+        const collapsed = !!state[name];
+        document.getElementById(`${name}-list`).classList.toggle('hidden', collapsed);
+        document.getElementById(`toggle-${name}`).setAttribute('aria-expanded', String(!collapsed));
+      });
+    }
+    function toggleSection(name) {
+      const state = readCollapsed();
+      state[name] = !state[name];
+      try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify(state)); } catch (e) {}
+      applySections();
+    }
+
     function renderTodayAndOverdueTab() {
       const today = getTodayISO();
       const activeTasks = tasks.filter(t => !t.completed);
@@ -1895,6 +1927,7 @@
       } else {
         todayList.innerHTML = dueToday.map(t => createTaskCardHTML(t, false)).join('');
       }
+      applySections();
     }
 
     let allDoneLimit = 20;
@@ -2518,9 +2551,39 @@
       return items;
     }
 
+    // Google keeps only title, notes and date, so the rest travels in a hidden line at the end of the notes
+    const META_RE = /\n*\u27E6karma (\{.*?\})\u27E7\s*$/s;
+    function packMeta(task) {
+      const m = { id: task.id, c: task.category };
+      if (task.dueTime) m.t = task.dueTime;
+      if (task.repeat && task.repeat !== 'none') {
+        Object.assign(m, { r: task.repeat, ri: task.repeatInterval, ru: task.repeatUnit, s: task.seriesId || task.id, d: task.repeatDay });
+      }
+      return `${task.notes || ''}\n\n\u27E6karma ${JSON.stringify(m)}\u27E7`.replace(/^\n+/, '');
+    }
+    function unpackMeta(notes) {
+      const match = String(notes || '').match(META_RE);
+      if (!match) return { notes: String(notes || ''), meta: null };
+      let meta = null;
+      try { meta = JSON.parse(match[1]); } catch (e) {}
+      return { notes: String(notes).replace(META_RE, ''), meta };
+    }
+    // Only the newest occurrence of a series may create the next one
+    function markSeriesSpawned() {
+      const groups = new Map();
+      tasks.filter(t => t.repeat && t.repeat !== 'none' && t.seriesId && t.dueDate).forEach(t => {
+        if (!groups.has(t.seriesId)) groups.set(t.seriesId, []);
+        groups.get(t.seriesId).push(t);
+      });
+      groups.forEach(g => {
+        g.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+        g.slice(0, -1).forEach(t => { t.spawned = true; });
+      });
+    }
+
     function mergeRemoteTask(item, list) {
       const title = (item.title || '').trim();
-      const notesText = item.notes || '';
+      const { notes: notesText, meta } = unpackMeta(item.notes);
       if (item.deleted || (!title && !notesText)) return false;
       if (syncMeta.hidden.includes(item.id) || syncMeta.deleted.some(d => d.id === item.id)) return false;
 
@@ -2534,20 +2597,33 @@
 
       // Match by Google id first, then adopt an identical unlinked local task to avoid duplicates
       const task = tasks.find(t => t.googleTaskId === item.id) ||
-        tasks.find(t => !t.googleTaskId && t.title === remote.title && t.dueDate === remote.dueDate && t.completed === remote.completed);
+        (meta && meta.id && tasks.find(t => t.id === meta.id && !t.googleTaskId)) ||
+        tasks.find(t => !t.googleTaskId && t.title === remote.title && t.dueDate === remote.dueDate);
+      const extra = {};
+      if (meta) {
+        extra.category = meta.c === 'work' ? 'work' : 'personal';
+        extra.dueTime = /^\d{2}:\d{2}$/.test(meta.t) ? meta.t : '';
+        extra.repeat = ['daily', 'weekdays', 'weekly', 'monthly', 'custom'].includes(meta.r) ? meta.r : 'none';
+        if (extra.repeat !== 'none') {
+          extra.repeatInterval = Math.max(1, Math.min(365, Number(meta.ri) || 1));
+          extra.repeatUnit = ['days', 'weeks', 'months'].includes(meta.ru) ? meta.ru : 'days';
+          extra.seriesId = typeof meta.s === 'string' && /^[\w@.:=+\-]+$/.test(meta.s) ? meta.s : undefined;
+          if (meta.d) extra.repeatDay = Number(meta.d);
+        }
+      }
       const link = { googleTaskId: item.id, googleListId: list.id, googleListName: list.title || '' };
 
       if (task) {
         Object.assign(task, link);
-        if (!task.dirty) Object.assign(task, remote); // un-pushed local edits win
+        if (!task.dirty) Object.assign(task, remote, extra); // un-pushed local edits win
       } else {
+        const keepId = meta && typeof meta.id === 'string' && /^[\w@.:=+\-]+$/.test(meta.id) && !tasks.some(t => t.id === meta.id);
         tasks.push({
-          id: 'gtask-' + item.id,
+          dueTime: '', repeat: 'none', category: 'personal',
           ...link,
           ...remote,
-          dueTime: '',
-          repeat: 'none',
-          category: 'personal',
+          ...extra,
+          id: keepId ? meta.id : 'gtask-' + item.id,
           createdAt: item.updated || new Date().toISOString()
         });
       }
@@ -2594,6 +2670,7 @@
         // Reached only after every list and page loaded without an error
         const removed = removeTasksDeletedInGoogle(new Set(lists.map(l => l.id)), seenIds, deletedIds);
 
+        markSeriesSpawned();
         tasks.filter(t => t.completed).forEach(t => spawnNext(t));
         rollRecurringTasks();
         saveTasksToStorage();
@@ -2638,7 +2715,7 @@
       const rev = task.rev || 0;
       const body = {
         title: task.title,
-        notes: task.notes || '',
+        notes: packMeta(task),
         status: task.completed ? 'completed' : 'needsAction'
       };
       if (task.dueDate) body.due = `${task.dueDate}T00:00:00.000Z`;
