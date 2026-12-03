@@ -1312,7 +1312,11 @@
       updateHeaderDate();
       loadTasksFromStorage();
       loadNotesAndMeta();
+      deduplicateTasks();
+      markSeriesSpawned();
       rollRecurringTasks();
+      deduplicateTasks();
+      saveTasksToStorage();
       renderDailyGeeta();
       initNotificationIcon();
       initGoogleClientIdFromStorage();
@@ -1495,7 +1499,7 @@
         ...t,
         id: safeId(t.id) ? t.id : newId(),
         title: String(t.title || '(No title)'),
-        notes: String(t.notes || ''),
+        notes: cleanNotesText(t.notes),
         dueDate: /^\d{4}-\d{2}-\d{2}$/.test(t.dueDate) ? t.dueDate : '',
         dueTime: /^\d{2}:\d{2}$/.test(t.dueTime) ? t.dueTime : '',
         repeat: ['daily', 'weekdays', 'weekly', 'monthly', 'custom'].includes(t.repeat) ? t.repeat : 'none',
@@ -1561,8 +1565,15 @@
 
     function createOccurrence(source, dueDate) {
       const seriesId = source.seriesId || source.id;
-      const existing = tasks.find(t => t.seriesId === seriesId && t.dueDate === dueDate);
-      if (existing) return existing;
+      const normTitle = String(source.title || '').trim().toLowerCase();
+      const existing = tasks.find(t =>
+        (t.seriesId === seriesId && t.dueDate === dueDate) ||
+        (t.dueDate === dueDate && t.title.trim().toLowerCase() === normTitle && t.repeat === source.repeat && (t.dueTime || '') === (source.dueTime || ''))
+      );
+      if (existing) {
+        if (!existing.seriesId) existing.seriesId = seriesId;
+        return existing;
+      }
       const { googleTaskId, googleListId, googleListName, dirty, rev, spawned, ...base } = source;
       const next = {
         ...base,
@@ -3176,6 +3187,10 @@
     }
 
     const META_RE = /\n*\u27E6karma (\{.*?\})\u27E7\s*$/s;
+    const META_GLOBAL_RE = /\n*\u27E6karma \{.*?\}\u27E7/gs;
+    function cleanNotesText(notes) {
+      return String(notes || '').replace(META_GLOBAL_RE, '').trim();
+    }
     function packMeta(task) {
       const m = { id: task.id, c: task.category };
       if (task.starred) m.p = 1;
@@ -3184,25 +3199,71 @@
         Object.assign(m, { r: task.repeat, ri: task.repeatInterval, ru: task.repeatUnit, s: task.seriesId || task.id, d: task.repeatDay });
         if (task.repeatUntil) m.u = task.repeatUntil;
       }
-      return `${task.notes || ''}\n\n\u27E6karma ${JSON.stringify(m)}\u27E7`.replace(/^\n+/, '');
+      const baseNotes = cleanNotesText(task.notes);
+      return `${baseNotes}\n\n\u27E6karma ${JSON.stringify(m)}\u27E7`.replace(/^\n+/, '');
     }
     function unpackMeta(notes) {
-      const match = String(notes || '').match(META_RE);
-      if (!match) return { notes: String(notes || ''), meta: null };
+      const raw = String(notes || '');
+      const matches = [...raw.matchAll(META_GLOBAL_RE)];
+      if (!matches.length) return { notes: raw.trim(), meta: null };
       let meta = null;
-      try { meta = JSON.parse(match[1]); } catch (e) {}
-      return { notes: String(notes).replace(META_RE, ''), meta };
+      const last = matches[matches.length - 1][0].match(/\{.*\}/s);
+      if (last) {
+        try { meta = JSON.parse(last[0]); } catch (e) {}
+      }
+      return { notes: cleanNotesText(raw), meta };
     }
     function markSeriesSpawned() {
       const groups = new Map();
-      tasks.filter(t => t.repeat && t.repeat !== 'none' && t.seriesId && t.dueDate).forEach(t => {
-        if (!groups.has(t.seriesId)) groups.set(t.seriesId, []);
-        groups.get(t.seriesId).push(t);
+      tasks.filter(t => t.repeat && t.repeat !== 'none' && t.dueDate).forEach(t => {
+        const groupKey = `${t.title.trim().toLowerCase()}|${t.repeat}|${t.dueTime || ''}`;
+        if (!groups.has(groupKey)) groups.set(groupKey, []);
+        groups.get(groupKey).push(t);
       });
       groups.forEach(g => {
         g.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-        g.slice(0, -1).forEach(t => { t.spawned = true; });
+        const canonicalSeriesId = g.find(x => x.seriesId)?.seriesId || g[0].id;
+        g.forEach((t, i) => {
+          t.seriesId = canonicalSeriesId;
+          if (i < g.length - 1) t.spawned = true;
+        });
       });
+    }
+
+    // Collapses duplicate occurrences caused by repeated syncs or missing series links
+    function deduplicateTasks(queueExtraGoogleDeletes = false) {
+      const byGoogleId = new Map();
+      const byContent = new Map();
+      const kept = [];
+      for (const t of tasks) {
+        const contentKey = `${t.title.trim().toLowerCase()}|${t.dueDate}|${t.dueTime || ''}|${t.repeat || 'none'}`;
+        const existing = (t.googleTaskId && byGoogleId.get(t.googleTaskId)) || byContent.get(contentKey);
+        if (!existing) {
+          if (t.googleTaskId) byGoogleId.set(t.googleTaskId, t);
+          byContent.set(contentKey, t);
+          kept.push(t);
+        } else {
+          if (!existing.googleTaskId && t.googleTaskId) {
+            existing.googleTaskId = t.googleTaskId;
+            existing.googleListId = t.googleListId;
+            existing.googleListName = t.googleListName;
+            byGoogleId.set(t.googleTaskId, existing);
+          } else if (queueExtraGoogleDeletes && t.googleTaskId && existing.googleTaskId && t.googleTaskId !== existing.googleTaskId) {
+            // Clean up duplicate remote Google task so it does not come back on next sync
+            if (!syncMeta.deleted.some(d => d.id === t.googleTaskId)) {
+              syncMeta.deleted.push({ id: t.googleTaskId, listId: t.googleListId || '@default' });
+            }
+          }
+          if (t.completed) {
+            existing.completed = true;
+            existing.completedAt = existing.completedAt || t.completedAt;
+          }
+          if (t.starred) existing.starred = true;
+          if (t.spawned) existing.spawned = true;
+          if (t.seriesId && !existing.seriesId) existing.seriesId = t.seriesId;
+        }
+      }
+      tasks = kept;
     }
 
     function mergeRemoteTask(item, list) {
@@ -3219,9 +3280,20 @@
         completedAt: item.completed || null
       };
 
+      const metaId = meta && typeof meta.id === 'string' && /^[\w@.:=+\-]+$/.test(meta.id) ? meta.id : '';
+      const metaSeries = meta && typeof meta.s === 'string' && /^[\w@.:=+\-]+$/.test(meta.s) ? meta.s : '';
+      const normTitle = remote.title.trim().toLowerCase();
+
+      const metaRepeat = meta && ['daily', 'weekdays', 'weekly', 'monthly', 'custom'].includes(meta.r) ? meta.r : 'none';
+      const metaTime = meta && /^\d{2}:\d{2}$/.test(meta.t) ? meta.t : '';
+
+      // Match by googleTaskId, exact local id, seriesId+dueDate, or identical title+dueDate+repeat+time
       const task = tasks.find(t => t.googleTaskId === item.id) ||
-        (meta && meta.id && tasks.find(t => t.id === meta.id && !t.googleTaskId)) ||
-        tasks.find(t => !t.googleTaskId && t.title === remote.title && t.dueDate === remote.dueDate);
+        (metaId && tasks.find(t => t.id === metaId)) ||
+        (metaSeries && remote.dueDate && tasks.find(t => t.seriesId === metaSeries && t.dueDate === remote.dueDate)) ||
+        tasks.find(t => t.title.trim().toLowerCase() === normTitle && t.dueDate === remote.dueDate &&
+          (!t.googleTaskId || (t.repeat === metaRepeat && (t.dueTime || '') === metaTime)));
+
       const extra = {};
       if (meta) {
         extra.category = meta.c === 'work' ? 'work' : 'personal';
@@ -3231,7 +3303,7 @@
         if (extra.repeat !== 'none') {
           extra.repeatInterval = Math.max(1, Math.min(365, Number(meta.ri) || 1));
           extra.repeatUnit = ['days', 'weeks', 'months'].includes(meta.ru) ? meta.ru : 'days';
-          extra.seriesId = typeof meta.s === 'string' && /^[\w@.:=+\-]+$/.test(meta.s) ? meta.s : undefined;
+          extra.seriesId = metaSeries || undefined;
           if (meta.d) extra.repeatDay = Number(meta.d);
           if (/^\d{4}-\d{2}-\d{2}$/.test(meta.u)) extra.repeatUntil = meta.u;
         }
@@ -3239,18 +3311,31 @@
       const link = { googleTaskId: item.id, googleListId: list.id, googleListName: list.title || '' };
 
       if (task) {
+        if (task.googleTaskId && task.googleTaskId !== item.id) {
+          // Duplicate Google task for the exact same occurrence: delete the extra remote copy
+          if (!syncMeta.deleted.some(d => d.id === item.id)) {
+            syncMeta.deleted.push({ id: item.id, listId: list.id });
+          }
+          return false;
+        }
         Object.assign(task, link);
-        if (!task.dirty) Object.assign(task, remote, extra);
+        if (!task.dirty) {
+          Object.assign(task, remote, extra);
+          if (task.repeat !== 'none' && !task.seriesId) task.seriesId = metaSeries || task.id;
+        }
       } else {
-        const keepId = meta && typeof meta.id === 'string' && /^[\w@.:=+\-]+$/.test(meta.id) && !tasks.some(t => t.id === meta.id);
-        tasks.push({
+        const keepId = metaId && !tasks.some(t => t.id === metaId);
+        const newIdVal = keepId ? metaId : 'gtask-' + item.id;
+        const created = {
           dueTime: '', repeat: 'none', repeatUntil: '', category: 'personal', starred: false,
           ...link,
           ...remote,
           ...extra,
-          id: keepId ? meta.id : 'gtask-' + item.id,
+          id: newIdVal,
           createdAt: item.updated || new Date().toISOString()
-        });
+        };
+        if (created.repeat !== 'none' && !created.seriesId) created.seriesId = metaSeries || created.id;
+        tasks.push(created);
       }
       return true;
     }
@@ -3291,9 +3376,13 @@
         }
         const removed = removeTasksDeletedInGoogle(new Set(lists.map(l => l.id)), seenIds, deletedIds);
 
+        deduplicateTasks(true);
         markSeriesSpawned();
         tasks.filter(t => t.completed).forEach(t => spawnNext(t));
         rollRecurringTasks();
+        deduplicateTasks(true);
+        saveSyncMeta();
+        await flushGoogleDeletes();
         saveTasksToStorage();
         renderAllViews();
 
