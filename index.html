@@ -6,7 +6,7 @@
   <title>KarmaTask — Playful Task Planner & Daily Wisdom</title>
   <!-- Install as a mobile app -->
   <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#222439">
+  <meta name="theme-color" content="#0C0E1D">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <!-- Tailwind CSS -->
@@ -14,7 +14,7 @@
   <!-- Google Fonts: Fredoka (Playful Headings) & Nunito (Friendly Body) & Noto Sans Devanagari (Sanskrit/Hindi) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Nunito:wght@400;600;700;800&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Phosphor Icons -->
   <script src="https://unpkg.com/@phosphor-icons/web"></script>
   <!-- Canvas Confetti for celebratory task completion -->
@@ -27,8 +27,8 @@
       theme: {
         extend: {
           fontFamily: {
-            display: ['Fredoka', 'cursive', 'sans-serif'],
-            sans: ['Nunito', 'sans-serif'],
+            display: ['Outfit', 'Fredoka', 'sans-serif'],
+            sans: ['Plus Jakarta Sans', 'Nunito', 'sans-serif'],
             devanagari: ['Noto Sans Devanagari', 'sans-serif'],
           },
           colors: {
@@ -314,6 +314,129 @@
     html.compact-mode .task-card .task-notes-preview { display: none; }
     html.compact-mode .task-card .task-meta-row { margin-top: .35rem; }
     html.compact-mode #today-list, html.compact-mode #overdue-list, html.compact-mode #all-tasks-list, html.compact-mode #all-done-list { gap: .5rem; }
+
+    /* =====================================================================
+       AURORA THEME: glass surfaces, soft light, calm motion.
+       Sits on top of the earlier theme, so every colour comes from these tokens.
+       ===================================================================== */
+    :root {
+      --au-bg: #F3F0FF; --au-text: #1E1B3A; --au-muted: #6B6890;
+      --au-glass: rgba(255,255,255,.72); --au-glass-strong: rgba(255,255,255,.92);
+      --au-line: rgba(88,72,200,.16); --au-shadow: 0 10px 30px -12px rgba(76,58,190,.28), 0 1px 0 rgba(255,255,255,.9) inset;
+      --au-a: #7C5CFF; --au-b: #FF5FA2; --au-c: #FFB547; --au-ok: #12C79A; --au-bad: #F2506B;
+      --au-blob1: rgba(124,92,255,.30); --au-blob2: rgba(255,95,162,.24); --au-blob3: rgba(18,199,154,.20);
+    }
+    html.dark-mode {
+      --au-bg: #0C0E1D; --au-text: #EEF0FF; --au-muted: #9A9DC4;
+      --au-glass: rgba(26,29,56,.62); --au-glass-strong: rgba(30,33,64,.88);
+      --au-line: rgba(160,168,255,.16); --au-shadow: 0 14px 34px -14px rgba(0,0,0,.65), 0 1px 0 rgba(255,255,255,.06) inset;
+      --au-blob1: rgba(124,92,255,.34); --au-blob2: rgba(255,95,162,.18); --au-blob3: rgba(18,199,154,.14);
+    }
+    html body { background-color: var(--au-bg); color: var(--au-text); font-family: 'Plus Jakarta Sans', 'Nunito', sans-serif; }
+    html body h1, html body h2, html body h3, html body .font-display { font-family: 'Outfit', 'Fredoka', sans-serif; letter-spacing: -.01em; }
+    html body.bg-dots {
+      background-image:
+        radial-gradient(60vmax 45vmax at 8% -6%, var(--au-blob1), transparent 60%),
+        radial-gradient(50vmax 40vmax at 100% 8%, var(--au-blob2), transparent 60%),
+        radial-gradient(55vmax 40vmax at 40% 112%, var(--au-blob3), transparent 62%);
+      background-size: auto; background-attachment: fixed; background-repeat: no-repeat;
+    }
+    html.dark-mode body.bg-dots { background-image:
+        radial-gradient(60vmax 45vmax at 8% -6%, var(--au-blob1), transparent 60%),
+        radial-gradient(50vmax 40vmax at 100% 8%, var(--au-blob2), transparent 60%),
+        radial-gradient(55vmax 40vmax at 40% 112%, var(--au-blob3), transparent 62%); }
+
+    /* App bar */
+    html body header, html.dark-mode body header {
+      background: var(--au-glass) !important; border: 0 !important; border-bottom: 1px solid var(--au-line) !important;
+      backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    }
+    html body header h1 { color: var(--au-text); }
+    html body header h1 span { background: linear-gradient(90deg, var(--au-a), var(--au-b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    html body header .wiggle { animation: none; transform: none; border-radius: 14px; background: linear-gradient(135deg, var(--au-a), var(--au-b)); box-shadow: 0 6px 18px -6px var(--au-a); }
+
+    /* Surfaces */
+    html body main .rounded-3xl.border-2, html body #quick-add-section > div, html body #search-box,
+    html.dark-mode body main .rounded-3xl.border-2, html.dark-mode body #quick-add-section > div, html.dark-mode body #search-box {
+      background: var(--au-glass); border: 1px solid var(--au-line); box-shadow: var(--au-shadow);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-radius: 22px;
+    }
+    html body #quick-add-section > div:focus-within, html body #search-box:focus-within { border-color: var(--au-a); box-shadow: 0 0 0 4px rgba(124,92,255,.18), var(--au-shadow); }
+    html body main .rounded-3xl.border-dashed, html.dark-mode body main .rounded-3xl.border-dashed { background: transparent; border: 1.5px dashed var(--au-line); box-shadow: none; backdrop-filter: none; }
+    html body .text-ink, html body .text-slate-700 { color: var(--au-text); }
+    html body .text-slate-600, html body .text-slate-500, html body .text-slate-400 { color: var(--au-muted); }
+    html body .bg-white, html body .bg-white\/80, html body .bg-white\/90 { background-color: var(--au-glass); }
+    html body #today-filter-bar { border: 1px solid var(--au-line); background: var(--au-glass); box-shadow: none; border-radius: 16px; }
+    html body #today-filter-bar .today-filter-btn { border-radius: 12px; }
+    html body .bg-plum { background: linear-gradient(120deg, var(--au-a), #9A6BFF); }
+
+    /* Primary controls */
+    html body .btn-bouncy { box-shadow: none; }
+    html body #quick-add-section button.bg-plum { box-shadow: 0 8px 20px -8px var(--au-a); }
+    html body #quick-add-section button.bg-mint { background: linear-gradient(120deg, #19D3A6, #3BE0C0); color: #07261E; box-shadow: 0 8px 20px -8px var(--au-ok); }
+    html body .nav-tab-btn.is-active, html body .nav-tab-btn-mobile.is-active, html.dark-mode body .nav-tab-btn.is-active {
+      background: linear-gradient(120deg, var(--au-a), var(--au-b)); color: #fff; transform: none; box-shadow: 0 8px 20px -8px var(--au-a);
+    }
+    html body > nav.fixed { background: var(--au-glass-strong) !important; border-top: 1px solid var(--au-line); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+
+    /* Task cards: calm glass rows with a colour spine */
+    html body main .task-card, html.dark-mode body main .task-card.border-2, html body main .task-card.border-2 {
+      background: var(--au-glass); border: 1px solid var(--au-line); border-left-width: 4px !important; border-radius: 18px;
+      box-shadow: var(--au-shadow); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transition: transform .18s ease, border-color .18s ease;
+    }
+    html body main .task-card.type-personal { border-left-color: var(--au-a) !important; }
+    html body main .task-card.type-work { border-left-color: #38BDF8 !important; }
+    html body main .task-card:hover { transform: translateY(-2px); }
+    html body main .task-card.is-starred.border-2, html.dark-mode body main .task-card.is-starred.border-2 { border-color: var(--au-c) !important; border-left-color: var(--au-c) !important; box-shadow: 0 0 0 1px rgba(255,181,71,.35), var(--au-shadow) !important; }
+    html body main .task-card.is-overdue.border-2, html.dark-mode body main .task-card.is-overdue.border-2 {
+      background: linear-gradient(100deg, rgba(242,80,107,.14), var(--au-glass) 55%); border-color: rgba(242,80,107,.45); border-left-color: var(--au-bad) !important; box-shadow: var(--au-shadow);
+    }
+    html body main .task-card button[onclick^="toggleTaskComplete"] { border-radius: 50%; }
+    html body main .task-card .bg-mint { box-shadow: 0 0 0 4px rgba(18,199,154,.18); }
+
+    /* Modals */
+    html body #task-modal > div, html body #sync-modal > div, html body #note-modal > div, html body #backup-modal > div,
+    html.dark-mode body #task-modal > div, html.dark-mode body #sync-modal > div, html.dark-mode body #note-modal > div, html.dark-mode body #backup-modal > div {
+      background: var(--au-glass-strong); border: 1px solid var(--au-line); box-shadow: 0 30px 80px -20px rgba(0,0,0,.55); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+    }
+
+    /* Hero */
+    #today-hero { position: relative; overflow: hidden; border-radius: 28px; padding: 18px; border: 1px solid var(--au-line); cursor: pointer;
+      background:
+        radial-gradient(120% 140% at 0% 0%, rgba(124,92,255,.38), transparent 55%),
+        radial-gradient(100% 120% at 100% 100%, rgba(255,95,162,.30), transparent 55%),
+        var(--au-glass-strong);
+      box-shadow: var(--au-shadow); transition: transform .2s ease; }
+    #today-hero:hover { transform: translateY(-2px); }
+    #today-hero .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    #today-hero .hero-pill { font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: 5px 11px; border-radius: 99px; background: rgba(255,255,255,.16); color: var(--au-text); border: 1px solid var(--au-line); }
+    #today-hero .hero-link { font-size: 12px; font-weight: 800; color: var(--au-a); }
+    html.dark-mode #today-hero .hero-link { color: #C4B5FF; }
+    #today-hero .hero-body { display: flex; align-items: center; gap: 16px; }
+    #today-hero .au-ring-wrap { position: relative; width: 108px; height: 108px; flex: none; }
+    #today-hero .au-ring { width: 100%; height: 100%; transform: rotate(-90deg); }
+    #today-hero .au-ring-track { fill: none; stroke: var(--au-line); stroke-width: 10; }
+    #today-hero .au-ring-arc { fill: none; stroke: url(#ringGrad); stroke-width: 10; stroke-linecap: round; stroke-dasharray: 326.73; stroke-dashoffset: 326.73; transition: stroke-dashoffset .8s cubic-bezier(.22,1,.36,1); filter: drop-shadow(0 0 6px rgba(124,92,255,.55)); }
+    #today-hero .au-ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+    #today-hero #today-percent { font-family: 'Outfit', sans-serif; font-size: 26px; font-weight: 700; color: var(--au-text); }
+    #today-hero .au-ring-center small { font-size: 10px; font-weight: 800; color: var(--au-muted); margin-top: 3px; text-transform: uppercase; letter-spacing: .06em; }
+    #today-hero h2 { font-size: 22px; line-height: 1.15; font-weight: 700; color: var(--au-text); margin: 0 0 6px; }
+    #today-hero #today-audit-caption { font-size: 12px; font-weight: 600; color: var(--au-muted); margin: 0; }
+    #today-hero #today-progress { display: none; }
+    #today-hero .hero-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
+    #today-hero .hero-stats > div { border-radius: 16px; padding: 10px 4px; text-align: center; background: rgba(255,255,255,.10); border: 1px solid var(--au-line); backdrop-filter: blur(8px); }
+    #today-hero .hero-stats .n { font-family: 'Outfit', sans-serif; font-size: 20px; font-weight: 700; line-height: 1.1; color: var(--au-text); }
+    #today-hero .hero-stats .l { font-size: 10px; font-weight: 800; color: var(--au-muted); margin-top: 2px; letter-spacing: .02em; }
+    #today-hero .hero-stats .done .n { color: var(--au-ok); } #today-hero .hero-stats .pend .n { color: var(--au-c); } #today-hero .hero-stats .fire .n { color: var(--au-b); }
+    @media (max-width: 380px) { #today-hero .au-ring-wrap { width: 88px; height: 88px; } #today-hero h2 { font-size: 19px; } #today-hero #today-percent { font-size: 21px; } }
+    html body .type-option input:checked + span { transform: none; background: linear-gradient(120deg, var(--au-a), var(--au-b)); border-color: transparent; color: #fff; }
+    @media (max-width: 440px) {
+      html body header { padding-left: 10px; padding-right: 10px; }
+      html body header .btn-bouncy { padding: 6px; }
+      html body header .gap-2, html body header .gap-2\.5 { gap: 5px; }
+      html body header h1 { font-size: 1.1rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { #today-hero, #today-hero .au-ring-arc, html body main .task-card { transition: none; } }
   </style>
 </head>
 <body class="bg-dots min-h-screen pb-28 sm:pb-12">
@@ -448,35 +571,31 @@
     <!-- TAB 1: TODAY & OVERDUE -->
     <section id="tab-today" class="tab-view space-y-5">
       <!-- Today summary & Audit Data: Planned (Today + Overdue), Completed, % Completed, Streak -->
-      <button type="button" onclick="switchTab('stats')" class="block w-full text-left bg-gradient-to-r from-sunny/35 via-peach/60 to-coral/20 rounded-3xl p-4 sm:p-5 border-2 border-amber-200">
-        <div class="flex items-center justify-between gap-2 mb-1.5">
-          <span class="inline-block px-3 py-1 rounded-full bg-white/80 text-xs font-extrabold text-amber-700">✨ Daily Focus &amp; Audit</span>
-          <span class="text-xs font-extrabold text-plum">All stats →</span>
+      <button type="button" id="today-hero" onclick="switchTab('stats')" class="block w-full text-left" aria-label="Today's progress, open all stats">
+        <div class="hero-top">
+          <span class="hero-pill">✨ Daily focus</span>
+          <span class="hero-link">All stats →</span>
         </div>
-        <h2 id="today-greeting" class="text-xl sm:text-2xl font-bold text-ink mb-1">Let's crush today's goals!</h2>
-        <p id="today-audit-caption" class="text-xs font-bold text-slate-600 mb-3">0 planned (0 today + 0 overdue) · 0 remaining</p>
-        <span id="today-progress" class="block" aria-hidden="true"><span id="today-progress-fill"></span></span>
-        <div class="grid grid-cols-5 gap-1.5 sm:gap-2 text-center">
-          <div class="rounded-2xl bg-purple-100 py-2 px-1" title="Today + Overdue + Completed Today">
-            <div id="today-planned" class="font-display text-lg sm:text-xl font-bold">0</div>
-            <div class="text-[10px] font-extrabold text-slate-600">📋 Planned</div>
+        <div class="hero-body">
+          <div class="au-ring-wrap" aria-hidden="true">
+            <svg class="au-ring" viewBox="0 0 120 120">
+              <defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7C5CFF"/><stop offset="55%" stop-color="#FF5FA2"/><stop offset="100%" stop-color="#FFB547"/></linearGradient></defs>
+              <circle class="au-ring-track" cx="60" cy="60" r="52"></circle>
+              <circle id="today-ring-arc" class="au-ring-arc" cx="60" cy="60" r="52"></circle>
+            </svg>
+            <div class="au-ring-center"><span id="today-percent">0%</span><small>done</small></div>
           </div>
-          <div class="rounded-2xl bg-white py-2 px-1">
-            <div id="today-pending" class="font-display text-lg sm:text-xl font-bold">0</div>
-            <div class="text-[10px] font-extrabold text-slate-600">⏳ Pending</div>
+          <div class="min-w-0">
+            <h2 id="today-greeting">Let's crush today's goals!</h2>
+            <p id="today-audit-caption">0 planned (0 today + 0 overdue) · 0 remaining</p>
+            <span id="today-progress" aria-hidden="true"><span id="today-progress-fill"></span></span>
           </div>
-          <div class="rounded-2xl bg-emerald-100 py-2 px-1">
-            <div id="today-done" class="font-display text-lg sm:text-xl font-bold">0</div>
-            <div class="text-[10px] font-extrabold text-slate-600">✅ Done</div>
-          </div>
-          <div class="rounded-2xl bg-sky-100 py-2 px-1">
-            <div id="today-percent" class="font-display text-lg sm:text-xl font-bold">0%</div>
-            <div class="text-[10px] font-extrabold text-slate-600">🎯 Complete</div>
-          </div>
-          <div class="rounded-2xl bg-orange-100 py-2 px-1">
-            <div id="home-streak" class="font-display text-lg sm:text-xl font-bold">0d</div>
-            <div class="text-[10px] font-extrabold text-slate-600">🔥 Streak</div>
-          </div>
+        </div>
+        <div class="hero-stats">
+          <div title="Due today + overdue carried over + finished today"><div id="today-planned" class="n">0</div><div class="l">📋 Planned</div></div>
+          <div class="pend"><div id="today-pending" class="n">0</div><div class="l">⏳ Pending</div></div>
+          <div class="done"><div id="today-done" class="n">0</div><div class="l">✅ Done</div></div>
+          <div class="fire"><div id="home-streak" class="n">0d</div><div class="l">🔥 Streak</div></div>
         </div>
       </button>
 
@@ -1391,6 +1510,14 @@
       setInterval(onNewDay, 60000);
       document.addEventListener('visibilitychange', onNewDay);
     });
+
+    // The day a completed task counts towards in stats. Finishing something early credits the
+    // day it was scheduled for, never today; finishing late credits the day it was actually done.
+    function doneDayOf(t) {
+      const actual = t.completedAt ? isoOf(new Date(t.completedAt)) : null;
+      if (!actual) return t.dueDate || null;
+      return t.dueDate && actual < t.dueDate ? t.dueDate : actual;
+    }
 
     function getTodayISO() {
       const now = new Date();
@@ -2318,9 +2445,9 @@
       const overdueOpen = activeTasks.filter(t => t.dueDate && t.dueDate < today);
       const dueTodayOpen = activeTasks.filter(t => t.dueDate === today);
 
-      // Tasks completed today (either originally due today, or overdue tasks finished today)
-      const completedToday = tasks.filter(t => t.completed &&
-        (t.dueDate === today || (t.completedAt && isoOf(new Date(t.completedAt)) === today)));
+      // Done today = scheduled for today (finished on time or early) or carried over from earlier and finished today.
+      // A task scheduled for a later date never counts, even if it was ticked off today.
+      const completedToday = tasks.filter(t => t.completed && !t.deleted && doneDayOf(t) === today);
 
       // Tasks originally due today (open + completed)
       const dueTodayTotal = dueTodayOpen.length + completedToday.filter(t => t.dueDate === today).length;
@@ -2348,7 +2475,7 @@
 
     function computeAllDatesAudit(rangeFilter = 'all') {
       const today = getTodayISO();
-      const doneDay = t => t.completedAt ? isoOf(new Date(t.completedAt)) : (t.dueDate || null);
+      const doneDay = doneDayOf;
 
       // Collect every unique calendar date across dueDate and completedAt
       const dateSet = new Set([today]);
@@ -2552,6 +2679,8 @@
       document.getElementById('today-done').textContent = audit.doneCount;
       document.getElementById('today-percent').textContent = `${audit.completionPct}%`;
       document.getElementById('today-progress-fill').style.width = `${audit.completionPct}%`;
+      const ringArc = document.getElementById('today-ring-arc');
+      if (ringArc) ringArc.style.strokeDashoffset = String(326.73 * (1 - audit.completionPct / 100));
 
       // Apply Today Quick Category / Due Filter
       const overdue = overdueAll.filter(matchesTodayFilter);
@@ -2652,7 +2781,7 @@
 
     function computeStats() {
       const completed = tasks.filter(t => t.completed);
-      const doneDay = t => t.completedAt ? isoOf(new Date(t.completedAt)) : (t.dueDate || null);
+      const doneDay = doneDayOf;
       const isSuccessfulDay = isSuccessfulStreakDay;
 
       let streak = 0;
@@ -2755,7 +2884,7 @@
       document.getElementById('insight-pending').textContent=tasks.filter(t=>!t.completed).length;
       document.getElementById('insight-overdue').textContent=tasks.filter(t=>!t.completed&&t.dueDate&&t.dueDate<todayISO).length;
       document.getElementById('insight-week').textContent=(weekTasks.length?Math.round(weekDone/weekTasks.length*100):0)+'%';
-      document.getElementById('insight-today').textContent=tasks.filter(t=>t.completed&&t.completedAt&&isoOf(new Date(t.completedAt))===todayISO).length;
+      document.getElementById('insight-today').textContent=tasks.filter(t=>t.completed&&!t.deleted&&doneDayOf(t)===todayISO).length;
       const { completed, totalDone, xp, streak, onTimeRate, days, weekGoalDays, weekGoalTarget } = computeStats();
       const goalCount = document.getElementById('streak-weekly-goal');
       if (goalCount) goalCount.textContent = `${weekGoalDays}/${weekGoalTarget}`;
