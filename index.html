@@ -666,6 +666,102 @@
       gap: 12px;
     }
 
+  
+    /* ===== Swipeable Card View (Default) vs All List View ===== */
+    html body:not(.list-view-mode) #today-list:not(.hidden),
+    html body:not(.list-view-mode) #overdue-list:not(.hidden),
+    html body:not(.list-view-mode) #all-tasks-list:not(.hidden),
+    html body:not(.list-view-mode) #all-done-list:not(.hidden),
+    html body:not(.list-view-mode) #week-task-list:not(.hidden),
+    html body:not(.list-view-mode) #search-results:not(.hidden) {
+      display: flex !important;
+      flex-direction: row;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      gap: 14px;
+      padding: 4px 2px 12px;
+      align-items: stretch;
+    }
+
+    html body:not(.list-view-mode) #today-list > .task-card,
+    html body:not(.list-view-mode) #overdue-list > .task-card,
+    html body:not(.list-view-mode) #all-tasks-list > .task-card,
+    html body:not(.list-view-mode) #all-done-list > .task-card,
+    html body:not(.list-view-mode) #week-task-list > .task-card,
+    html body:not(.list-view-mode) #search-results > .task-card {
+      flex: 0 0 85%;
+      max-width: 340px;
+      min-width: 265px;
+      scroll-snap-align: start;
+      touch-action: pan-y pan-x;
+      user-select: none;
+    }
+
+    @media (min-width: 640px) {
+      html body:not(.list-view-mode) #today-list > .task-card,
+      html body:not(.list-view-mode) #overdue-list > .task-card,
+      html body:not(.list-view-mode) #all-tasks-list > .task-card,
+      html body:not(.list-view-mode) #all-done-list > .task-card,
+      html body:not(.list-view-mode) #week-task-list > .task-card,
+      html body:not(.list-view-mode) #search-results > .task-card {
+        flex: 0 0 310px;
+      }
+    }
+
+    html body:not(.list-view-mode) #today-list > :not(.task-card),
+    html body:not(.list-view-mode) #overdue-list > :not(.task-card),
+    html body:not(.list-view-mode) #all-tasks-list > :not(.task-card),
+    html body:not(.list-view-mode) #all-done-list > :not(.task-card),
+    html body:not(.list-view-mode) #week-task-list > :not(.task-card),
+    html body:not(.list-view-mode) #search-results > :not(.task-card) {
+      flex: 0 0 100%;
+      width: 100%;
+    }
+
+    /* All List View Mode (Vertical Full-Width List) */
+    html body.list-view-mode #today-list:not(.hidden),
+    html body.list-view-mode #overdue-list:not(.hidden),
+    html body.list-view-mode #all-tasks-list:not(.hidden),
+    html body.list-view-mode #all-done-list:not(.hidden),
+    html body.list-view-mode #week-task-list:not(.hidden),
+    html body.list-view-mode #search-results:not(.hidden) {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 10px !important;
+    }
+
+    html body.list-view-mode main .task-card,
+    html body.list-view-mode main .task-card.border-2 {
+      min-height: auto !important;
+      padding: 13px 16px !important;
+      border-radius: 18px !important;
+    }
+
+    /* Subtle scrollbar for desktop swipe carousel */
+    .swipe-carousel::-webkit-scrollbar {
+      height: 6px;
+    }
+    .swipe-carousel::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .swipe-carousel::-webkit-scrollbar-thumb {
+      background: rgba(109, 91, 255, 0.28);
+      border-radius: 99px;
+    }
+
+    /* Swipe feedback indicator */
+    .task-card.swiping-right {
+      border-color: #06D6A0 !important;
+      box-shadow: 0 0 0 3px rgba(6, 214, 160, 0.28) !important;
+    }
+    .task-card.swiping-left {
+      border-color: #FFD166 !important;
+      box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.28) !important;
+    }
+
   </style>
 </head>
 <body class="bg-dots min-h-screen pb-28 sm:pb-12">
@@ -799,7 +895,27 @@
       </div>
     </section>
 
-    <section id="search-results" class="hidden space-y-3" aria-live="polite"></section>
+        <!-- Visible View Switcher: Swipe Card View vs All List View -->
+    <div id="view-mode-bar" class="mb-4 flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-2xl border-2 border-slate-200 text-xs font-extrabold">
+      <span id="view-mode-hint" class="text-slate-500 flex items-center gap-1.5">
+        <i class="ph-bold ph-kanban text-plum text-base"></i>
+        <span>Swipe cards left / right</span>
+      </span>
+      <div class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+        <button type="button" id="btn-view-cards" onclick="setTaskViewMode('cards')"
+          class="px-3 py-1.5 rounded-lg bg-plum text-white font-extrabold flex items-center gap-1 transition-all">
+          <i class="ph-bold ph-kanban"></i>
+          <span>Card View</span>
+        </button>
+        <button type="button" id="btn-view-list" onclick="setTaskViewMode('list')"
+          class="px-3 py-1.5 rounded-lg text-slate-600 font-extrabold flex items-center gap-1 transition-all">
+          <i class="ph-bold ph-list-checks"></i>
+          <span>All List</span>
+        </button>
+      </div>
+    </div>
+
+    <section id="search-results" class="swipe-carousel hidden space-y-3" aria-live="polite"></section>
 
     <!-- TAB 1: TODAY & OVERDUE -->
     <section id="tab-today" class="tab-view space-y-5">
@@ -853,11 +969,15 @@
               <i class="ph-bold ph-caret-down section-caret text-base"></i>
             </button>
           </h3>
-          <button onclick="rescheduleAllOverdueToToday()" title="Moves one-time tasks only" class="shrink-0 px-3 py-1.5 rounded-xl bg-white border-2 border-slate-200 text-xs font-extrabold text-sky hover:underline">
-            Move to Today
-          </button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="scrollCardCarousel('overdue-list', -1)" aria-label="Swipe left" class="card-nav-arrow w-7 h-7 rounded-xl bg-white border border-slate-200 font-black text-xs flex items-center justify-center">‹</button>
+            <button type="button" onclick="scrollCardCarousel('overdue-list', 1)" aria-label="Swipe right" class="card-nav-arrow w-7 h-7 rounded-xl bg-white border border-slate-200 font-black text-xs flex items-center justify-center">›</button>
+            <button onclick="rescheduleAllOverdueToToday()" title="Moves one-time tasks only" class="px-3 py-1.5 rounded-xl bg-white border-2 border-slate-200 text-xs font-extrabold text-sky hover:underline">
+              Move to Today
+            </button>
+          </div>
         </div>
-        <div id="overdue-list" class="space-y-3"></div>
+        <div id="overdue-list" class="swipe-carousel space-y-3"></div>
       </div>
 
       <!-- Today's Tasks Block -->
@@ -871,9 +991,13 @@
               <i class="ph-bold ph-caret-down section-caret text-base"></i>
             </button>
           </h3>
-          <button onclick="openTaskModal()" class="text-xs font-extrabold text-plum hover:underline">+ Detailed Task</button>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="scrollCardCarousel('today-list', -1)" aria-label="Swipe left" class="card-nav-arrow w-7 h-7 rounded-xl bg-white border border-slate-200 font-black text-xs flex items-center justify-center">‹</button>
+            <button type="button" onclick="scrollCardCarousel('today-list', 1)" aria-label="Swipe right" class="card-nav-arrow w-7 h-7 rounded-xl bg-white border border-slate-200 font-black text-xs flex items-center justify-center">›</button>
+            <button onclick="openTaskModal()" class="text-xs font-extrabold text-plum hover:underline ml-1">+ Detailed Task</button>
+          </div>
         </div>
-        <div id="today-list" class="space-y-3"></div>
+        <div id="today-list" class="swipe-carousel space-y-3"></div>
       </div>
     </section>
 
@@ -884,7 +1008,7 @@
         <div class="flex gap-2"><button onclick="changeWeek(-1)" class="px-3 py-2 rounded-xl bg-white border-2 border-slate-200 font-black">‹</button><button onclick="changeWeek(0)" class="px-3 py-2 rounded-xl bg-plum text-white text-xs font-extrabold">Today</button><button onclick="changeWeek(1)" class="px-3 py-2 rounded-xl bg-white border-2 border-slate-200 font-black">›</button></div>
       </div>
       <div id="week-days" class="grid grid-cols-7 gap-1.5"></div>
-      <div id="week-task-list" class="space-y-3"></div>
+      <div id="week-task-list" class="swipe-carousel space-y-3"></div>
     </section>
 
     <!-- TAB 2: ALL TASKS -->
@@ -898,7 +1022,7 @@
           <button onclick="setAllFilter('recurring')" data-filter="recurring" class="all-filter-btn px-3 py-1.5 rounded-xl text-slate-600 shrink-0">Recurring</button>
           <button onclick="setAllFilter('nodate')" data-filter="nodate" class="all-filter-btn px-3 py-1.5 rounded-xl text-slate-600 shrink-0">No date</button>
         </div>
-        <div id="all-tasks-list" class="space-y-3 mt-3"></div>
+        <div id="all-tasks-list" class="swipe-carousel space-y-3 mt-3"></div>
       </details>
       <details id="all-done-section" open class="space-y-3">
         <summary class="cursor-pointer text-lg font-bold text-ink py-2">✅ Done <span id="all-done-count" class="px-2 py-0.5 rounded-full bg-plum/15 text-plum text-xs font-black">0</span></summary>
@@ -906,7 +1030,7 @@
           <p class="text-xs font-bold text-slate-500">Tap a task to edit, or untick to restore</p>
           <button type="button" onclick="clearCompletedTasks()" class="shrink-0 px-3 py-1.5 rounded-xl bg-rose-50 text-coral border border-rose-200 text-xs font-extrabold">Clear All</button>
         </div>
-        <div id="all-done-list" class="space-y-3"></div>
+        <div id="all-done-list" class="swipe-carousel space-y-3"></div>
         <button type="button" id="all-done-more" onclick="allDoneLimit += 50; renderAllDone()" class="hidden w-full py-2 rounded-2xl bg-white border-2 border-slate-200 text-sm font-extrabold">Show more</button>
       </details>
     </section>
@@ -957,7 +1081,7 @@
           <span id="bday-sync-badge" class="px-2.5 py-1 rounded-xl bg-amber-100 text-amber-800 font-extrabold">Calendar: Not synced yet</span>
           <span id="bday-contacts-badge" class="px-2.5 py-1 rounded-xl bg-purple-100 text-purple-700 font-extrabold">0 Contacts loaded</span>
         </div>
-        <span class="text-slate-500">Upload contacts to auto-match phone numbers for 1-tap WhatsApp wishes!</span>
+        <span class="text-slate-500">Showing only birthdays matching your synced/uploaded contacts.</span>
       </div>
 
       <!-- Today's & Tomorrow's Birthdays Spotlight -->
@@ -1394,21 +1518,7 @@
               </fieldset>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <!-- Hidden automatically when Recharge / Bill is selected (hardcoded to 1 day before) -->
-              <div id="remind-before-wrapper">
-                <label for="task-remind-before" class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">🔔 Remind me before due</label>
-                <select id="task-remind-before" class="w-full px-3.5 py-2.5 rounded-2xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-bold text-sm text-ink">
-                  <option value="0">Only on the due date</option>
-                  <option value="1">1 day before</option>
-                  <option value="2">2 days before</option>
-                  <option value="3">3 days before</option>
-                  <option value="5">5 days before</option>
-                  <option value="7">7 days before</option>
-                  <option value="10">10 days before</option>
-                  <option value="14">14 days before</option>
-                </select>
-              </div>
+            <div class="grid grid-cols-1 gap-3">
               <div id="recharge-cycle-wrapper">
                 <span class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">⚡ Recharge cycle (repeat after X days)</span>
                 <div class="flex flex-wrap gap-1.5">
@@ -2058,10 +2168,14 @@
       if (targetView) targetView.classList.remove('hidden');
 
       const quickAdd = document.getElementById('quick-add-section');
+      const viewModeBar = document.getElementById('view-mode-bar');
       if (['today', 'all'].includes(tabName)) {
         quickAdd.classList.remove('hidden');
       } else {
         quickAdd.classList.add('hidden');
+      }
+      if (viewModeBar) {
+        viewModeBar.classList.toggle('hidden', !['today', 'week', 'all'].includes(tabName));
       }
 
       document.querySelectorAll('.nav-tab-btn').forEach(btn => {
@@ -2443,7 +2557,7 @@
       if (p.repeatUntil) chips.push(`<span class="smart-chip px-2.5 py-0.5 rounded-full bg-rose-100 text-coral">🏁 Ends ${formatFriendlyDate(p.repeatUntil)}</span>`);
       if (p.category === 'work') chips.push(`<span class="smart-chip px-2.5 py-0.5 rounded-full bg-sky-100 text-sky">💼 Work</span>`);
       if (p.category === 'bill') chips.push(`<span class="smart-chip px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">🔌 Recharge / Bill</span>`);
-      else if (p.remindBefore) chips.push(`<span class="smart-chip px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">🔔 ${p.remindBefore}d before</span>`);
+      
 
       box.innerHTML = chips.join('');
       box.classList.remove('hidden');
@@ -2465,10 +2579,7 @@
     function handleCategoryChange() {
       const checked = document.querySelector('input[name="task-type"]:checked');
       const cat = checked ? checked.value : 'personal';
-      const remindWrap = document.getElementById('remind-before-wrapper');
-      if (remindWrap) {
-        remindWrap.classList.toggle('hidden', cat === 'bill');
-      }
+
     }
 
     function setTaskType(type) {
@@ -2594,13 +2705,10 @@
       document.getElementById('task-repeat-end-count').value = '';
       document.getElementById('task-repeat-end-unit').value = 'days';
       document.getElementById('task-repeat-until').value = data.repeatUntil || '';
-      const rbSel = document.getElementById('task-remind-before');
-      const rbVal = String(data.remindBefore || 0);
-      if (![...rbSel.options].some(o => o.value === rbVal)) rbSel.add(new Option(`${rbVal} days before`, rbVal));
-      rbSel.value = rbVal;
+
       toggleCustomRepeatOptions();
       updateRepeatPreview();
-      document.getElementById('task-advanced-options').open = !!(task || data.notes || modalSubtasks.length || (data.repeat && data.repeat !== 'none') || data.repeatUntil || (data.category && data.category !== 'personal') || data.remindBefore > 0);
+      document.getElementById('task-advanced-options').open = !!(task || data.notes || modalSubtasks.length || (data.repeat && data.repeat !== 'none') || data.repeatUntil || (data.category && data.category !== 'personal'));
       setTaskType(data.category);
       document.getElementById('task-completed-checkbox').checked = !!(task && task.completed);
       document.getElementById('edit-status-row').classList.toggle('hidden', !task);
@@ -2630,7 +2738,7 @@
       const repeatUnit = document.getElementById('task-repeat-unit').value || 'days';
       const repeatUntil = repeat === 'none' ? '' : (document.getElementById('task-repeat-until').value || '');
       const category = document.querySelector('input[name="task-type"]:checked').value;
-      const remindBefore = category === 'bill' ? 1 : Math.max(0, Math.min(60, Number(document.getElementById('task-remind-before').value) || 0));
+      const remindBefore = category === 'bill' ? 1 : 0;
       const existing = id ? tasks.find(t => t.id === id) : null;
 
       const mayBeUndated = existing && !existing.dueDate && repeat === 'none' && !dueTime;
@@ -3071,10 +3179,7 @@
         countdownBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg ${diff < 0 ? 'bg-coral text-white' : 'bg-amber-100 text-amber-800'} text-[11px] font-extrabold">⚡ ${text}</span>`;
       }
 
-      // Hardcoded 1-day reminder for Recharge/Bill is NOT visible over screen
-      const remindBadge = (catKey !== 'bill' && task.remindBefore > 0 && !task.completed)
-        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 text-amber-700 text-[11px] font-extrabold">🔔 ${task.remindBefore}d before</span>`
-        : '';
+      const remindBadge = '';
 
       let quickDeferChips = '';
       if (!task.completed) {
@@ -4942,6 +5047,15 @@
       }
     }
 
+        function isBirthdayInContacts(personName) {
+      if (!uploadedContacts.length || !personName) return false;
+      const target = personName.toLowerCase().trim();
+      return uploadedContacts.some(c => {
+        const cname = (c.name || '').toLowerCase().trim();
+        return cname && (cname === target || cname.includes(target) || target.includes(cname));
+      });
+    }
+
     function findPhoneForPerson(personName) {
       if (!uploadedContacts.length || !personName) return '';
       const target = personName.toLowerCase().trim();
@@ -5004,13 +5118,16 @@
       const contactsBadge = document.getElementById('bday-contacts-badge');
       if (contactsBadge) contactsBadge.textContent = `${uploadedContacts.length} Contacts loaded`;
 
+      // Keep only birthdays that match someone in contacts
+      const matchedBirthdays = birthdays.filter(b => isBirthdayInContacts(b.name));
+
       const syncBadge = document.getElementById('bday-sync-badge');
       if (syncBadge && birthdays.length) {
-        syncBadge.textContent = `Calendar: ${birthdays.length} birthdays`;
+        syncBadge.textContent = `Calendar: ${matchedBirthdays.length} in contacts (${birthdays.length} total)`;
       }
 
-      const todaysBdays = birthdays.filter(b => b.date === today);
-      const tomorrowsBdays = birthdays.filter(b => b.date === tomorrow);
+      const todaysBdays = matchedBirthdays.filter(b => b.date === today);
+      const tomorrowsBdays = matchedBirthdays.filter(b => b.date === tomorrow);
       const spotlight = [
         ...todaysBdays.map(b => ({ ...b, tag: '🎉 Today' })),
         ...tomorrowsBdays.map(b => ({ ...b, tag: '🎈 Tomorrow' }))
@@ -5031,13 +5148,13 @@
       if (spotlightEl) {
         spotlightEl.innerHTML = spotlight.length
           ? spotlight.map(b => renderBirthdayCardHTML(b, b.tag)).join('')
-          : `<div class="sm:col-span-2 bg-white/80 rounded-3xl p-6 border-2 border-dashed border-amber-200 text-center font-bold text-slate-500">
-              🎈 No birthdays today or tomorrow.
+          : `<div class="col-span-full bg-white/80 rounded-3xl p-6 border-2 border-dashed border-amber-200 text-center font-bold text-slate-500">
+              🎈 No contact birthdays today or tomorrow.
              </div>`;
       }
 
       const searchQ = (document.getElementById('birthday-search')?.value || '').trim().toLowerCase();
-      const filteredAll = birthdays.filter(b =>
+      const filteredAll = matchedBirthdays.filter(b =>
         !searchQ || b.name.toLowerCase().includes(searchQ) || b.date.includes(searchQ)
       );
 
@@ -5046,16 +5163,24 @@
 
       const allEl = document.getElementById('all-birthdays-list');
       if (allEl) {
-        allEl.innerHTML = filteredAll.length
-          ? filteredAll.map(b => {
-              const tag = b.date === today ? 'Today' : b.date === tomorrow ? 'Tomorrow' : '';
-              return renderBirthdayCardHTML(b, tag);
-            }).join('')
-          : `<div class="sm:col-span-2 bg-white/80 rounded-3xl p-8 border-2 border-dashed border-slate-200 text-center space-y-2">
-              <div class="text-4xl">🎂</div>
-              <h4 class="font-display text-lg font-bold text-ink">No birthdays loaded yet</h4>
-              <p class="text-xs font-bold text-slate-500">Tap "Sync Calendar Birthdays" above to fetch birthdays from your Google Calendar.</p>
+        if (!uploadedContacts.length) {
+          allEl.innerHTML = `<div class="col-span-full bg-white/80 rounded-3xl p-8 border-2 border-dashed border-slate-200 text-center space-y-2">
+              <div class="text-4xl">📱</div>
+              <h4 class="font-display text-lg font-bold text-ink">Sync or upload contacts first</h4>
+              <p class="text-xs font-bold text-slate-500">Only birthdays present in your contacts are displayed here. Tap "Sync Calendar & Contacts" or upload a .vcf/.csv file.</p>
              </div>`;
+        } else if (filteredAll.length) {
+          allEl.innerHTML = filteredAll.map(b => {
+            const tag = b.date === today ? 'Today' : b.date === tomorrow ? 'Tomorrow' : '';
+            return renderBirthdayCardHTML(b, tag);
+          }).join('');
+        } else {
+          allEl.innerHTML = `<div class="col-span-full bg-white/80 rounded-3xl p-8 border-2 border-dashed border-slate-200 text-center space-y-2">
+              <div class="text-4xl">🎂</div>
+              <h4 class="font-display text-lg font-bold text-ink">No matching contact birthdays</h4>
+              <p class="text-xs font-bold text-slate-500">None of your synced Calendar birthdays match your current contacts or search filter.</p>
+             </div>`;
+        }
       }
     }
 
@@ -5232,6 +5357,100 @@
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
       window.addEventListener('load', () => navigator.serviceWorker?.register('sw.js').catch(e => console.warn(e)));
     }
+
+    
+    const VIEW_MODE_KEY = 'karmatask_view_mode_v1';
+
+    function initTaskViewMode() {
+      const saved = localStorage.getItem(VIEW_MODE_KEY) || 'cards';
+      setTaskViewMode(saved, false);
+    }
+
+    function setTaskViewMode(mode, notify = true) {
+      const isList = mode === 'list';
+      document.body.classList.toggle('list-view-mode', isList);
+      localStorage.setItem(VIEW_MODE_KEY, isList ? 'list' : 'cards');
+
+      const btnCards = document.getElementById('btn-view-cards');
+      const btnList = document.getElementById('btn-view-list');
+      const hint = document.getElementById('view-mode-hint');
+
+      if (btnCards && btnList) {
+        if (isList) {
+          btnList.classList.add('bg-plum', 'text-white');
+          btnList.classList.remove('text-slate-600');
+          btnCards.classList.remove('bg-plum', 'text-white');
+          btnCards.classList.add('text-slate-600');
+        } else {
+          btnCards.classList.add('bg-plum', 'text-white');
+          btnCards.classList.remove('text-slate-600');
+          btnList.classList.remove('bg-plum', 'text-white');
+          btnList.classList.add('text-slate-600');
+        }
+      }
+
+      if (hint) {
+        hint.innerHTML = isList
+          ? '<i class="ph-bold ph-list-checks text-plum text-base"></i><span>Viewing all tasks in vertical list</span>'
+          : '<i class="ph-bold ph-kanban text-plum text-base"></i><span>Swipe cards left / right</span>';
+      }
+
+      document.querySelectorAll('.card-nav-arrow').forEach(el => {
+        el.classList.toggle('hidden', isList);
+      });
+
+      if (notify) {
+        showToast(isList ? 'Switched to All List view 📋' : 'Switched to Swipe Card view 🗂️');
+      }
+    }
+
+    function scrollCardCarousel(containerId, dir) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      const step = Math.max(260, Math.round(el.clientWidth * 0.8));
+      el.scrollBy({ left: dir * step, behavior: 'smooth' });
+    }
+
+    // Enable horizontal mouse-drag swiping on desktop browsers in Card View
+    document.addEventListener('DOMContentLoaded', () => {
+      initTaskViewMode();
+      document.querySelectorAll('.swipe-carousel').forEach(carousel => {
+        let isDown = false;
+        let startX = 0;
+        let scrollLeft = 0;
+        let moved = false;
+
+        carousel.addEventListener('mousedown', (e) => {
+          if (document.body.classList.contains('list-view-mode')) return;
+          if (e.target.closest('button, input, label, select, textarea')) return;
+          isDown = true;
+          moved = false;
+          startX = e.pageX - carousel.offsetLeft;
+          scrollLeft = carousel.scrollLeft;
+        });
+
+        carousel.addEventListener('mouseleave', () => { isDown = false; });
+        carousel.addEventListener('mouseup', () => {
+          isDown = false;
+          if (moved) {
+            const suppressClick = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+            carousel.addEventListener('click', suppressClick, { capture: true, once: true });
+            setTimeout(() => carousel.removeEventListener('click', suppressClick, { capture: true }), 50);
+          }
+        });
+
+        carousel.addEventListener('mousemove', (e) => {
+          if (!isDown) return;
+          const x = e.pageX - carousel.offsetLeft;
+          const walk = x - startX;
+          if (Math.abs(walk) > 6) moved = true;
+          if (moved) {
+            e.preventDefault();
+            carousel.scrollLeft = scrollLeft - walk;
+          }
+        });
+      });
+    });
 
     switchTab('today');
   </script>
