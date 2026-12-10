@@ -968,12 +968,18 @@
           <i class="ph-bold ph-floppy-disk text-lg"></i>
         </button>
 
-        <button id="btn-google-sync" onclick="onSyncButton()"
-          class="btn-bouncy flex items-center gap-2 px-3 py-2 rounded-2xl bg-white border-2 border-slate-200 hover:border-sky text-xs sm:text-sm font-extrabold text-ink shadow-playful-sm">
-          <span id="sync-indicator" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-          <i class="ph-bold ph-arrows-clockwise text-sky text-base" id="sync-spin-icon"></i>
-          <span id="sync-label" class="hidden sm:inline">Local Mode</span>
-        </button>
+        <div class="inline-flex items-center gap-1">
+          <button id="btn-google-sync" onclick="onSyncButton()" title="Sync Now with Google"
+            class="btn-bouncy flex items-center gap-2 px-3 py-2 rounded-2xl bg-white border-2 border-slate-200 hover:border-sky text-xs sm:text-sm font-extrabold text-ink shadow-playful-sm">
+            <span id="sync-indicator" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+            <i class="ph-bold ph-arrows-clockwise text-sky text-base" id="sync-spin-icon"></i>
+            <span id="sync-label" class="hidden sm:inline">Local Mode</span>
+          </button>
+          <button type="button" onclick="openSyncModal()" title="Google Sync Settings" aria-label="Google Sync Settings"
+            class="btn-bouncy p-2 rounded-2xl bg-white border-2 border-slate-200 text-slate-500 hover:border-sky shadow-playful-sm text-xs font-black">
+            ⚙
+          </button>
+        </div>
       </div>
     </div>
 
@@ -2183,6 +2189,7 @@
       renderBirthdaysTab();
       restoreGoogleSession();
       document.addEventListener('visibilitychange', onAppResume);
+      window.addEventListener('focus', onAppResume);
       setInterval(checkGoogleExpiry, 30000);
 
       setInterval(checkReminders, 15000);
@@ -4318,7 +4325,10 @@
 
     function onSyncButton() {
       checkGoogleExpiry();
-      if (!googleAccessToken && localStorage.getItem(GOOGLE_LINKED_KEY) && typeof google !== 'undefined') {
+      if (googleAccessToken) {
+        syncWithGoogleTasks();
+        syncGoogleCalendarAndContacts(false);
+      } else if (localStorage.getItem(GOOGLE_LINKED_KEY) && typeof google !== 'undefined') {
         connectGoogleTasks();
       } else {
         openSyncModal();
@@ -4356,7 +4366,7 @@
     function onAppResume() {
       if (document.visibilityState !== 'visible') return;
       checkGoogleExpiry();
-      if (googleAccessToken && navigator.onLine && Date.now() - lastSyncAt > 5 * 60000) {
+      if (googleAccessToken && navigator.onLine && Date.now() - lastSyncAt > 15000) {
         syncWithGoogleTasks();
         syncGoogleCalendarAndContacts(false);
       }
@@ -4568,7 +4578,18 @@
     function mergeRemoteTask(item, list) {
       const title = (item.title || '').trim();
       const { notes: notesText, meta } = unpackMeta(item.notes);
-      if (item.deleted || (!title && !notesText)) return false;
+      if (item.deleted) {
+        const localDeleted = tasks.filter(t => t.googleTaskId === item.id || (meta && meta.id && t.id === meta.id));
+        localDeleted.forEach(t => {
+          addTaskTombstones(t);
+          if (t.seriesId) {
+            tasks.filter(x => x.seriesId === t.seriesId).forEach(x => { x.spawned = true; });
+          }
+        });
+        tasks = tasks.filter(t => !localDeleted.includes(t));
+        return false;
+      }
+      if (!title && !notesText) return false;
       if (syncMeta.hidden.includes(item.id) || syncMeta.deleted.some(d => d.id === item.id)) return false;
 
       const probeDue = item.due ? item.due.split('T')[0] : '';
@@ -4668,10 +4689,14 @@
     function removeTasksDeletedInGoogle(listIds, seenIds, deletedIds) {
       const gone = tasks
         .filter(t => t.googleTaskId && !seenIds.has(t.googleTaskId) &&
-          (deletedIds.has(t.googleTaskId) || listIds.has(t.googleListId)))
+          (deletedIds.has(t.googleTaskId) || !t.googleListId || t.googleListId === '@default' || listIds.has(t.googleListId)))
         .sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''));
       gone.forEach(task => {
-        spawnNext(task);
+        addTaskTombstones(task);
+        if (task.seriesId) {
+          // Prevent rollRecurringTasks from recreating a recurring task deleted in Google Tasks
+          tasks.filter(x => x.seriesId === task.seriesId).forEach(x => { x.spawned = true; });
+        }
         tasks = tasks.filter(t => t !== task);
       });
       return gone.length;
@@ -4694,11 +4719,38 @@
           const items = await fetchAllPages(listUrl(list.id), {
             showCompleted: 'true', showHidden: 'true', showAssigned: 'true', showDeleted: 'true'
           });
-          items.forEach(item => {
-            (item.deleted ? deletedIds : seenIds).add(item.id);
+          for (const item of items) {
+            if (item.deleted) {
+              deletedIds.add(item.id);
+              mergeRemoteTask(item, list);
+              continue;
+            }
+            const { meta } = unpackMeta(item.notes);
+            const probeDue = item.due ? item.due.split('T')[0] : '';
+            const probeId = meta && typeof meta.id === 'string' ? meta.id : '';
+            const probeSeries = meta && typeof meta.s === 'string' ? meta.s : '';
+            const isTomb = isTaskTombstoned({
+              id: probeId,
+              googleTaskId: item.id,
+              seriesId: probeSeries,
+              title: item.title || '',
+              dueDate: probeDue
+            }) || (probeSeries && Array.isArray(syncMeta.tombstones) && syncMeta.tombstones.includes('series_all:' + probeSeries));
+
+            if (isTomb || syncMeta.hidden.includes(item.id) || syncMeta.deleted.some(d => d.id === item.id)) {
+              deletedIds.add(item.id);
+              if (!syncMeta.hidden.includes(item.id)) syncMeta.hidden.push(item.id);
+              if (!syncMeta.deleted.some(d => d.id === item.id)) {
+                syncMeta.deleted.push({ id: item.id, listId: list.id });
+              }
+              continue;
+            }
+            seenIds.add(item.id);
             if (mergeRemoteTask(item, list)) received++;
-          });
+          }
         }
+        saveSyncMeta();
+        await flushGoogleDeletes();
         const removed = removeTasksDeletedInGoogle(new Set(lists.map(l => l.id)), seenIds, deletedIds);
 
         deduplicateTasks(true);
@@ -4808,13 +4860,19 @@
       };
     }
 
+    function normTombTitle(s) {
+      return String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
     function tombstoneKeysFor(t) {
       const keys = [];
       if (!t) return keys;
       if (t.id) keys.push('id:' + t.id);
       if (t.googleTaskId) keys.push('gid:' + t.googleTaskId);
-      if (t.seriesId && t.dueDate) keys.push('ser:' + t.seriesId + '@' + t.dueDate);
-      if (t.title) keys.push('td:' + t.title.trim().toLowerCase() + '|' + (t.dueDate || ''));
+      const due = t.dueDate ? String(t.dueDate).slice(0, 10) : '';
+      if (t.seriesId && due) keys.push('ser:' + t.seriesId + '@' + due);
+      const nt = normTombTitle(t.title);
+      if (nt) keys.push('td:' + nt + '|' + due);
       return keys;
     }
 
