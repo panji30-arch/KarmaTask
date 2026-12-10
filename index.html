@@ -931,13 +931,21 @@
           <p class="text-xs font-bold text-slate-500">Fetched from Google Calendar &bull; Send random wishes via WhatsApp</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="fetchGoogleCalendarBirthdays(true)" class="btn-bouncy flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-sky text-white text-xs font-extrabold shadow-playful-sm">
-            <i class="ph-bold ph-google-logo"></i>
-            <span>Sync Calendar Birthdays</span>
+          <button type="button" onclick="syncGoogleCalendarAndContacts(true)" class="btn-bouncy flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-plum text-white text-xs font-extrabold shadow-playful-sm">
+            <i class="ph-bold ph-arrows-clockwise"></i>
+            <span>Sync Calendar &amp; Contacts</span>
           </button>
-          <label class="btn-bouncy cursor-pointer flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-mint text-ink text-xs font-extrabold shadow-playful-sm">
+          <button type="button" onclick="fetchGoogleCalendarBirthdays(true)" class="btn-bouncy flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-sky text-white text-xs font-extrabold shadow-playful-sm">
+            <i class="ph-bold ph-google-logo"></i>
+            <span>Calendar Only</span>
+          </button>
+          <button type="button" onclick="fetchGoogleContacts(true)" class="btn-bouncy flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-indigo-50 text-plum border border-plum/30 text-xs font-extrabold shadow-playful-sm">
+            <i class="ph-bold ph-google-logo"></i>
+            <span>Google Contacts</span>
+          </button>
+          <label class="btn-bouncy cursor-pointer flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-mint text-ink text-xs font-extrabold shadow-playful-sm">
             <i class="ph-bold ph-upload-simple"></i>
-            <span>Upload Contacts (.vcf/.csv)</span>
+            <span>Upload (.vcf/.csv)</span>
             <input type="file" id="contacts-upload-input" accept=".vcf,.csv,.txt,text/vcard,text/csv" onchange="handleContactsUpload(event)" class="hidden" />
           </label>
         </div>
@@ -1452,7 +1460,7 @@
       </div>
 
       <p class="text-xs font-bold text-slate-600 leading-relaxed">
-        Connect your Google Account to bidirectionally sync your tasks with <strong>Google Tasks</strong> and fetch birthdays from <strong>Google Calendar</strong>. Enter a Google Cloud OAuth 2.0 Web Client ID (with Google Tasks &amp; Calendar APIs enabled).
+        Connect your Google Account to bidirectionally sync your tasks with <strong>Google Tasks</strong>, fetch birthdays from <strong>Google Calendar</strong>, and sync phone numbers from <strong>Google Contacts</strong>. Enter a Google Cloud OAuth 2.0 Web Client ID (with Tasks, Calendar &amp; People APIs enabled).
       </p>
 
       <div>
@@ -4060,7 +4068,7 @@
         updateSyncUIState(true);
         if (navigator.onLine) {
           syncWithGoogleTasks();
-          fetchGoogleCalendarBirthdays(false);
+          syncGoogleCalendarAndContacts(false);
         }
       } else {
         expireGoogleSession();
@@ -4083,7 +4091,7 @@
       checkGoogleExpiry();
       if (googleAccessToken && navigator.onLine && Date.now() - lastSyncAt > 5 * 60000) {
         syncWithGoogleTasks();
-        fetchGoogleCalendarBirthdays(false);
+        syncGoogleCalendarAndContacts(false);
       }
     }
 
@@ -4110,7 +4118,7 @@
 
       tokenClient = google.accounts.oauth2.initTokenClient({
         client_id: clientId,
-        scope: 'https://www.googleapis.com/auth/tasks https://www.googleapis.com/auth/calendar.readonly',
+        scope: 'https://www.googleapis.com/auth/tasks https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/contacts.readonly',
         callback: async (resp) => {
           if (resp.error) {
             showToast('Google sign-in failed.');
@@ -4123,7 +4131,7 @@
           updateSyncUIState(true);
           closeSyncModal();
           await syncWithGoogleTasks();
-          await fetchGoogleCalendarBirthdays(false);
+          await syncGoogleCalendarAndContacts(false);
         }
       });
 
@@ -4149,7 +4157,7 @@
         indicator.classList.remove('bg-amber-400');
         indicator.classList.add('bg-mint');
         label.textContent = 'Google Synced';
-        modalStatus.textContent = 'Connected to Google Tasks & Calendar';
+        modalStatus.textContent = 'Connected to Google Tasks, Calendar & Contacts';
         modalStatus.className = 'text-emerald-600';
         disconnectBtn.classList.remove('hidden');
       } else {
@@ -4165,6 +4173,7 @@
 
     const TASKS_API = 'https://tasks.googleapis.com/tasks/v1';
     const CALENDAR_API = 'https://www.googleapis.com/calendar/v3';
+    const PEOPLE_API = 'https://people.googleapis.com/v1';
     const listUrl = listId => `${TASKS_API}/lists/${encodeURIComponent(listId)}/tasks`;
 
     async function googleFetch(url, options = {}) {
@@ -4680,6 +4689,112 @@
       name = name.replace(/\s+birthday.*$/i, '');
       name = name.replace(/🎂|🎉|🎈/g, '').trim();
       return name || summary || 'Friend';
+    }
+
+    
+    async function fetchGoogleContacts(interactive = false) {
+      if (!googleAccessToken) {
+        if (interactive) {
+          showToast('Connect Google account first to sync Google Contacts 📱');
+          onSyncButton();
+        }
+        return 0;
+      }
+
+      const contactsBadge = document.getElementById('bday-contacts-badge');
+      if (contactsBadge && interactive) contactsBadge.textContent = 'Contacts: Syncing...';
+
+      try {
+        const extracted = [];
+        let pageToken = '';
+        do {
+          const query = new URLSearchParams({
+            personFields: 'names,phoneNumbers,birthdays',
+            pageSize: '1000'
+          });
+          if (pageToken) query.set('pageToken', pageToken);
+          const res = await googleFetch(`${PEOPLE_API}/people/me/connections?${query}`);
+          if (!res.ok) throw new Error(`People API failed (${res.status})`);
+          const data = await res.json();
+          const connections = data.connections || [];
+          connections.forEach(person => {
+            const names = person.names || [];
+            const phones = person.phoneNumbers || [];
+            const displayName = (names[0] && (names[0].displayName || [names[0].givenName, names[0].familyName].filter(Boolean).join(' '))) || '';
+            if (!displayName) return;
+
+            if (phones.length) {
+              const rawVal = phones[0].canonicalForm || phones[0].value || '';
+              const phone = normalizePhoneForWhatsApp(rawVal);
+              if (phone.length >= 7) {
+                extracted.push({ name: displayName.trim(), phone });
+              }
+            }
+
+            // Also capture birthday dates stored directly on Google Contacts if present
+            const bdays = person.birthdays || [];
+            bdays.forEach(bd => {
+              if (bd.date && bd.date.month && bd.date.day) {
+                const now = new Date();
+                const thisYear = now.getFullYear();
+                const mm = String(bd.date.month).padStart(2, '0');
+                const dd = String(bd.date.day).padStart(2, '0');
+                const todayStr = getTodayISO();
+                let targetDate = `${thisYear}-${mm}-${dd}`;
+                if (targetDate < addDaysISO(todayStr, -1)) {
+                  targetDate = `${thisYear + 1}-${mm}-${dd}`;
+                }
+                const key = `${displayName.trim().toLowerCase()}|${targetDate}`;
+                if (!birthdays.some(existing => `${existing.name.toLowerCase()}|${existing.date}` === key)) {
+                  birthdays.push({
+                    id: `gcontact-bday-${person.resourceName || displayName}-${targetDate}`,
+                    name: displayName.trim(),
+                    rawTitle: `${displayName.trim()}'s Birthday`,
+                    date: targetDate
+                  });
+                }
+              }
+            });
+          });
+          pageToken = data.nextPageToken || '';
+        } while (pageToken);
+
+        const map = new Map(uploadedContacts.map(c => [c.name.toLowerCase(), c]));
+        extracted.forEach(c => map.set(c.name.toLowerCase(), c));
+        uploadedContacts = [...map.values()];
+        saveContacts();
+
+        birthdays.sort((a, b) => a.date.localeCompare(b.date));
+        saveBirthdays();
+        renderBirthdaysTab();
+
+        if (interactive) {
+          showToast(`Synced ${extracted.length} Google Contact(s)! 📱`);
+        }
+        return extracted.length;
+      } catch (err) {
+        console.error('Google Contacts sync error:', err);
+        if (contactsBadge) contactsBadge.textContent = `${uploadedContacts.length} Contacts loaded`;
+        if (interactive) {
+          showToast('Could not fetch Google Contacts. Ensure People API & Contacts scope are enabled.');
+        }
+        return 0;
+      }
+    }
+
+    async function syncGoogleCalendarAndContacts(interactive = false) {
+      if (!googleAccessToken) {
+        if (interactive) {
+          showToast('Connect Google account to sync Calendar & Contacts 🔄');
+          onSyncButton();
+        }
+        return;
+      }
+      await fetchGoogleCalendarBirthdays(false);
+      const count = await fetchGoogleContacts(false);
+      if (interactive) {
+        showToast(`Synced ${birthdays.length} birthdays & ${count} Google Contacts! 🎂📱`);
+      }
     }
 
     async function fetchGoogleCalendarBirthdays(interactive = false) {
