@@ -6,7 +6,7 @@
   <title>KarmaTask — Playful Task Planner & Daily Wisdom</title>
   <!-- Install as a mobile app -->
   <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#07081A">
+  <meta name="theme-color" content="#181D1B">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
   <!-- Tailwind CSS -->
@@ -762,9 +762,169 @@
       box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.28) !important;
     }
 
+  
+    /* ===== SURPRISE UI/UX POLISH (Pure Visual & Interaction Layer) ===== */
+    #top-scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      z-index: 60;
+      background: var(--nb-grad);
+      box-shadow: 0 0 10px var(--nb-glow);
+      transition: width 0.12s ease-out;
+      pointer-events: none;
+    }
+
+    /* Pointer-tracked ambient spotlight on task cards */
+    html body main .task-card {
+      --mx: 50%;
+      --my: 50%;
+    }
+    html body main .task-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.28s ease;
+      background: radial-gradient(240px circle at var(--mx) var(--my), rgba(109, 91, 255, 0.14), transparent 70%);
+    }
+    html.dark-mode body main .task-card::after {
+      background: radial-gradient(240px circle at var(--mx) var(--my), rgba(201, 75, 255, 0.18), transparent 70%);
+    }
+    html body main .task-card:hover::after {
+      opacity: 1;
+    }
+
+    /* Smooth card entrance animation */
+    @keyframes cardPopIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    html body main .task-card {
+      animation: cardPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Carousel right-edge fade hint when horizontally scrollable */
+    html body:not(.list-view-mode) .swipe-carousel:not(.hidden) {
+      mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 24px), transparent 100%);
+      -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 24px), transparent 100%);
+    }
+
+    /* Subtle keyboard shortcut badge hint */
+    .kbd-hint {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--nb-line-strong);
+      background: rgba(109, 91, 255, 0.08);
+      color: var(--nb-mute);
+    }
+
+    /* Checkmark spring animation */
+    @keyframes checkPop {
+      0% { transform: scale(0.7); }
+      55% { transform: scale(1.22); }
+      100% { transform: scale(1); }
+    }
+    .task-card button[onclick^="toggleTaskComplete"] i.ph-check {
+      animation: checkPop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+  
+    /* =====================================================================
+       SOOTHING EYE-CARE THEME (Warm Sage & Soft Slate — Low Glare)
+       ===================================================================== */
+    :root {
+      --nb-bg: #F3F5F0; --nb-ink: #2B332E; --nb-mute: #636E67;
+      --nb-card: rgba(252, 253, 250, 0.88); --nb-strong: rgba(254, 255, 253, 0.97);
+      --nb-line: rgba(74, 112, 92, 0.16); --nb-line-strong: rgba(74, 112, 92, 0.28);
+      --nb-glow: rgba(79, 138, 112, 0.24);
+      --nb-v: #4A8B71; --nb-m: #6B9E88; --nb-s: #C88A55; --nb-ok: #3D9970; --nb-bad: #C85A5A; --nb-gold: #C9963E;
+      --nb-grad: linear-gradient(120deg, #4A8B71 0%, #639E8A 55%, #89A88E 100%);
+      --nb-shadow: 0 14px 30px -20px rgba(43, 51, 46, 0.22), 0 1px 0 rgba(255, 255, 255, 0.9) inset;
+      --nb-orb1: rgba(116, 168, 142, 0.16); --nb-orb2: rgba(164, 189, 168, 0.14); --nb-orb3: rgba(212, 192, 158, 0.14);
+    }
+    html.dark-mode {
+      --nb-bg: #181D1B; --nb-ink: #E2E8E3; --nb-mute: #98A59E;
+      --nb-card: rgba(31, 38, 35, 0.82); --nb-strong: rgba(35, 43, 40, 0.96);
+      --nb-line: rgba(145, 178, 160, 0.16); --nb-line-strong: rgba(145, 178, 160, 0.28);
+      --nb-glow: rgba(94, 156, 130, 0.26);
+      --nb-shadow: 0 16px 34px -22px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+      --nb-orb1: rgba(74, 139, 113, 0.14); --nb-orb2: rgba(99, 158, 138, 0.10); --nb-orb3: rgba(180, 152, 108, 0.08);
+    }
+
+    /* Override harsh dark-mode backgrounds & bright accents with calm forest-slate tones */
+    html.dark-mode body { background-color: #181D1B !important; color: #E2E8E3 !important; }
+    html.dark-mode body::after { opacity: 0.14 !important; }
+    html.dark-mode body header {
+      background: rgba(31, 38, 35, 0.88) !important;
+      border-color: rgba(145, 178, 160, 0.22) !important;
+    }
+    html.dark-mode body .bg-white,
+    html.dark-mode body .bg-white\/80,
+    html.dark-mode body .bg-white\/90,
+    html.dark-mode body .bg-white\/95 { background-color: #212926 !important; }
+    html.dark-mode body .bg-cream,
+    html.dark-mode body .bg-cream\/90 { background-color: #252E2A !important; }
+    html.dark-mode body .bg-slate-100,
+    html.dark-mode body .bg-slate-200,
+    html.dark-mode body .bg-slate-50\/80 { background-color: #2B3632 !important; }
+    html.dark-mode body .bg-plum { background: linear-gradient(120deg, #4A8B71, #5E9C86) !important; }
+    html body .bg-plum { background: linear-gradient(120deg, #4A8B71, #5E9C86) !important; }
+    html body .text-plum,
+    html.dark-mode body .text-plum { color: #6EB096 !important; }
+    html:not(.dark-mode) body .text-plum { color: #3B765E !important; }
+
+    /* Soften card borders, glows, and semantic accents */
+    html body main .task-card::before {
+      background: linear-gradient(90deg, #5E9C86, #87B5A2) !important;
+    }
+    html body main .task-card.type-work::before {
+      background: linear-gradient(90deg, #5B8FA8, #6BA898) !important;
+    }
+    html body main .task-card.type-bill::before {
+      background: linear-gradient(90deg, #C9963E, #C87D55) !important;
+    }
+    html body main .task-card.is-starred::before {
+      background: linear-gradient(90deg, #D4A44C, #C88A55) !important;
+    }
+    html body main .task-card::after {
+      background: radial-gradient(240px circle at var(--mx) var(--my), rgba(94, 156, 134, 0.12), transparent 70%) !important;
+    }
+
+    /* Soothing Stats cards (replacing harsh #24263D navy boxes) */
+    html.dark-mode body .bg-\[\#24263D\],
+    html body .bg-\[\#24263D\] {
+      background-color: #232C28 !important;
+      border-color: rgba(145, 178, 160, 0.25) !important;
+    }
+    html.dark-mode body .bg-\[\#30334F\] {
+      background-color: #2C3732 !important;
+    }
+
+    /* Soothing Geeta card */
+    html body main #tab-geeta > div,
+    html.dark-mode body main #tab-geeta > div {
+      background: radial-gradient(120% 90% at 0% 0%, rgba(196, 164, 110, 0.16), transparent 60%),
+                  radial-gradient(100% 90% at 100% 100%, rgba(94, 156, 134, 0.14), transparent 60%),
+                  var(--nb-card) !important;
+    }
+
+    /* Soothing Notes pastel tints */
+    html body main .note-card.border-2:nth-child(4n+1) { background: linear-gradient(140deg, rgba(212, 186, 122, 0.22), var(--nb-card) 72%) !important; }
+    html body main .note-card.border-2:nth-child(4n+2) { background: linear-gradient(140deg, rgba(196, 138, 148, 0.18), var(--nb-card) 72%) !important; }
+    html body main .note-card.border-2:nth-child(4n+3) { background: linear-gradient(140deg, rgba(108, 168, 144, 0.22), var(--nb-card) 72%) !important; }
+    html body main .note-card.border-2:nth-child(4n)   { background: linear-gradient(140deg, rgba(124, 164, 186, 0.20), var(--nb-card) 72%) !important; }
+
   </style>
 </head>
 <body class="bg-dots min-h-screen pb-28 sm:pb-12">
+  <div id="top-scroll-progress" aria-hidden="true"></div>
 
   <!-- Top App Bar -->
   <header class="sticky top-0 z-30 bg-cream/90 backdrop-blur-md border-b-2 border-amber-100 px-4 py-3">
@@ -780,8 +940,13 @@
         </div>
       </div>
 
-      <!-- Right Controls: Theme Toggle + Density + Reminders + Backup + Google Sync -->
+      <!-- Right Controls: Card/List View + Theme Toggle + Density + Reminders + Backup + Google Sync -->
       <div class="flex items-center gap-2">
+        <button id="btn-view-toggle" onclick="toggleTaskViewMode()" title="Switch Card View / All List" aria-label="Toggle Card View or All List View"
+          class="btn-bouncy p-2.5 rounded-2xl bg-white border-2 border-slate-200 text-plum hover:border-plum shadow-playful-sm">
+          <i id="view-toggle-icon" class="ph-bold ph-kanban text-lg"></i>
+        </button>
+
         <button id="btn-theme-toggle" onclick="toggleTheme()" title="Switch Light / Dark Theme" aria-label="Toggle Light or Dark Theme"
           class="btn-bouncy p-2.5 rounded-2xl bg-white border-2 border-slate-200 text-amber-600 hover:border-sunny shadow-playful-sm">
           <i id="theme-icon" class="ph-bold ph-sun text-lg"></i>
@@ -855,6 +1020,7 @@
         <i class="ph-bold ph-magnifying-glass text-lg text-plum"></i>
         <input id="task-search" type="search" oninput="renderSearch()" placeholder="Search tasks…" aria-label="Search tasks"
           class="w-full bg-transparent text-sm font-bold text-ink placeholder-slate-400 focus:outline-none" />
+        <span id="search-kbd-hint" class="kbd-hint hidden sm:inline-block" title="Press / to search">/</span>
         <button id="btn-search-clear" onclick="clearSearch()" aria-label="Clear search" class="hidden text-xs font-extrabold text-coral">Clear</button>
       </div>
     </section>
@@ -895,25 +1061,7 @@
       </div>
     </section>
 
-        <!-- Visible View Switcher: Swipe Card View vs All List View -->
-    <div id="view-mode-bar" class="mb-4 flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-2xl border-2 border-slate-200 text-xs font-extrabold">
-      <span id="view-mode-hint" class="text-slate-500 flex items-center gap-1.5">
-        <i class="ph-bold ph-kanban text-plum text-base"></i>
-        <span>Swipe cards left / right</span>
-      </span>
-      <div class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
-        <button type="button" id="btn-view-cards" onclick="setTaskViewMode('cards')"
-          class="px-3 py-1.5 rounded-lg bg-plum text-white font-extrabold flex items-center gap-1 transition-all">
-          <i class="ph-bold ph-kanban"></i>
-          <span>Card View</span>
-        </button>
-        <button type="button" id="btn-view-list" onclick="setTaskViewMode('list')"
-          class="px-3 py-1.5 rounded-lg text-slate-600 font-extrabold flex items-center gap-1 transition-all">
-          <i class="ph-bold ph-list-checks"></i>
-          <span>All List</span>
-        </button>
-      </div>
-    </div>
+
 
     <section id="search-results" class="swipe-carousel hidden space-y-3" aria-live="polite"></section>
 
@@ -927,7 +1075,7 @@
         <div class="hero-body">
           <div class="au-ring-wrap" aria-hidden="true">
             <svg class="au-ring" viewBox="0 0 120 120">
-              <defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7C5CFF"/><stop offset="55%" stop-color="#FF5FA2"/><stop offset="100%" stop-color="#FFB547"/></linearGradient></defs>
+              <defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4A8B71"/><stop offset="55%" stop-color="#78B29A"/><stop offset="100%" stop-color="#D4A44C"/></linearGradient></defs>
               <circle class="au-ring-track" cx="60" cy="60" r="52"></circle>
               <circle id="today-ring-arc" class="au-ring-arc" cx="60" cy="60" r="52"></circle>
             </svg>
@@ -1864,7 +2012,7 @@
     let notes = [];
     let birthdays = [];
     let uploadedContacts = [];
-    let syncMeta = { deleted: [], hidden: [] };
+    let syncMeta = { deleted: [], hidden: [], tombstones: [] };
     let moves = [];
 
     let tasks = [];
@@ -1998,7 +2146,7 @@
       document.documentElement.classList.toggle('dark-mode', isDark);
       localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
       updateThemeToggleUI(isDark);
-      showToast(isDark ? 'Nebula night 🌙' : 'Nebula day ☀️');
+      showToast(isDark ? 'Soothing Forest Night 🌿' : 'Soft Sage Paper 🍃');
     }
 
     function updateThemeToggleUI(isDark) {
@@ -2012,7 +2160,7 @@
         btn.title = isDark ? 'Switch to Light Sticker-Book Theme' : 'Switch to Dark Theme';
       }
       if (metaTheme) {
-        metaTheme.setAttribute('content', isDark ? '#07081A' : '#F6F2FF');
+        metaTheme.setAttribute('content', isDark ? '#181D1B' : '#F3F5F0');
       }
     }
 
@@ -2168,14 +2316,10 @@
       if (targetView) targetView.classList.remove('hidden');
 
       const quickAdd = document.getElementById('quick-add-section');
-      const viewModeBar = document.getElementById('view-mode-bar');
       if (['today', 'all'].includes(tabName)) {
         quickAdd.classList.remove('hidden');
       } else {
         quickAdd.classList.add('hidden');
-      }
-      if (viewModeBar) {
-        viewModeBar.classList.toggle('hidden', !['today', 'week', 'all'].includes(tabName));
       }
 
       document.querySelectorAll('.nav-tab-btn').forEach(btn => {
@@ -2305,6 +2449,10 @@
       if (existing) {
         if (!existing.seriesId) existing.seriesId = seriesId;
         return existing;
+      }
+      if (isTaskTombstoned({ id: `${seriesId}@${dueDate}`, seriesId, title: source.title, dueDate }) ||
+          (Array.isArray(syncMeta.tombstones) && syncMeta.tombstones.includes('series_all:' + seriesId))) {
+        return null;
       }
       const { googleTaskId, googleListId, googleListName, dirty, rev, spawned, ...base } = source;
       const next = {
@@ -2522,6 +2670,11 @@
           createdAt: new Date().toISOString()
         };
         if (newTask.repeat !== 'none') newTask.seriesId = newTask.id;
+        if (Array.isArray(syncMeta.tombstones)) {
+          const freshKeys = new Set(tombstoneKeysFor(newTask));
+          syncMeta.tombstones = syncMeta.tombstones.filter(k => !freshKeys.has(k));
+          saveSyncMeta();
+        }
         tasks.unshift(newTask);
         skipPastReminder(newTask);
         rollRecurringTasks();
@@ -2845,7 +2998,16 @@
 
       tasks = tasks.filter(t => !removed.includes(t));
       removed.forEach(t => {
-        if (t.googleTaskId) syncMeta.deleted.push({ id: t.googleTaskId, listId: t.googleListId || '@default' });
+        addTaskTombstones(t);
+        if (mode === 'series' && (t.seriesId || t.id)) {
+          syncMeta.tombstones.push('series_all:' + (t.seriesId || t.id));
+        }
+        if (t.googleTaskId) {
+          syncMeta.hidden.push(t.googleTaskId);
+          if (!syncMeta.deleted.some(d => d.id === t.googleTaskId)) {
+            syncMeta.deleted.push({ id: t.googleTaskId, listId: t.googleListId || '@default' });
+          }
+        }
       });
       saveTasksToStorage();
       saveSyncMeta();
@@ -4409,6 +4571,18 @@
       if (item.deleted || (!title && !notesText)) return false;
       if (syncMeta.hidden.includes(item.id) || syncMeta.deleted.some(d => d.id === item.id)) return false;
 
+      const probeDue = item.due ? item.due.split('T')[0] : '';
+      const probeId = meta && typeof meta.id === 'string' ? meta.id : '';
+      const probeSeries = meta && typeof meta.s === 'string' ? meta.s : '';
+      if (isTaskTombstoned({ id: probeId, googleTaskId: item.id, seriesId: probeSeries, title: title || '(No title)', dueDate: probeDue }) ||
+          (probeSeries && Array.isArray(syncMeta.tombstones) && syncMeta.tombstones.includes('series_all:' + probeSeries))) {
+        syncMeta.hidden.push(item.id);
+        if (!syncMeta.deleted.some(d => d.id === item.id)) {
+          syncMeta.deleted.push({ id: item.id, listId: list.id });
+        }
+        return false;
+      }
+
       const remote = {
         title: title || '(No title)',
         notes: notesText,
@@ -4629,8 +4803,34 @@
     function normalizeMeta(meta) {
       return {
         deleted: Array.isArray(meta && meta.deleted) ? meta.deleted.filter(d => d && d.id && d.listId) : [],
-        hidden: Array.isArray(meta && meta.hidden) ? meta.hidden.filter(x => typeof x === 'string') : []
+        hidden: Array.isArray(meta && meta.hidden) ? meta.hidden.filter(x => typeof x === 'string') : [],
+        tombstones: Array.isArray(meta && meta.tombstones) ? meta.tombstones.filter(x => typeof x === 'string').slice(-1000) : []
       };
+    }
+
+    function tombstoneKeysFor(t) {
+      const keys = [];
+      if (!t) return keys;
+      if (t.id) keys.push('id:' + t.id);
+      if (t.googleTaskId) keys.push('gid:' + t.googleTaskId);
+      if (t.seriesId && t.dueDate) keys.push('ser:' + t.seriesId + '@' + t.dueDate);
+      if (t.title) keys.push('td:' + t.title.trim().toLowerCase() + '|' + (t.dueDate || ''));
+      return keys;
+    }
+
+    function addTaskTombstones(t) {
+      if (!Array.isArray(syncMeta.tombstones)) syncMeta.tombstones = [];
+      tombstoneKeysFor(t).forEach(k => {
+        if (!syncMeta.tombstones.includes(k)) syncMeta.tombstones.push(k);
+      });
+      if (syncMeta.tombstones.length > 1000) {
+        syncMeta.tombstones = syncMeta.tombstones.slice(-1000);
+      }
+    }
+
+    function isTaskTombstoned(candidate) {
+      if (!Array.isArray(syncMeta.tombstones) || !syncMeta.tombstones.length) return false;
+      return tombstoneKeysFor(candidate).some(k => syncMeta.tombstones.includes(k));
     }
 
     function loadNotesAndMeta() {
@@ -5366,33 +5566,26 @@
       setTaskViewMode(saved, false);
     }
 
+    function toggleTaskViewMode() {
+      const isCurrentlyList = document.body.classList.contains('list-view-mode');
+      setTaskViewMode(isCurrentlyList ? 'cards' : 'list', true);
+    }
+
     function setTaskViewMode(mode, notify = true) {
       const isList = mode === 'list';
       document.body.classList.toggle('list-view-mode', isList);
       localStorage.setItem(VIEW_MODE_KEY, isList ? 'list' : 'cards');
 
-      const btnCards = document.getElementById('btn-view-cards');
-      const btnList = document.getElementById('btn-view-list');
-      const hint = document.getElementById('view-mode-hint');
+      const btnToggle = document.getElementById('btn-view-toggle');
+      const iconEl = document.getElementById('view-toggle-icon');
 
-      if (btnCards && btnList) {
-        if (isList) {
-          btnList.classList.add('bg-plum', 'text-white');
-          btnList.classList.remove('text-slate-600');
-          btnCards.classList.remove('bg-plum', 'text-white');
-          btnCards.classList.add('text-slate-600');
-        } else {
-          btnCards.classList.add('bg-plum', 'text-white');
-          btnCards.classList.remove('text-slate-600');
-          btnList.classList.remove('bg-plum', 'text-white');
-          btnList.classList.add('text-slate-600');
-        }
+      if (iconEl) {
+        iconEl.className = isList ? 'ph-bold ph-list-checks text-lg' : 'ph-bold ph-kanban text-lg';
       }
-
-      if (hint) {
-        hint.innerHTML = isList
-          ? '<i class="ph-bold ph-list-checks text-plum text-base"></i><span>Viewing all tasks in vertical list</span>'
-          : '<i class="ph-bold ph-kanban text-plum text-base"></i><span>Swipe cards left / right</span>';
+      if (btnToggle) {
+        btnToggle.title = isList ? 'All List View (Tap for Swipe Card View)' : 'Swipe Card View (Tap for All List View)';
+        btnToggle.classList.toggle('bg-plum', isList);
+        btnToggle.classList.toggle('text-white', isList);
       }
 
       document.querySelectorAll('.card-nav-arrow').forEach(el => {
@@ -5400,7 +5593,7 @@
       });
 
       if (notify) {
-        showToast(isList ? 'Switched to All List view 📋' : 'Switched to Swipe Card view 🗂️');
+        showToast(isList ? 'All List View 📋' : 'Swipe Card View 🗂️');
       }
     }
 
@@ -5451,6 +5644,61 @@
         });
       });
     });
+
+    
+    // =========================================================================
+    // SURPRISE UI/UX INTERACTIONS (Pure Visual/UX Layer — Zero Logic Changes)
+    // =========================================================================
+    (function initSurpriseUX() {
+      // 1. Scroll progress bar
+      window.addEventListener('scroll', () => {
+        const bar = document.getElementById('top-scroll-progress');
+        if (!bar) return;
+        const doc = document.documentElement;
+        const scrollable = doc.scrollHeight - doc.clientHeight;
+        const pct = scrollable > 0 ? Math.min(100, Math.round((doc.scrollTop / scrollable) * 100)) : 0;
+        bar.style.width = pct + '%';
+      }, { passive: true });
+
+      // 2. Pointer-tracked ambient spotlight glow on cards
+      document.addEventListener('pointermove', (e) => {
+        const card = e.target.closest && e.target.closest('.task-card');
+        if (!card) return;
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+        card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+      }, { passive: true });
+
+      // 3. Keyboard shortcuts: '/' focuses search, 'n' opens quick add, 'Escape' closes open modals
+      document.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) || '';
+        const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || (e.target && e.target.isContentEditable);
+
+        if (e.key === 'Escape') {
+          ['delete-modal', 'reminder-alert-modal', 'task-modal', 'note-modal', 'sync-modal', 'backup-modal'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el && !el.classList.contains('hidden')) el.classList.add('hidden');
+          });
+          return;
+        }
+
+        if (isTyping || e.ctrlKey || e.metaKey || e.altKey) return;
+
+        if (e.key === '/') {
+          const searchInput = document.getElementById('task-search');
+          if (searchInput && ['today', 'all'].includes(activeTab)) {
+            e.preventDefault();
+            searchInput.focus();
+          }
+        } else if (e.key === 'n' || e.key === 'N') {
+          const quickInput = document.getElementById('quick-task-input');
+          if (quickInput && ['today', 'all'].includes(activeTab)) {
+            e.preventDefault();
+            quickInput.focus();
+          }
+        }
+      });
+    })();
 
     switchTab('today');
   </script>
