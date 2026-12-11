@@ -1133,6 +1133,92 @@
       animation: syncSpin360 0.75s linear infinite !important;
     }
 
+  
+    /* ===== Enhanced UI-Friendly Filter Bar ===== */
+    #today-filter-bar {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+      padding: 6px;
+      border-radius: 22px;
+      background: var(--nb-card);
+      border: 1px solid var(--nb-line-strong);
+      box-shadow: var(--nb-shadow);
+      backdrop-filter: blur(16px) saturate(1.3);
+      -webkit-backdrop-filter: blur(16px) saturate(1.3);
+    }
+    #today-filter-bar .today-filter-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-height: 50px;
+      padding: 6px 4px;
+      border-radius: 16px;
+      border: 1px solid transparent;
+      font-weight: 800;
+      line-height: 1.15;
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, color 0.2s ease;
+    }
+    @media (min-width: 640px) {
+      #today-filter-bar {
+        gap: 8px;
+        padding: 7px;
+      }
+      #today-filter-bar .today-filter-btn {
+        flex-direction: row;
+        gap: 6px;
+        min-height: 42px;
+        padding: 8px 10px;
+      }
+    }
+    #today-filter-bar .today-filter-btn:hover:not(.is-selected) {
+      background: rgba(94, 156, 134, 0.10);
+      border-color: var(--nb-line-strong);
+    }
+    #today-filter-bar .today-filter-btn:active {
+      transform: scale(0.96);
+    }
+    #today-filter-bar .today-filter-btn.is-selected {
+      background: var(--nb-grad);
+      color: #ffffff !important;
+      border-color: rgba(255, 255, 255, 0.22);
+      box-shadow: 0 8px 20px -8px var(--nb-glow);
+    }
+    #today-filter-bar .filter-top-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    #today-filter-bar .filter-icon {
+      font-size: 14px;
+      line-height: 1;
+    }
+    #today-filter-bar .filter-label {
+      font-size: 11px;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    @media (min-width: 640px) {
+      #today-filter-bar .filter-label {
+        font-size: 12.5px;
+      }
+    }
+    #today-filter-bar .filter-count {
+      font-size: 10px;
+      font-weight: 900;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(94, 156, 134, 0.16);
+      color: var(--nb-ink);
+      line-height: 1.3;
+    }
+    #today-filter-bar .today-filter-btn.is-selected .filter-count {
+      background: rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+    }
+
   </style>
 </head>
 <body class="bg-dots min-h-screen pb-28 sm:pb-12">
@@ -1333,14 +1419,27 @@
       </button>
 
       <!-- Quick Category & Due Filter Bar on Today -->
-      <div id="today-filter-bar" class="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border-2 border-slate-200 text-xs font-extrabold overflow-x-auto no-scrollbar">
-        <button type="button" onclick="setTodayFilter('all')" data-today-filter="all" class="today-filter-btn px-3 py-1.5 rounded-xl bg-plum text-white shrink-0">All</button>
-        <button type="button" onclick="setTodayFilter('starred')" data-today-filter="starred" class="today-filter-btn px-3 py-1.5 rounded-xl text-slate-600 shrink-0">⭐ Starred</button>
-        <button type="button" onclick="setTodayFilter('personal')" data-today-filter="personal" class="today-filter-btn px-3 py-1.5 rounded-xl text-slate-600 shrink-0">🏡 Personal</button>
-        <button type="button" onclick="setTodayFilter('work')" data-today-filter="work" class="today-filter-btn px-3 py-1.5 rounded-xl text-slate-600 shrink-0">💼 Work</button>
-        <button type="button" onclick="setTodayFilter('bill')" data-today-filter="bill" class="today-filter-btn px-3 py-1.5 rounded-xl text-slate-600 shrink-0">🔌 Recharge/Bill</button>
-        <button type="button" onclick="setTodayFilter('overdue')" data-today-filter="overdue" class="today-filter-btn px-3 py-1.5 rounded-xl text-slate-600 shrink-0">⚠️ Overdue</button>
-        <button type="button" onclick="setTodayFilter('timed')" data-today-filter="timed" class="today-filter-btn px-3 py-1.5 rounded-xl text-slate-600 shrink-0">⏰ Timed</button>
+      <div id="today-filter-bar" role="tablist" aria-label="Filter today and overdue tasks">
+        <button type="button" role="tab" aria-selected="true" onclick="setTodayFilter('all')" data-today-filter="all" class="today-filter-btn is-selected">
+          <span class="filter-top-row"><span class="filter-icon">✨</span><span id="filter-count-all" class="filter-count">0</span></span>
+          <span class="filter-label">All</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" onclick="setTodayFilter('timed')" data-today-filter="timed" class="today-filter-btn text-slate-600">
+          <span class="filter-top-row"><span class="filter-icon">⏰</span><span id="filter-count-timed" class="filter-count">0</span></span>
+          <span class="filter-label">Timed</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" onclick="setTodayFilter('personal')" data-today-filter="personal" class="today-filter-btn text-slate-600">
+          <span class="filter-top-row"><span class="filter-icon">🏡</span><span id="filter-count-personal" class="filter-count">0</span></span>
+          <span class="filter-label">Personal</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" onclick="setTodayFilter('work')" data-today-filter="work" class="today-filter-btn text-slate-600">
+          <span class="filter-top-row"><span class="filter-icon">💼</span><span id="filter-count-work" class="filter-count">0</span></span>
+          <span class="filter-label">Work</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" onclick="setTodayFilter('bill')" data-today-filter="bill" class="today-filter-btn text-slate-600">
+          <span class="filter-top-row"><span class="filter-icon">🔌</span><span id="filter-count-bill" class="filter-count">0</span></span>
+          <span class="filter-label">Bill/Recharge</span>
+        </button>
       </div>
 
       <!-- Overdue Tasks Block -->
@@ -1402,7 +1501,6 @@
         <summary class="cursor-pointer text-lg font-bold text-ink py-2">🗂️ Active Tasks <span id="all-count" class="px-2 py-0.5 rounded-full bg-plum/15 text-plum text-xs font-black">0</span></summary>
         <div class="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border-2 border-slate-200 text-xs font-extrabold overflow-x-auto no-scrollbar">
           <button onclick="setAllFilter('all')" data-filter="all" class="all-filter-btn px-3 py-1.5 rounded-xl bg-plum text-white shrink-0">All</button>
-          <button onclick="setAllFilter('starred')" data-filter="starred" class="all-filter-btn px-3 py-1.5 rounded-xl text-slate-600 shrink-0">⭐ Starred</button>
           <button onclick="setAllFilter('upcoming')" data-filter="upcoming" class="all-filter-btn px-3 py-1.5 rounded-xl text-slate-600 shrink-0">Upcoming</button>
           <button onclick="setAllFilter('recurring')" data-filter="recurring" class="all-filter-btn px-3 py-1.5 rounded-xl text-slate-600 shrink-0">Recurring</button>
           <button onclick="setAllFilter('nodate')" data-filter="nodate" class="all-filter-btn px-3 py-1.5 rounded-xl text-slate-600 shrink-0">No date</button>
@@ -1770,10 +1868,6 @@
         <div>
           <div class="flex items-center justify-between mb-1">
             <label class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Task Title *</label>
-            <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-extrabold text-amber-600">
-              <input id="task-starred" type="checkbox" class="w-4 h-4 accent-amber-500 rounded cursor-pointer" />
-              <span>⭐ Star Priority</span>
-            </label>
           </div>
           <input id="task-title" type="text" required placeholder="What awesome thing will you do?"
             class="w-full px-4 py-3 rounded-2xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-bold text-ink" />
@@ -2599,7 +2693,7 @@
             repeat: 'daily',
             repeatUntil: '',
             category: 'personal',
-            starred: false,
+            
             completed: false,
             completedAt: null,
             createdAt: new Date().toISOString()
@@ -2613,7 +2707,7 @@
             repeat: 'none',
             repeatUntil: '',
             category: 'personal',
-            starred: false,
+            
             completed: false,
             completedAt: null,
             createdAt: new Date().toISOString()
@@ -2707,7 +2801,7 @@
           repeatUntil: /^\d{4}-\d{2}-\d{2}$/.test(t.repeatUntil) ? t.repeatUntil : '',
           category: cat,
           remindBefore,
-          starred: !!t.starred,
+          starred: !!t.
           subtasks: Array.isArray(t.subtasks)
             ? t.subtasks.filter(s => s && typeof s.text === 'string' && s.text.trim()).map(s => ({ text: String(s.text).trim(), done: !!s.done }))
             : [],
@@ -2858,19 +2952,7 @@
       task.rev = (task.rev || 0) + 1;
     }
 
-    function toggleTaskStar(id, event) {
-      if (event) event.stopPropagation();
-      const task = tasks.find(t => t.id === id);
-      if (!task) return;
-      task.starred = !task.starred;
-      markChanged(task);
-      saveTasksToStorage();
-      pushTaskToGoogle(task);
-      renderAllViews();
-      showToast(task.starred ? 'Starred priority task ⭐' : 'Removed star priority');
-    }
-
-    function toggleTaskCategory(id, event) {
+        function toggleTaskCategory(id, event) {
       if (event) event.stopPropagation();
       const task = tasks.find(t => t.id === id);
       if (!task) return;
@@ -2994,7 +3076,7 @@
             repeatUntil: parsed.repeatUntil || '',
             remindBefore: cat === 'bill' ? 1 : (parsed.remindBefore || 0),
             category: cat,
-            starred: !!parsed.starred,
+            
             completed: false,
             completedAt: null,
             createdAt: new Date().toISOString()
@@ -3032,7 +3114,7 @@
       }
       const p = parseNaturalTaskText(raw);
       const chips = [];
-      if (p.starred) chips.push(`<span class="smart-chip px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700">⭐ Starred</span>`);
+      
       if (p.dueDate) chips.push(`<span class="smart-chip px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-600">📅 ${formatFriendlyDate(p.dueDate)} (Instant Add)</span>`);
       else chips.push(`<span class="smart-chip px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">📅 Pick date on Enter</span>`);
       const previewTimes = [p.dueTime, ...(p.extraTimes || [])].filter(Boolean);
@@ -3180,7 +3262,7 @@
 
       document.getElementById('task-id').value = task ? task.id : '';
       document.getElementById('task-title').value = data.title || '';
-      document.getElementById('task-starred').checked = !!data.starred;
+      
       modalSubtasks = Array.isArray(data.subtasks) ? data.subtasks.map(s => ({ text: s.text, done: !!s.done })) : [];
       renderModalSubtasks();
       modalExtraTimes = Array.isArray(data.extraTimes) ? [...data.extraTimes] : [];
@@ -3221,7 +3303,7 @@
       const title = autoCorrectTaskGrammar(rawTitle);
       const notesText = autoCorrectTaskGrammar(document.getElementById('task-notes').value);
 
-      const starred = document.getElementById('task-starred').checked;
+      const starred = false;
       const dueDate = document.getElementById('task-date').value;
       const dueTime = document.getElementById('task-time').value || '';
       const repeat = document.getElementById('task-repeat').value || 'none';
@@ -3272,7 +3354,7 @@
         const prevDue = existing.dueDate;
         if (existing.dueDate !== dueDate) delete existing.repeatDay;
         Object.assign(existing, {
-          title, starred, subtasks: [...modalSubtasks], notes: notesText, dueDate, dueTime: primaryTime, repeat, repeatInterval, repeatUnit, repeatUntil, category, remindBefore,
+          title,  subtasks: [...modalSubtasks], notes: notesText, dueDate, dueTime: primaryTime, repeat, repeatInterval, repeatUnit, repeatUntil, category, remindBefore,
           completed: isCompleted,
           completedAt: isCompleted ? (existing.completedAt || new Date().toISOString()) : null
         });
@@ -3286,7 +3368,7 @@
             if (dt === dueDate && tm === primaryTime) continue;
             const cloneTask = {
               id: newId(),
-              title, starred,
+              title, 
               subtasks: modalSubtasks.map(s => ({ ...s })),
               notes: notesText,
               dueDate: dt,
@@ -3323,7 +3405,7 @@
           for (const tm of allTimes) {
             const newTask = {
               id: newId(),
-              title, starred,
+              title, 
               subtasks: modalSubtasks.map(s => ({ ...s })),
               notes: notesText,
               dueDate: dt,
@@ -3453,13 +3535,12 @@
     function setTodayFilter(filter) {
       todayFilter = filter;
       document.querySelectorAll('.today-filter-btn').forEach(btn => {
-        if (btn.dataset.todayFilter === filter) {
-          btn.classList.add('bg-plum', 'text-white');
-          btn.classList.remove('text-slate-600');
-        } else {
-          btn.classList.remove('bg-plum', 'text-white');
-          btn.classList.add('text-slate-600');
-        }
+        const active = btn.dataset.todayFilter === filter;
+        btn.classList.toggle('is-selected', active);
+        btn.classList.toggle('bg-plum', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-slate-600', !active);
+        btn.setAttribute('aria-selected', String(active));
       });
       renderTodayAndOverdueTab();
     }
@@ -3764,17 +3845,14 @@
 
       const subs = Array.isArray(task.subtasks) ? task.subtasks : [];
       return `
-        <div onclick="openTaskModal('${task.id}')" class="task-card type-${catKey} ${isOverdue ? 'is-overdue' : ''} ${task.starred && !task.completed ? 'is-starred' : ''} cursor-pointer rounded-3xl p-4 border-2 ${borderClass} flex flex-col gap-2.5">
+        <div onclick="openTaskModal('${task.id}')" class="task-card type-${catKey} ${isOverdue ? 'is-overdue' : ''}  cursor-pointer rounded-3xl p-4 border-2 ${borderClass} flex flex-col gap-2.5">
           <div class="flex items-center gap-2">
             <button type="button" onclick="toggleTaskComplete('${task.id}', event)" aria-label="${task.completed ? 'Mark not done' : 'Mark done'}"
               class="btn-bouncy w-8 h-8 rounded-xl border-2 flex items-center justify-center shrink-0 transition-colors ${task.completed ? 'bg-mint border-mint text-white' : 'border-slate-300 bg-white hover:border-mint'}">
               ${task.completed ? '<i class="ph-bold ph-check text-base"></i>' : ''}
             </button>
             <div class="ml-auto flex items-center gap-1.5">
-              <button type="button" onclick="toggleTaskStar('${task.id}', event)" title="${task.starred ? 'Unstar priority' : 'Star as top priority'}" aria-label="Toggle star priority"
-                class="btn-bouncy w-7 h-7 rounded-xl flex items-center justify-center ${task.starred ? 'bg-amber-100 text-amber-600' : 'bg-slate-100 text-slate-400 hover:text-amber-500'}">
-                <i class="${task.starred ? 'ph-fill' : 'ph-bold'} ph-star text-sm"></i>
-              </button>
+
               <button type="button" onclick="toggleTaskCategory('${task.id}', event)" title="Tap to switch Personal / Work / Recharge-Bill"
                 class="btn-bouncy px-2 py-0.5 rounded-xl ${cat.bg} ${cat.text} text-[11px] font-extrabold">${cat.icon} ${cat.label}</button>
             </div>
@@ -3972,7 +4050,7 @@
         const hay = [t.title, t.notes, t.category === 'bill' ? 'bill recharge' : t.category, t.starred ? 'star starred priority' : '', t.repeat === 'none' ? '' : t.repeat, t.dueDate, t.repeatUntil || '',
           formatFriendlyDate(t.dueDate), t.googleListName || '', t.completed ? 'completed done' : ''].join(' ').toLowerCase();
         return words.every(w => hay.includes(w));
-      }).sort((a, b) => (a.completed - b.completed) || (Number(!!b.starred) - Number(!!a.starred)) || (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
+      }).sort((a, b) => (a.completed - b.completed) || (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
 
       const found = collapseSeriesForSearch(matched);
       const hiddenCount = matched.length - found.length;
@@ -4007,7 +4085,6 @@
     }
 
     function matchesTodayFilter(task) {
-      if (todayFilter === 'starred') return !!task.starred;
       if (todayFilter === 'personal') return task.category === 'personal';
       if (todayFilter === 'work') return task.category === 'work';
       if (todayFilter === 'bill') return task.category === 'bill';
@@ -4019,12 +4096,19 @@
       const audit = computeDailyAudit();
 
       const overdueAll = [...audit.overdueOpen]
-        .sort((a, b) => (Number(!!b.starred) - Number(!!a.starred)) || (a.dueDate + (a.dueTime || '')).localeCompare(b.dueDate + (b.dueTime || '')));
+        .sort((a, b) => (a.dueDate + (a.dueTime || '')).localeCompare(b.dueDate + (b.dueTime || '')));
 
       const dueTodayAll = [...audit.dueTodayOpen]
-        .sort((a, b) => (Number(!!b.starred) - Number(!!a.starred)) || (a.dueTime || '99:99').localeCompare(b.dueTime || '99:99'));
+        .sort((a, b) => (a.dueTime || '99:99').localeCompare(b.dueTime || '99:99'));
 
-      const totalAttention = overdueAll.length + dueTodayAll.length;
+      const combinedOpen = [...overdueAll, ...dueTodayAll];
+      const totalAttention = combinedOpen.length;
+      const setFilterCnt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setFilterCnt('filter-count-all', totalAttention);
+      setFilterCnt('filter-count-timed', combinedOpen.filter(t => !!t.dueTime).length);
+      setFilterCnt('filter-count-personal', combinedOpen.filter(t => t.category === 'personal').length);
+      setFilterCnt('filter-count-work', combinedOpen.filter(t => t.category === 'work').length);
+      setFilterCnt('filter-count-bill', combinedOpen.filter(t => t.category === 'bill').length);
       document.getElementById('badge-today-desktop').textContent = totalAttention;
       const mobileBadge = document.getElementById('badge-today-mobile');
       if (totalAttention > 0) {
@@ -4105,9 +4189,7 @@
       const today = getTodayISO();
       let list = tasks.filter(t => !t.completed);
 
-      if (allFilter === 'starred') {
-        list = list.filter(t => !!t.starred);
-      } else if (allFilter === 'upcoming') {
+      if (allFilter === 'upcoming') {
         list = list.filter(t => t.dueDate && t.dueDate > today);
       } else if (allFilter === 'recurring') {
         list = list.filter(t => t.repeat && t.repeat !== 'none');
@@ -4116,7 +4198,7 @@
       }
       document.getElementById('all-count').textContent = list.length;
 
-      list.sort((a, b) => (Number(!!b.starred) - Number(!!a.starred)) || (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
+      list.sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
 
       const container = document.getElementById('all-tasks-list');
       if (list.length === 0) {
@@ -4383,10 +4465,7 @@
       let category = 'personal';
       let starred = false;
 
-      if (/(?:!star|#star|!important)\b/i.test(text)) {
-        starred = true;
-        text = text.replace(/(?:!star|#star|!important)\b/gi, '');
-      }
+
 
       const hasCategoryTag = /#(?:bill|recharge|work|personal)\b/i.test(text);
       if (/#(?:bill|recharge)\b/i.test(text)) {
@@ -4477,7 +4556,7 @@
         repeatUnit,
         repeatUntil,
         category,
-        starred,
+        
         remindBefore
       };
     }
@@ -4509,7 +4588,7 @@
           handleQuickAdd();
         } else {
           document.getElementById('task-title').value = parsed.title;
-          document.getElementById('task-starred').checked = !!parsed.starred;
+          
           if (parsed.dueDate) pickDate(parsed.dueDate);
           if (parsed.dueTime) document.getElementById('task-time').value = parsed.dueTime;
           if (parsed.repeat !== 'none') {
@@ -4906,7 +4985,7 @@
     }
     function packMeta(task) {
       const m = { id: task.id, c: task.category };
-      if (task.starred) m.p = 1;
+      
       if (task.category === 'bill') m.rb = 1;
       else if (task.remindBefore) m.rb = task.remindBefore;
       if (Array.isArray(task.subtasks) && task.subtasks.length) {
@@ -4979,7 +5058,7 @@
             existing.completed = true;
             existing.completedAt = existing.completedAt || t.completedAt;
           }
-          if (t.starred) existing.starred = true;
+          
           if (t.spawned) existing.spawned = true;
           if (t.seriesId && !existing.seriesId) existing.seriesId = t.seriesId;
           if ((!existing.repeat || existing.repeat === 'none') && t.repeat && t.repeat !== 'none') {
@@ -5048,7 +5127,7 @@
         const cat = ['work', 'bill'].includes(meta.c) ? meta.c : 'personal';
         extra.category = cat;
         extra.remindBefore = cat === 'bill' ? 1 : Math.max(0, Math.min(60, Number(meta.rb) || 0));
-        extra.starred = !!meta.p;
+        
         if (Array.isArray(meta.sub)) {
           extra.subtasks = meta.sub
             .filter(x => Array.isArray(x) && typeof x[1] === 'string' && x[1].trim())
@@ -5095,7 +5174,7 @@
         const keepId = metaId && !tasks.some(t => t.id === metaId);
         const newIdVal = keepId ? metaId : 'gtask-' + item.id;
         const created = {
-          dueTime: '', repeat: 'none', repeatUntil: '', category: 'personal', starred: false, subtasks: [],
+          dueTime: '', repeat: 'none', repeatUntil: '', category: 'personal',  subtasks: [],
           ...link,
           ...remote,
           ...extra,
