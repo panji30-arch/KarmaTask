@@ -1642,6 +1642,54 @@
         <div id="audit-dates-cards" class="max-h-96 overflow-y-auto pr-1"></div>
       </div>
 
+      <!-- STATS 2.0: WEEKLY COMPARISON & PRODUCTIVITY ANALYTICS -->
+      <div id="stats-v2" class="space-y-4">
+        <div class="bg-white rounded-3xl p-4 sm:p-5 border-2 border-slate-200 shadow-card space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div><h3 class="font-bold text-base text-ink flex items-center gap-2"><i class="ph-fill ph-chart-line-up text-sky text-xl"></i> Weekly Performance Comparison</h3><p id="v2-period-label" class="text-[11px] font-bold text-slate-400 mt-0.5">Monday–Sunday · This week vs previous week</p></div>
+            <div class="flex flex-wrap gap-1.5" role="group" aria-label="Comparison period"><button type="button" id="v2-period-week" onclick="setStatsV2Period('week')" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-ink text-white">Weekly</button><button type="button" id="v2-period-month" onclick="setStatsV2Period('month')" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-600">Monthly</button></div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="v2-compare-cards">
+            <div class="rounded-2xl bg-emerald-50 p-3"><div class="text-[10px] uppercase font-black text-slate-500">Completed</div><div id="v2-completed-value" class="text-xl sm:text-2xl font-black text-ink">—</div><div id="v2-completed-change" class="text-[11px] font-bold text-emerald-700">vs previous</div></div>
+            <div class="rounded-2xl bg-sky-50 p-3"><div class="text-[10px] uppercase font-black text-slate-500">Completion rate</div><div id="v2-rate-value" class="text-xl sm:text-2xl font-black text-ink">—</div><div id="v2-rate-change" class="text-[11px] font-bold text-sky-700">vs previous</div></div>
+            <div class="rounded-2xl bg-rose-50 p-3"><div class="text-[10px] uppercase font-black text-slate-500">Carry-forward</div><div id="v2-carry-value" class="text-xl sm:text-2xl font-black text-ink">—</div><div id="v2-carry-change" class="text-[11px] font-bold text-rose-700">vs previous</div></div>
+            <div class="rounded-2xl bg-amber-50 p-3"><div class="text-[10px] uppercase font-black text-slate-500">Rescheduled</div><div id="v2-move-value" class="text-xl sm:text-2xl font-black text-ink">—</div><div id="v2-move-change" class="text-[11px] font-bold text-amber-800">vs previous</div></div>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <label for="v2-chart-metric" class="text-xs font-extrabold text-slate-600">Compare metric</label>
+            <select id="v2-chart-metric" onchange="renderStatsV2Chart()" class="w-full sm:w-auto px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs font-extrabold text-ink"><option value="completed">Tasks completed</option><option value="planned">Tasks planned</option><option value="carry">Carry-forward tasks</option><option value="moved">Rescheduled tasks</option></select>
+          </div>
+          <div id="v2-interactive-chart" class="grid grid-cols-7 gap-1.5 sm:gap-2 items-end min-h-[170px]" aria-label="Interactive comparison chart"></div>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] font-bold text-slate-500"><span class="inline-flex items-center gap-1.5"><i class="inline-block w-2.5 h-2.5 rounded-sm bg-sky"></i> This period</span><span class="inline-flex items-center gap-1.5"><i class="inline-block w-2.5 h-2.5 rounded-sm bg-slate-300"></i> Previous period</span><span id="v2-chart-detail" class="sm:ml-auto text-slate-600" aria-live="polite">Tap a day/week bar for details</span></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="bg-white rounded-3xl p-4 sm:p-5 border-2 border-slate-200 shadow-card space-y-3">
+            <div><h3 class="font-bold text-base text-ink">Carry-forward &amp; reschedule rate</h3><p class="text-[11px] text-slate-400 font-bold">Based on recorded due-date moves and overdue tasks</p></div>
+            <div class="grid grid-cols-2 gap-2"><div class="rounded-2xl bg-rose-50 p-3"><div id="v2-carry-rate" class="text-2xl font-black text-rose-600">—</div><div class="text-[10px] font-extrabold text-slate-500">Carry-forward rate</div><div id="v2-carry-count" class="text-[10px] text-slate-500 mt-1">—</div></div><div class="rounded-2xl bg-amber-50 p-3"><div id="v2-reschedule-rate" class="text-2xl font-black text-amber-700">—</div><div class="text-[10px] font-extrabold text-slate-500">Reschedule rate</div><div id="v2-reschedule-count" class="text-[10px] text-slate-500 mt-1">—</div></div></div>
+            <p id="v2-carry-note" class="text-[11px] leading-relaxed text-slate-500">Rates use available move history; older moves that were never recorded cannot be reconstructed.</p>
+          </div>
+          <div class="bg-white rounded-3xl p-4 sm:p-5 border-2 border-slate-200 shadow-card space-y-3">
+            <div><h3 class="font-bold text-base text-ink">Planned vs completed workload</h3><p class="text-[11px] text-slate-400 font-bold">Tasks scheduled in each period</p></div>
+            <div class="grid grid-cols-2 gap-2"><div class="rounded-2xl bg-sky-50 p-3"><div id="v2-planned" class="text-2xl font-black text-ink">0</div><div class="text-[10px] font-extrabold text-slate-500">Planned</div></div><div class="rounded-2xl bg-emerald-50 p-3"><div id="v2-work-done" class="text-2xl font-black text-emerald-700">0</div><div class="text-[10px] font-extrabold text-slate-500">Completed</div></div></div>
+            <div class="h-3 rounded-full bg-slate-100 overflow-hidden"><div id="v2-work-bar" class="h-full rounded-full bg-emerald-500" style="width:0%"></div></div><div class="flex justify-between text-[10px] font-bold text-slate-500"><span id="v2-work-rate">0% completed</span><span id="v2-work-remaining">0 remaining</span></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 sm:p-5 border-2 border-slate-200 shadow-card space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1"><div><h3 class="font-bold text-base text-ink">Productivity heatmap</h3><p class="text-[11px] text-slate-400 font-bold">Daily completed tasks · Last 12 weeks</p></div><span id="v2-heatmap-total" class="text-xs font-extrabold text-slate-500">0 completions</span></div>
+          <div id="v2-heatmap" class="grid grid-cols-7 gap-1.5 sm:gap-2" aria-label="12-week completion heatmap"></div>
+          <div class="flex items-center justify-end gap-1.5 text-[9px] font-bold text-slate-400"><span>Less</span><i class="w-3 h-3 rounded-sm bg-slate-100"></i><i class="w-3 h-3 rounded-sm bg-emerald-200"></i><i class="w-3 h-3 rounded-sm bg-emerald-400"></i><i class="w-3 h-3 rounded-sm bg-emerald-600"></i><span>More</span></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="bg-white rounded-3xl p-4 sm:p-5 border-2 border-slate-200 shadow-card space-y-3"><div><h3 class="font-bold text-base text-ink">Category-wise trends</h3><p class="text-[11px] text-slate-400 font-bold">Current comparison period</p></div><div id="v2-category-trends" class="space-y-3"></div></div>
+          <div class="bg-[#24263D] rounded-3xl p-4 sm:p-5 border border-[#555982] shadow-card space-y-3 text-white"><div><h3 class="font-bold text-base">Weekly AI-style insights</h3><p class="text-[11px] text-slate-300">Automatic observations from your task data</p></div><div id="v2-weekly-insights" class="space-y-2 text-xs leading-relaxed" aria-live="polite"></div><p class="text-[10px] text-slate-400">Generated locally from rules and statistics; no external AI service is used.</p></div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 sm:p-5 border-2 border-slate-200 shadow-card space-y-3"><div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1"><div><h3 class="font-bold text-base text-ink">Monthly productivity report</h3><p id="v2-month-label" class="text-[11px] text-slate-400 font-bold">This month vs previous month</p></div><span id="v2-month-trend" class="text-xs font-extrabold text-slate-500">—</span></div><div class="grid grid-cols-2 sm:grid-cols-4 gap-2"><div class="rounded-2xl bg-emerald-50 p-3"><div id="v2-month-done" class="text-xl font-black text-ink">0</div><div class="text-[10px] font-extrabold text-slate-500">Completed</div></div><div class="rounded-2xl bg-sky-50 p-3"><div id="v2-month-rate" class="text-xl font-black text-ink">0%</div><div class="text-[10px] font-extrabold text-slate-500">Completion rate</div></div><div class="rounded-2xl bg-rose-50 p-3"><div id="v2-month-carry" class="text-xl font-black text-ink">0</div><div class="text-[10px] font-extrabold text-slate-500">Carry-forward</div></div><div class="rounded-2xl bg-amber-50 p-3"><div id="v2-month-moved" class="text-xl font-black text-ink">0</div><div class="text-[10px] font-extrabold text-slate-500">Rescheduled</div></div></div><p id="v2-month-insight" class="text-xs text-slate-600 leading-relaxed">Your monthly summary will appear here.</p></div>
+      </div>
+
       <!-- Key Metrics Grid -->
       <div id="stat-metrics" class="grid grid-cols-4 gap-2">
         <div class="bg-white rounded-3xl p-4 border-2 border-slate-200 text-center shadow-playful-sm">
@@ -4421,6 +4469,110 @@
       document.getElementById('home-streak').textContent = `${s.streak}d`;
     }
 
+    // Stats 2.0: date-safe period comparisons and compact, mobile-first charts.
+    let statsV2Period = 'week';
+    function statsDate(iso) { return new Date(`${iso}T12:00:00`); }
+    function statsShift(iso, days) { const d=statsDate(iso); d.setDate(d.getDate()+days); return isoOf(d); }
+    function statsWeekStart(iso) { const d=statsDate(iso); d.setDate(d.getDate()-((d.getDay()+6)%7)); return isoOf(d); }
+    function statsMonthStart(iso) { return `${iso.slice(0,7)}-01`; }
+    function statsMonthEnd(iso) { const d=statsDate(statsMonthStart(iso)); d.setMonth(d.getMonth()+1); d.setDate(0); return isoOf(d); }
+    function statsActualDoneDate(t) { return t.completedAt ? isoOf(new Date(t.completedAt)) : (t.completed ? (t.dueDate || null) : null); }
+    function statsInRange(iso,start,end) { return !!iso && iso>=start && iso<=end; }
+    function statsPeriodBounds(kind, offset=0) {
+      const today=getTodayISO();
+      if(kind==='month') { const d=statsDate(statsMonthStart(today)); d.setMonth(d.getMonth()+offset); const start=isoOf(d); const e=new Date(d); e.setMonth(e.getMonth()+1); e.setDate(0); return {start,end:isoOf(e),label: d.toLocaleDateString('en-IN',{month:'long',year:'numeric'})}; }
+      const start=statsShift(statsWeekStart(today),offset*7); return {start,end:statsShift(start,6),label:`${formatFriendlyDate(start)} – ${formatFriendlyDate(statsShift(start,6))}`};
+    }
+    function statsPeriodData(kind, offset=0) {
+      const b=statsPeriodBounds(kind,offset); const scoped=tasks.filter(t=>!t.deleted);
+      const planned=scoped.filter(t=>statsInRange(t.dueDate,b.start,b.end));
+      const completed=scoped.filter(t=>statsInRange(statsActualDoneDate(t),b.start,b.end));
+      const plannedDone=planned.filter(t=>t.completed && statsInRange(statsActualDoneDate(t),b.start,b.end));
+      const periodMoves=moves.filter(m=>statsInRange(m.on||m.from,b.start,b.end));
+      const movedIds=new Set(periodMoves.map(m=>m.id));
+      const carryIds=new Set(moves.filter(m=>statsInRange(m.from,b.start,b.end)).map(m=>m.id));
+      const carry=carryIds.size;
+      const moved=movedIds.size;
+      return {...b,planned,completed,plannedDone,completedCount:completed.length,plannedCount:planned.length,rate:planned.length?Math.round(plannedDone.length/planned.length*100):0,carry,moved,moves:periodMoves};
+    }
+    function statsPctChange(current,previous) { if(previous===0) return current===0?'0%':'New'; const n=Math.round((current-previous)/previous*100); return `${n>0?'+':''}${n}%`; }
+    function statsChangeText(current,previous,unit='') { const delta=current-previous; const direction=delta>0?'↑':delta<0?'↓':'→'; return `${direction} ${Math.abs(delta)}${unit} (${statsPctChange(current,previous)}) vs previous`; }
+    function setStatsV2Period(kind) { statsV2Period=kind==='month'?'month':'week'; renderStatsV2(); }
+    function renderStatsV2Chart() {
+      const metric=document.getElementById('v2-chart-metric')?.value||'completed';
+      const kind=statsV2Period; const cur=statsPeriodData(kind,0), prev=statsPeriodData(kind,-1);
+      const days=kind==='week'?7:Math.ceil((new Date(cur.end+'T12:00:00').getDate())/7);
+      const groups=[];
+      for(let i=0;i<days;i++) {
+        let a,b,label;
+        if(kind==='week') { const date=statsShift(cur.start,i); a=date; b=statsShift(prev.start,i); label=statsDate(date).toLocaleDateString('en-IN',{weekday:'short'}); }
+        else { const aDay=i*7+1; const dateA=statsShift(cur.start,aDay-1); const dateB=statsShift(prev.start,aDay-1); a=dateA; b=dateB; label=`W${i+1}`; }
+        const count=(p,date,which)=> {
+          if(kind==='week') {
+            if(metric==='completed') return p.completed.filter(t=>statsActualDoneDate(t)===date).length;
+            if(metric==='planned') return p.planned.filter(t=>t.dueDate===date).length;
+            if(metric==='moved') return p.moves.filter(m=>(m.on||m.from)===date).length;
+            return moves.filter(m=>m.from===date).length;
+          }
+          const start=statsShift(p.start,(which)*7); const end=statsShift(start,6);
+          if(metric==='completed') return p.completed.filter(t=>statsInRange(statsActualDoneDate(t),start,end)).length;
+          if(metric==='planned') return p.planned.filter(t=>statsInRange(t.dueDate,start,end)).length;
+          if(metric==='moved') return p.moves.filter(m=>statsInRange(m.on||m.from,start,end)).length;
+          return moves.filter(m=>statsInRange(m.from,start,end)).length;
+        };
+        groups.push({label,a:count(cur,a,i),b:count(prev,b,i),date:a});
+      }
+      const max=Math.max(1,...groups.flatMap(g=>[g.a,g.b]));
+      const box=document.getElementById('v2-interactive-chart'); if(!box)return;
+      box.innerHTML=groups.map((g,i)=>`<button type="button" onclick="showStatsV2ChartDetail(${i})" aria-label="${g.label}: this period ${g.a}, previous period ${g.b}" class="group min-w-0 flex flex-col items-center justify-end gap-1 rounded-xl px-0.5 py-1 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky"><span class="text-[10px] font-black text-ink">${g.a}</span><div class="w-full max-w-[38px] flex items-end justify-center gap-0.5 h-24"><span class="w-1/2 rounded-t-md bg-sky transition-all" style="height:${Math.max(g.a?5:0,g.a/max*100)}%"></span><span class="w-1/2 rounded-t-md bg-slate-300 transition-all" style="height:${Math.max(g.b?5:0,g.b/max*100)}%"></span></div><span class="text-[10px] font-extrabold text-slate-500">${g.label}</span><span class="text-[9px] text-slate-400">${g.b} prev</span></button>`).join('');
+      window._statsV2Groups=groups;
+    }
+    function showStatsV2ChartDetail(i) { const g=(window._statsV2Groups||[])[i]; if(!g)return; const metric=document.getElementById('v2-chart-metric')?.selectedOptions?.[0]?.textContent||'Tasks'; const el=document.getElementById('v2-chart-detail'); if(el)el.textContent=`${g.label}: ${g.a} this period · ${g.b} previous · ${statsChangeText(g.a,g.b)}`; }
+    function renderStatsV2() {
+      const cur=statsPeriodData(statsV2Period,0), prev=statsPeriodData(statsV2Period,-1);
+      const labels=statsV2Period==='week'?'Monday–Sunday':'Calendar month';
+      const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
+      set('v2-period-label',`${labels} · ${cur.label} vs ${prev.label}`);
+      const cRate=cur.rate,pRate=prev.rate;
+      set('v2-completed-value',`${cur.completedCount} vs ${prev.completedCount}`); set('v2-completed-change',statsChangeText(cur.completedCount,prev.completedCount));
+      set('v2-rate-value',`${cRate}% vs ${pRate}%`); set('v2-rate-change',`${cRate-pRate>0?'+':''}${cRate-pRate} percentage points`);
+      set('v2-carry-value',`${cur.carry} vs ${prev.carry}`); set('v2-carry-change',statsChangeText(cur.carry,prev.carry));
+      set('v2-move-value',`${cur.moved} vs ${prev.moved}`); set('v2-move-change',statsChangeText(cur.moved,prev.moved));
+      const denominator=Math.max(1,cur.plannedCount); set('v2-carry-rate',`${Math.round(cur.carry/denominator*100)}%`); set('v2-carry-count',`${cur.carry} currently overdue / ${cur.plannedCount} planned`);
+      set('v2-reschedule-rate',`${Math.round(cur.moved/denominator*100)}%`); set('v2-reschedule-count',`${cur.moved} moved task(s) / ${cur.plannedCount} planned`);
+      set('v2-planned',cur.plannedCount); set('v2-work-done',cur.plannedDone.length); const workPct=cur.plannedCount?Math.min(100,Math.round(cur.plannedDone.length/cur.plannedCount*100)):0;
+      const bar=document.getElementById('v2-work-bar'); if(bar)bar.style.width=`${workPct}%`; set('v2-work-rate',`${workPct}% completed`); set('v2-work-remaining',`${Math.max(0,cur.plannedCount-cur.plannedDone.length)} not completed`);
+      ['week','month'].forEach(k=>{const b=document.getElementById(`v2-period-${k}`);if(b)b.className=`px-3 py-2 rounded-xl text-xs font-extrabold ${statsV2Period===k?'bg-ink text-white':'bg-slate-100 text-slate-600'}`;});
+      renderStatsV2Chart(); renderStatsV2Heatmap(); renderStatsV2Categories(cur); renderStatsV2Insights(cur,prev); renderStatsV2Monthly();
+    }
+    function renderStatsV2Heatmap() {
+      const end=getTodayISO(), start=statsShift(end,-83); const days=[]; let total=0, max=0;
+      for(let i=0;i<84;i++){const date=statsShift(start,i);const count=tasks.filter(t=>!t.deleted&&statsActualDoneDate(t)===date).length;days.push({date,count});total+=count;max=Math.max(max,count);}
+      const box=document.getElementById('v2-heatmap'); if(!box)return;
+      box.innerHTML=days.map(d=>{const level=d.count===0?0:d.count>=Math.max(4,max*.75)?4:d.count>=Math.max(3,max*.5)?3:d.count>=Math.max(2,max*.25)?2:1;const colors=['bg-slate-100','bg-emerald-100','bg-emerald-200','bg-emerald-400','bg-emerald-600'];return `<div title="${formatFriendlyDate(d.date)}: ${d.count} completed" class="${colors[level]} rounded-md aspect-square min-w-0 flex items-center justify-center text-[8px] ${level===4?'text-white':'text-slate-500'}" aria-label="${d.date}: ${d.count} completed">${new Date(d.date+'T12:00:00').getDate()===1?new Date(d.date+'T12:00:00').toLocaleDateString('en-IN',{month:'short'}):''}</div>`;}).join('');
+      const totalEl=document.getElementById('v2-heatmap-total');if(totalEl)totalEl.textContent=`${total} completions · 12 weeks`;
+    }
+    function renderStatsV2Categories(cur) {
+      const box=document.getElementById('v2-category-trends');if(!box)return;
+      const keys=Object.keys(CATEGORY_STYLES); const html=keys.map(key=>{const meta=CATEGORY_STYLES[key];const scoped=cur.planned.filter(t=>(t.category||'personal')===key);const done=scoped.filter(t=>t.completed&&statsInRange(statsActualDoneDate(t),cur.start,cur.end)).length;const rate=scoped.length?Math.round(done/scoped.length*100):0;return `<div><div class="flex justify-between gap-2 text-xs font-extrabold"><span>${meta.icon} ${meta.label}</span><span class="text-slate-500">${done}/${scoped.length} · ${rate}%</span></div><div class="h-2.5 rounded-full bg-slate-100 overflow-hidden mt-1.5"><div class="h-full rounded-full bg-plum" style="width:${rate}%"></div></div></div>`;}).join('');
+      box.innerHTML=html||'<p class="text-xs text-slate-400">No category data yet.</p>';
+    }
+    function renderStatsV2Insights(cur,prev) {
+      const box=document.getElementById('v2-weekly-insights');if(!box)return;
+      const insights=[];const diff=cur.completedCount-prev.completedCount;
+      insights.push(diff>0?`You completed ${diff} more task(s) than the previous period.`:diff<0?`You completed ${Math.abs(diff)} fewer task(s) than the previous period.`:'Your completion count matched the previous period.');
+      if(cur.carry<prev.carry) insights.push(`Carry-forward tasks decreased by ${prev.carry-cur.carry}. Keep protecting your planned time.`); else if(cur.carry>prev.carry) insights.push(`Carry-forward tasks increased by ${cur.carry-prev.carry}. Consider planning a lighter workload.`);
+      if(cur.rate>=80) insights.push(`Your planned-task completion rate is ${cur.rate}%, a strong execution level.`); else if(cur.plannedCount) insights.push(`Your planned-task completion rate is ${cur.rate}%. Try setting a smaller daily task limit.`);
+      const best=Object.keys(CATEGORY_STYLES).map(k=>({k,n:cur.completed.filter(t=>(t.category||'personal')===k).length})).sort((a,b)=>b.n-a.n)[0]; if(best&&best.n)insights.push(`${CATEGORY_STYLES[best.k].label} led with ${best.n} completed task(s).`);
+      box.innerHTML=insights.map(x=>`<div class="rounded-xl bg-white/10 border border-white/10 p-2.5">• ${escapeHTML(x)}</div>`).join('');
+    }
+    function renderStatsV2Monthly() {
+      const cur=statsPeriodData('month',0),prev=statsPeriodData('month',-1);const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+      set('v2-month-label',`${cur.label} vs ${prev.label}`);set('v2-month-done',cur.completedCount);set('v2-month-rate',`${cur.rate}%`);set('v2-month-carry',cur.carry);set('v2-month-moved',cur.moved);
+      set('v2-month-trend',`${statsPctChange(cur.completedCount,prev.completedCount)} completed tasks`);
+      set('v2-month-insight',`${cur.completedCount} task(s) completed from ${cur.plannedCount} scheduled this month (${cur.rate}%). Previous month: ${prev.completedCount} completed from ${prev.plannedCount} scheduled (${prev.rate}%).`);
+    }
+
     function renderStats() {
       const rangeSel = document.getElementById('audit-range-filter');
       const rangeVal = rangeSel ? rangeSel.value : 'all';
@@ -4553,6 +4705,7 @@
           </div>
         `;
       }).join('');
+      renderStatsV2();
     }
 
     // =========================================================================
