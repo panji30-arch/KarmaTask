@@ -1123,6 +1123,16 @@
       }
     }
 
+  
+    @keyframes syncSpin360 {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+    .is-sync-spinning {
+      display: inline-block !important;
+      animation: syncSpin360 0.75s linear infinite !important;
+    }
+
   </style>
 </head>
 <body class="bg-dots min-h-screen pb-28 sm:pb-12">
@@ -1784,11 +1794,16 @@
           </div>
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Time (Optional)</label>
-              <button type="button" onclick="document.getElementById('task-time').value=''" class="text-[11px] font-bold text-coral hover:underline">Clear</button>
+              <label for="task-time" class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Time(s) (Optional)</label>
+              <button type="button" onclick="clearAllModalTimes()" class="text-[11px] font-bold text-coral hover:underline">Clear</button>
             </div>
-            <input id="task-time" type="time"
-              class="w-full px-3.5 py-2.5 rounded-2xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-bold text-sm text-ink" />
+            <div class="flex items-center gap-1.5">
+              <input id="task-time" type="time"
+                class="w-full min-w-0 px-3 py-2.5 rounded-2xl bg-white border-2 border-slate-200 focus:border-plum focus:outline-none font-bold text-sm text-ink" />
+              <button type="button" id="btn-add-extra-time" onclick="addModalExtraTime()" title="Add another hour of the day"
+                class="btn-bouncy px-2.5 py-2.5 rounded-2xl bg-plum text-white text-xs font-extrabold shrink-0">+Hr</button>
+            </div>
+            <div id="modal-extra-times-list" class="flex flex-wrap gap-1 mt-1.5"></div>
           </div>
         </div>
 
@@ -1880,6 +1895,21 @@
                     <input id="task-repeat-until" type="date" oninput="document.getElementById('task-repeat-end-count').value='';updateRepeatPreview()"
                       class="w-full px-3 py-2 rounded-xl bg-white border-2 border-amber-400 focus:border-amber-500 focus:outline-none font-extrabold text-sm text-ink" />
                   </div>
+                </div>
+
+                <!-- Also Repeat on Other Specific Dates -->
+                <div id="extra-dates-box" class="mt-2.5 p-2.5 rounded-2xl bg-white/80 border border-slate-200 space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <label for="task-extra-date-picker" class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">📅 Also Repeat on Other Dates</label>
+                    <button type="button" onclick="modalExtraDates=[];renderModalExtraDates()" class="text-[10px] font-extrabold text-coral hover:underline">Clear</button>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <input id="task-extra-date-picker" type="date"
+                      class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-white border border-slate-300 focus:border-plum focus:outline-none font-bold text-xs text-ink" />
+                    <button type="button" onclick="addModalExtraDate()"
+                      class="btn-bouncy px-2.5 py-1.5 rounded-xl bg-plum text-white text-xs font-extrabold shrink-0">+ Date</button>
+                  </div>
+                  <div id="modal-extra-dates-list" class="flex flex-wrap gap-1"></div>
                 </div>
               </div>
 
@@ -2235,6 +2265,76 @@
     const CONTACTS_KEY = 'karmatask_contacts_v1';
 
     let modalSubtasks = [];
+    let modalExtraTimes = [];
+    let modalExtraDates = [];
+
+    function renderModalExtraTimes() {
+      const box = document.getElementById('modal-extra-times-list');
+      if (!box) return;
+      box.innerHTML = modalExtraTimes.map((tm, idx) => `
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-100 text-sky text-[11px] font-extrabold">
+          ⏰ ${formatFriendlyTime(tm)}
+          <button type="button" onclick="modalExtraTimes.splice(${idx},1);renderModalExtraTimes()" class="text-coral font-black ml-0.5" aria-label="Remove time">×</button>
+        </span>
+      `).join('');
+    }
+
+    function addModalExtraTime() {
+      const inp = document.getElementById('task-time');
+      const val = inp ? inp.value : '';
+      if (!val) {
+        showToast('Pick a time first, then tap +Hr ⏰');
+        if (inp) inp.focus();
+        return;
+      }
+      if (!modalExtraTimes.includes(val)) {
+        modalExtraTimes.push(val);
+        modalExtraTimes.sort();
+      }
+      inp.value = '';
+      renderModalExtraTimes();
+      showToast(`Added ${formatFriendlyTime(val)} slot ⏰`);
+    }
+
+    function clearAllModalTimes() {
+      const inp = document.getElementById('task-time');
+      if (inp) inp.value = '';
+      modalExtraTimes = [];
+      renderModalExtraTimes();
+    }
+
+    function renderModalExtraDates() {
+      const box = document.getElementById('modal-extra-dates-list');
+      if (!box) return;
+      box.innerHTML = modalExtraDates.map((dt, idx) => `
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-purple-100 text-plum text-[11px] font-extrabold">
+          📅 ${formatFriendlyDate(dt)}
+          <button type="button" onclick="modalExtraDates.splice(${idx},1);renderModalExtraDates()" class="text-coral font-black ml-0.5" aria-label="Remove date">×</button>
+        </span>
+      `).join('');
+    }
+
+    function addModalExtraDate() {
+      const inp = document.getElementById('task-extra-date-picker');
+      const primaryDate = document.getElementById('task-date').value;
+      const val = inp ? inp.value : '';
+      if (!val) {
+        showToast('Pick an additional date first 📅');
+        if (inp) inp.focus();
+        return;
+      }
+      if (val === primaryDate) {
+        showToast('That date is already the primary Due Date');
+        return;
+      }
+      if (!modalExtraDates.includes(val)) {
+        modalExtraDates.push(val);
+        modalExtraDates.sort();
+      }
+      inp.value = '';
+      renderModalExtraDates();
+      showToast(`Added ${formatFriendlyDate(val)} 📅`);
+    }
     const MAX_MISSED = 30;
     let notes = [];
     let birthdays = [];
@@ -2880,38 +2980,43 @@
 
       if (parsed.dueDate && correctedTitle) {
         const cat = parsed.category || 'personal';
-        const newTask = {
-          id: newId(),
-          title: correctedTitle,
-          notes: '',
-          dueDate: parsed.dueDate,
-          dueTime: parsed.dueTime || '',
-          repeat: parsed.repeat || 'none',
-          repeatInterval: parsed.repeatInterval || 1,
-          repeatUnit: parsed.repeatUnit || 'days',
-          repeatUntil: parsed.repeatUntil || '',
-          remindBefore: cat === 'bill' ? 1 : (parsed.remindBefore || 0),
-          category: cat,
-          starred: !!parsed.starred,
-          completed: false,
-          completedAt: null,
-          createdAt: new Date().toISOString()
-        };
-        if (newTask.repeat !== 'none') newTask.seriesId = newTask.id;
-        if (Array.isArray(syncMeta.tombstones)) {
-          const freshKeys = new Set(tombstoneKeysFor(newTask));
-          syncMeta.tombstones = syncMeta.tombstones.filter(k => !freshKeys.has(k));
-          saveSyncMeta();
-        }
-        tasks.unshift(newTask);
-        skipPastReminder(newTask);
+        const timesList = [parsed.dueTime || '', ...(parsed.extraTimes || [])];
+        timesList.forEach(tm => {
+          const newTask = {
+            id: newId(),
+            title: correctedTitle,
+            notes: '',
+            dueDate: parsed.dueDate,
+            dueTime: tm,
+            repeat: parsed.repeat || 'none',
+            repeatInterval: parsed.repeatInterval || 1,
+            repeatUnit: parsed.repeatUnit || 'days',
+            repeatUntil: parsed.repeatUntil || '',
+            remindBefore: cat === 'bill' ? 1 : (parsed.remindBefore || 0),
+            category: cat,
+            starred: !!parsed.starred,
+            completed: false,
+            completedAt: null,
+            createdAt: new Date().toISOString()
+          };
+          if (newTask.repeat !== 'none') newTask.seriesId = newTask.id;
+          if (Array.isArray(syncMeta.tombstones)) {
+            const freshKeys = new Set(tombstoneKeysFor(newTask));
+            syncMeta.tombstones = syncMeta.tombstones.filter(k => !freshKeys.has(k));
+          }
+          tasks.unshift(newTask);
+          skipPastReminder(newTask);
+          pushTaskToGoogle(newTask);
+        });
+        saveSyncMeta();
         rollRecurringTasks();
         saveTasksToStorage();
-        pushTaskToGoogle(newTask);
         document.getElementById('quick-task-input').value = '';
         renderQuickParseChips();
         renderAllViews();
-        showToast(`Scheduled: "${newTask.title}" for ${formatFriendlyDate(newTask.dueDate)} ⚡`);
+        showToast(timesList.length > 1
+          ? `Scheduled "${correctedTitle}" at ${timesList.length} time slots for ${formatFriendlyDate(parsed.dueDate)} ⚡`
+          : `Scheduled: "${correctedTitle}" for ${formatFriendlyDate(parsed.dueDate)} ⚡`);
         return;
       }
       openTaskModal(null, parsed);
@@ -2930,7 +3035,8 @@
       if (p.starred) chips.push(`<span class="smart-chip px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700">⭐ Starred</span>`);
       if (p.dueDate) chips.push(`<span class="smart-chip px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-600">📅 ${formatFriendlyDate(p.dueDate)} (Instant Add)</span>`);
       else chips.push(`<span class="smart-chip px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">📅 Pick date on Enter</span>`);
-      if (p.dueTime) chips.push(`<span class="smart-chip px-2.5 py-0.5 rounded-full bg-sky-100 text-sky">⏰ ${formatFriendlyTime(p.dueTime)}</span>`);
+      const previewTimes = [p.dueTime, ...(p.extraTimes || [])].filter(Boolean);
+      previewTimes.forEach(tm => chips.push(`<span class="smart-chip px-2.5 py-0.5 rounded-full bg-sky-100 text-sky">⏰ ${formatFriendlyTime(tm)}</span>`));
       if (p.repeat !== 'none') {
         const rLabel = p.repeat === 'custom' ? `Every ${p.repeatInterval} ${p.repeatUnit}` : (REPEAT_LABELS[p.repeat] || p.repeat);
         chips.push(`<span class="smart-chip px-2.5 py-0.5 rounded-full bg-indigo-50 text-plum">🔁 ${rLabel}</span>`);
@@ -3077,6 +3183,10 @@
       document.getElementById('task-starred').checked = !!data.starred;
       modalSubtasks = Array.isArray(data.subtasks) ? data.subtasks.map(s => ({ text: s.text, done: !!s.done })) : [];
       renderModalSubtasks();
+      modalExtraTimes = Array.isArray(data.extraTimes) ? [...data.extraTimes] : [];
+      renderModalExtraTimes();
+      modalExtraDates = Array.isArray(data.extraDates) ? [...data.extraDates] : [];
+      renderModalExtraDates();
       document.getElementById('task-notes').value = data.notes || '';
       document.getElementById('task-date').value = data.dueDate || '';
       document.getElementById('task-time').value = data.dueTime || '';
@@ -3135,7 +3245,24 @@
         return;
       }
 
+      // Collect all distinct times (primary input + extra +Hr pills)
+      const allTimesSet = new Set(modalExtraTimes);
+      if (dueTime) allTimesSet.add(dueTime);
+      const allTimes = allTimesSet.size ? [...allTimesSet].sort() : [''];
+
+      // Collect all distinct dates (primary Due Date + extra +Date pills)
+      const allDatesSet = new Set(modalExtraDates.filter(d => d && d !== dueDate));
+      const allDates = [dueDate, ...[...allDatesSet].sort()];
+
+      const clearTombstonesFor = (tObj) => {
+        if (Array.isArray(syncMeta.tombstones)) {
+          const freshKeys = new Set(tombstoneKeysFor(tObj));
+          syncMeta.tombstones = syncMeta.tombstones.filter(k => !freshKeys.has(k));
+        }
+      };
+
       if (existing) {
+        const primaryTime = allTimes[0];
         const isCompleted = document.getElementById('task-completed-checkbox').checked;
         const wasCompleted = existing.completed;
         if (existing.repeat === 'none' && repeat !== 'none') {
@@ -3145,14 +3272,43 @@
         const prevDue = existing.dueDate;
         if (existing.dueDate !== dueDate) delete existing.repeatDay;
         Object.assign(existing, {
-          title, starred, subtasks: [...modalSubtasks], notes: notesText, dueDate, dueTime, repeat, repeatInterval, repeatUnit, repeatUntil, category, remindBefore,
+          title, starred, subtasks: [...modalSubtasks], notes: notesText, dueDate, dueTime: primaryTime, repeat, repeatInterval, repeatUnit, repeatUntil, category, remindBefore,
           completed: isCompleted,
           completedAt: isCompleted ? (existing.completedAt || new Date().toISOString()) : null
         });
         markChanged(existing);
         if (!isCompleted) recordMove(existing, prevDue, dueDate);
         skipPastReminder(existing);
-        let savedMsg = 'Task updated! ✨';
+
+        let extraCreated = 0;
+        for (const dt of allDates) {
+          for (const tm of allTimes) {
+            if (dt === dueDate && tm === primaryTime) continue;
+            const cloneTask = {
+              id: newId(),
+              title, starred,
+              subtasks: modalSubtasks.map(s => ({ ...s })),
+              notes: notesText,
+              dueDate: dt,
+              dueTime: tm,
+              repeat, repeatInterval, repeatUnit, repeatUntil, category, remindBefore,
+              completed: false,
+              completedAt: null,
+              createdAt: new Date().toISOString()
+            };
+            if (repeat !== 'none') cloneTask.seriesId = cloneTask.id;
+            clearTombstonesFor(cloneTask);
+            tasks.unshift(cloneTask);
+            skipPastReminder(cloneTask);
+            pushTaskToGoogle(cloneTask);
+            extraCreated++;
+          }
+        }
+        saveSyncMeta();
+
+        let savedMsg = extraCreated
+          ? `Task updated + ${extraCreated} additional slot(s) scheduled! ✨`
+          : 'Task updated! ✨';
         if (!wasCompleted && isCompleted) {
           triggerCelebration();
           const next = spawnNext(existing);
@@ -3162,18 +3318,33 @@
         pushTaskToGoogle(existing);
         showToast(savedMsg, 5000);
       } else {
-        const newTask = {
-          id: newId(),
-          title, starred, subtasks: [...modalSubtasks], notes: notesText, dueDate, dueTime, repeat, repeatInterval, repeatUnit, repeatUntil, category, remindBefore,
-          completed: false,
-          completedAt: null,
-          createdAt: new Date().toISOString()
-        };
-        if (repeat !== 'none') newTask.seriesId = newTask.id;
-        tasks.unshift(newTask);
-        skipPastReminder(newTask);
-        pushTaskToGoogle(newTask);
-        showToast('New task scheduled! 🚀');
+        let createdCount = 0;
+        for (const dt of allDates) {
+          for (const tm of allTimes) {
+            const newTask = {
+              id: newId(),
+              title, starred,
+              subtasks: modalSubtasks.map(s => ({ ...s })),
+              notes: notesText,
+              dueDate: dt,
+              dueTime: tm,
+              repeat, repeatInterval, repeatUnit, repeatUntil, category, remindBefore,
+              completed: false,
+              completedAt: null,
+              createdAt: new Date().toISOString()
+            };
+            if (repeat !== 'none') newTask.seriesId = newTask.id;
+            clearTombstonesFor(newTask);
+            tasks.unshift(newTask);
+            skipPastReminder(newTask);
+            pushTaskToGoogle(newTask);
+            createdCount++;
+          }
+        }
+        saveSyncMeta();
+        showToast(createdCount > 1
+          ? `Scheduled ${createdCount} task slots across selected hours & dates! 🚀`
+          : 'New task scheduled! 🚀');
         if (modalFromQuickAdd) {
           document.getElementById('quick-task-input').value = '';
           renderQuickParseChips();
@@ -4275,15 +4446,21 @@
         text = text.replace(isoDateMatch[0], '');
       }
 
-      const timeMatch = text.match(/\b(?:at\s*)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i);
-      if (timeMatch) {
-        let hour = parseInt(timeMatch[1], 10);
-        const mins = timeMatch[2] || '00';
-        const period = timeMatch[3].toLowerCase();
-        if (period === 'pm' && hour < 12) hour += 12;
-        if (period === 'am' && hour === 12) hour = 0;
-        dueTime = `${String(hour).padStart(2, '0')}:${mins}`;
-        text = text.replace(timeMatch[0], '');
+      const timeRegexGlobal = /\b(?:at\s*)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/gi;
+      const allTimeMatches = [...text.matchAll(timeRegexGlobal)];
+      const extraTimes = [];
+      if (allTimeMatches.length) {
+        allTimeMatches.forEach((m, idx) => {
+          let hour = parseInt(m[1], 10);
+          const mins = m[2] || '00';
+          const period = m[3].toLowerCase();
+          if (period === 'pm' && hour < 12) hour += 12;
+          if (period === 'am' && hour === 12) hour = 0;
+          const formatted = `${String(hour).padStart(2, '0')}:${mins}`;
+          if (idx === 0) dueTime = formatted;
+          else if (!extraTimes.includes(formatted) && formatted !== dueTime) extraTimes.push(formatted);
+        });
+        text = text.replace(timeRegexGlobal, '').replace(/\s*(?:,|and)\s*(?=\s|$)/gi, ' ');
       }
 
       const cleanTitle = autoCorrectTaskGrammar(text);
@@ -4294,6 +4471,7 @@
         title: cleanTitle || autoCorrectTaskGrammar(raw),
         dueDate,
         dueTime,
+        extraTimes,
         repeat,
         repeatInterval,
         repeatUnit,
@@ -4544,7 +4722,24 @@
       }
     }
 
+    function setSyncIconsSpinning(active) {
+      ['#sync-spin-icon', '.mobile-sync-spin'].forEach(sel => {
+        document.querySelectorAll(sel).forEach(el => {
+          el.classList.toggle('is-sync-spinning', !!active);
+          el.classList.toggle('animate-spin', !!active);
+        });
+      });
+    }
+
+    function pulseSyncIconsOnce() {
+      setSyncIconsSpinning(true);
+      setTimeout(() => {
+        if (!isSyncing) setSyncIconsSpinning(false);
+      }, 750);
+    }
+
     function onSyncButton() {
+      pulseSyncIconsOnce();
       checkGoogleExpiry();
       if (googleAccessToken) {
         syncWithGoogleTasks();
@@ -4932,8 +5127,8 @@
     async function syncWithGoogleTasks() {
       if (!googleAccessToken || isSyncing) return;
       isSyncing = true;
-      const spin = document.getElementById('sync-spin-icon');
-      spin.classList.add('animate-spin');
+      const spinStartedAt = Date.now();
+      setSyncIconsSpinning(true);
 
       try {
         await flushGoogleDeletes();
@@ -5012,7 +5207,9 @@
         showToast('Sync error — check sign-in and API permissions');
       } finally {
         isSyncing = false;
-        spin.classList.remove('animate-spin');
+        const elapsed = Date.now() - spinStartedAt;
+        const remaining = Math.max(0, 650 - elapsed);
+        setTimeout(() => { if (!isSyncing) setSyncIconsSpinning(false); }, remaining);
       }
     }
 
