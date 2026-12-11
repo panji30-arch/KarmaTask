@@ -1227,6 +1227,11 @@
       background: rgba(255, 255, 255, 0.26);
       color: #ffffff;
     }
+    @media (max-width: 639px) {
+      body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+      #mobile-bottom-nav { min-height: 62px; }
+      #mobile-more-menu { box-shadow: 0 18px 50px rgba(20,24,40,.2); }
+    }
   </style>
 </head>
 <body class="bg-dots min-h-screen pb-28 sm:pb-12">
@@ -1838,38 +1843,19 @@
     <i class="ph-bold ph-plus text-2xl"></i>
   </button>
 
-  <!-- Mobile Bottom Navigation Bar -->
-  <nav class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t-2 border-amber-100 px-1.5 py-1.5 flex items-center justify-around shadow-lg">
-    <button onclick="switchTab('today')" data-tab="today" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-1 min-w-[44px] rounded-2xl text-[10px] font-extrabold relative">
-      <i class="ph-bold ph-sun-horizon text-lg"></i>
-      <span>Today</span>
-      <span id="badge-today-mobile" class="hidden absolute -top-1 right-0.5 px-1 text-[9px] rounded-full bg-coral text-white font-black">0</span>
-    </button>
-    <button onclick="switchTab('week')" data-tab="week" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-1 min-w-[44px] rounded-2xl text-[10px] font-extrabold">
-      <i class="ph-bold ph-calendar-dots text-lg"></i>
-      <span>Week</span>
-    </button>
-    <button onclick="switchTab('all')" data-tab="all" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-1 min-w-[44px] rounded-2xl text-[10px] font-extrabold">
-      <i class="ph-bold ph-list-checks text-lg"></i>
-      <span>All</span>
-    </button>
-    <button onclick="switchTab('notes')" data-tab="notes" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-1 min-w-[44px] rounded-2xl text-[10px] font-extrabold">
-      <i class="ph-bold ph-note-pencil text-lg"></i>
-      <span>Notes</span>
-    </button>
-    <button onclick="switchTab('birthdays')" data-tab="birthdays" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-1 min-w-[44px] rounded-2xl text-[10px] font-extrabold relative">
-      <i class="ph-bold ph-cake text-lg"></i>
-      <span>B'days</span>
-      <span id="badge-bday-mobile" class="hidden absolute -top-1 right-0.5 px-1 text-[9px] rounded-full bg-coral text-white font-black">0</span>
-    </button>
-    <button onclick="switchTab('stats')" data-tab="stats" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-1 min-w-[44px] rounded-2xl text-[10px] font-extrabold">
-      <i class="ph-bold ph-chart-polar text-lg"></i>
-      <span>Stats</span>
-    </button>
-    <button onclick="switchTab('geeta')" data-tab="geeta" class="nav-tab-btn-mobile flex flex-col items-center gap-0.5 py-1 px-1 min-w-[44px] rounded-2xl text-[10px] font-extrabold">
-      <i class="ph-bold ph-book-open-text text-lg"></i>
-      <span>Geeta</span>
-    </button>
+  <!-- Mobile Bottom Navigation: primary destinations + compact More menu -->
+  <div id="mobile-more-menu" class="hidden sm:hidden fixed bottom-[68px] right-3 z-40 w-52 rounded-2xl border border-slate-200 bg-white/95 backdrop-blur-xl shadow-2xl p-2" role="menu" aria-label="More destinations">
+    <button role="menuitem" onclick="switchTab('birthdays');toggleMobileMore(false)" class="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold text-ink hover:bg-amber-50"><i class="ph-bold ph-cake text-lg text-coral"></i> Birthdays</button>
+    <button role="menuitem" onclick="switchTab('stats');toggleMobileMore(false)" class="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold text-ink hover:bg-amber-50"><i class="ph-bold ph-chart-polar text-lg text-plum"></i> Stats</button>
+    <button role="menuitem" onclick="switchTab('geeta');toggleMobileMore(false)" class="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold text-ink hover:bg-amber-50"><i class="ph-bold ph-book-open-text text-lg text-sky"></i> Daily Geeta</button>
+    <button role="menuitem" onclick="openSyncModal();toggleMobileMore(false)" class="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold text-ink hover:bg-amber-50"><i class="ph-bold ph-cloud-arrow-up text-lg text-mint"></i> Sync & backup</button>
+  </div>
+  <nav id="mobile-bottom-nav" class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-amber-100 px-2 pt-1.5 pb-[max(6px,env(safe-area-inset-bottom))] flex items-center justify-around shadow-lg" aria-label="Main navigation">
+    <button onclick="switchTab('today')" data-tab="today" class="nav-tab-btn-mobile flex-1 flex flex-col items-center gap-0.5 py-1 rounded-xl text-[10px] font-extrabold relative"><i class="ph-bold ph-house text-xl"></i><span>Home</span><span id="badge-today-mobile" class="hidden absolute top-0 right-1/4 px-1 text-[9px] rounded-full bg-coral text-white font-black">0</span></button>
+    <button onclick="switchTab('week')" data-tab="week" class="nav-tab-btn-mobile flex-1 flex flex-col items-center gap-0.5 py-1 rounded-xl text-[10px] font-extrabold"><i class="ph-bold ph-calendar-dots text-xl"></i><span>Week</span></button>
+    <button onclick="switchTab('all')" data-tab="all" class="nav-tab-btn-mobile flex-1 flex flex-col items-center gap-0.5 py-1 rounded-xl text-[10px] font-extrabold"><i class="ph-bold ph-list-checks text-xl"></i><span>Tasks</span></button>
+    <button onclick="switchTab('notes')" data-tab="notes" class="nav-tab-btn-mobile flex-1 flex flex-col items-center gap-0.5 py-1 rounded-xl text-[10px] font-extrabold"><i class="ph-bold ph-note-pencil text-xl"></i><span>Notes</span></button>
+    <button onclick="toggleMobileMore()" id="mobile-more-trigger" class="flex-1 flex flex-col items-center gap-0.5 py-1 rounded-xl text-[10px] font-extrabold text-slate-500" aria-haspopup="menu" aria-expanded="false"><i class="ph-bold ph-squares-four text-xl"></i><span>More</span></button>
   </nav>
 
   <!-- ADD / EDIT TASK MODAL -->
@@ -2216,9 +2202,10 @@
   </div>
 
   <!-- FLOATING TOAST MESSAGE -->
-  <div id="toast-box" class="fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-2xl bg-ink text-white text-xs sm:text-sm font-extrabold shadow-xl flex items-center gap-2">
+  <div id="toast-box" role="status" aria-live="polite" class="fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 hidden max-w-[calc(100vw-24px)] px-4 py-3 rounded-2xl bg-ink text-white text-xs sm:text-sm font-extrabold shadow-xl items-center gap-3">
     <i id="toast-icon" class="ph-fill ph-sparkle text-sunny text-lg"></i>
-    <span id="toast-msg">Action completed!</span>
+    <span id="toast-msg" class="min-w-0">Action completed!</span>
+    <button id="toast-undo" type="button" onclick="undoLastAction()" class="hidden shrink-0 rounded-lg bg-white/15 px-3 py-1.5 text-sunny font-black hover:bg-white/25">Undo</button>
   </div>
 
   <script>
@@ -2755,7 +2742,18 @@
     // =========================================================================
     // 4. NAVIGATION & TAB SWITCHING
     // =========================================================================
+    function toggleMobileMore(force) {
+      const menu = document.getElementById('mobile-more-menu');
+      const trigger = document.getElementById('mobile-more-trigger');
+      if (!menu || !trigger) return;
+      const open = typeof force === 'boolean' ? force : menu.classList.contains('hidden');
+      menu.classList.toggle('hidden', !open);
+      trigger.setAttribute('aria-expanded', String(open));
+      trigger.classList.toggle('is-active', open);
+    }
+
     function switchTab(tabName) {
+      toggleMobileMore(false);
       activeTab = tabName;
       if (!['today', 'all'].includes(tabName)) {
         document.getElementById('task-search').value = '';
@@ -3059,18 +3057,20 @@
       if (idx === -1) return;
 
       const task = tasks[idx];
+      const before = JSON.parse(JSON.stringify(task));
       const becomingCompleted = !task.completed;
       task.completed = becomingCompleted;
       task.completedAt = becomingCompleted ? new Date().toISOString() : null;
       markChanged(task);
 
       if (becomingCompleted) {
+        lastUndoAction = { type: 'task-update', id: task.id, before };
         triggerCelebration();
         playSuccessChime();
 
         const nextTask = spawnNext(task);
         if (nextTask) pushTaskToGoogle(nextTask);
-        showToast(completionMessage(task), 5000);
+        showToast(completionMessage(task), 6500, true);
       }
 
       saveTasksToStorage();
@@ -6190,12 +6190,34 @@
     }
 
     let toastTimer = null;
-    function showToast(msg, ms = 3200) {
+    let lastUndoAction = null;
+    function showToast(msg, ms = 3200, canUndo = false) {
       const box = document.getElementById('toast-box');
       document.getElementById('toast-msg').textContent = msg;
+      const undo = document.getElementById('toast-undo');
+      if (undo) undo.classList.toggle('hidden', !canUndo);
+      if (!canUndo) lastUndoAction = null;
       box.classList.remove('hidden');
+      box.classList.add('flex');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => box.classList.add('hidden'), ms);
+      toastTimer = setTimeout(() => { box.classList.add('hidden'); lastUndoAction = null; }, ms);
+    }
+
+    function undoLastAction() {
+      if (!lastUndoAction || lastUndoAction.type !== 'task-update') return;
+      const idx = tasks.findIndex(t => t.id === lastUndoAction.id);
+      if (idx < 0) return;
+      const restored = JSON.parse(JSON.stringify(lastUndoAction.before));
+      tasks[idx] = restored;
+      markChanged(restored);
+      saveTasksToStorage();
+      pushTaskToGoogle(restored);
+      renderAllViews();
+      lastUndoAction = null;
+      clearTimeout(toastTimer);
+      const box = document.getElementById('toast-box');
+      box.classList.add('hidden');
+      showToast('Completion undone. Task restored.');
     }
 
     function escapeHTML(str) {
