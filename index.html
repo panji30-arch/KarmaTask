@@ -1823,11 +1823,11 @@
         <button type="button" onclick="stopVoiceInput()" class="underline">Stop</button>
       </div>
       <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-        <button type="button" onclick="closeAddTaskHub(); openTaskModal(null, { dueDate: getTodayISO() })"
+        <button type="button" onclick="openDetailsFromQuick(getTodayISO())"
           class="btn-bouncy inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-100 text-amber-800 text-xs font-extrabold"><span>⚡ Smart Today</span></button>
-        <button type="button" onclick="closeAddTaskHub(); openTaskModal(null, { dueDate: getTomorrowISO() })"
+        <button type="button" onclick="openDetailsFromQuick(getTomorrowISO())"
           class="btn-bouncy inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-100 text-sky text-xs font-extrabold"><span>📅 Tomorrow</span></button>
-        <button type="button" onclick="closeAddTaskHub(); openTaskModal()"
+        <button type="button" onclick="openDetailsFromQuick()"
           class="btn-bouncy inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-plum text-white text-xs font-extrabold ml-auto">
           <i class="ph-bold ph-plus-circle text-sm"></i><span>Full Schedule Options…</span></button>
       </div>
@@ -3087,13 +3087,31 @@
       m.classList.toggle('hidden', !shouldOpen);
       if (shouldOpen) {
         const inp = document.getElementById('quick-task-input');
-        if (inp) setTimeout(() => inp.focus(), 60);
+        renderQuickParseChips();
+        if (inp) setTimeout(() => { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }, 60);
       } else {
         if (typeof stopVoiceInput === 'function') stopVoiceInput();
       }
     }
 
     function closeAddTaskHub() { toggleAddTaskHub(false); }
+
+    // Open the detailed form from the popup WITHOUT losing what was typed:
+    // the typed text is parsed and carried into the form (title, date, time, repeat...).
+    function openDetailsFromQuick(presetDate) {
+      const inp = document.getElementById('quick-task-input');
+      const raw = inp ? inp.value.trim() : '';
+      let prefill = presetDate ? { dueDate: presetDate } : null;
+      if (raw) {
+        const parsed = parseNaturalTaskText(raw);
+        parsed.title = autoCorrectTaskGrammar(parsed.title) || raw;
+        if (presetDate) parsed.dueDate = presetDate;
+        parsed._detail = true;
+        prefill = parsed;
+      }
+      closeAddTaskHub();
+      openTaskModal(null, prefill);
+    }
 
     function openAddTaskHubAndFocus() { toggleAddTaskHub(true); }
 
@@ -3296,13 +3314,14 @@
       document.getElementById('task-form').reset();
       clearDateError();
       modalFromQuickAdd = !!(prefill && prefill.title);
-      document.getElementById('task-notes-row').classList.toggle('hidden', modalFromQuickAdd);
+      const detailMode = !!(prefill && prefill._detail);
+      document.getElementById('task-notes-row').classList.toggle('hidden', modalFromQuickAdd && !detailMode);
 
       const task = taskId ? tasks.find(t => t.id === taskId) : null;
       if (taskId && !task) return;
       const data = task || prefill || {};
 
-      const heading = task ? 'Edit Task' : modalFromQuickAdd ? 'Confirm your task' : 'New Task';
+      const heading = task ? 'Edit Task' : (modalFromQuickAdd && !detailMode) ? 'Confirm your task' : 'New Task';
       const icon = task ? 'ph-pencil-simple' : modalFromQuickAdd ? 'ph-calendar-check' : 'ph-plus-circle';
       document.getElementById('modal-title').innerHTML = `<span class="w-8 h-8 rounded-xl bg-sunny/40 text-amber-700 flex items-center justify-center"><i class="ph-bold ${icon}"></i></span><span>${heading}</span>`;
 
