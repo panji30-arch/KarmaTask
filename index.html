@@ -374,6 +374,12 @@
     .sf-chip.on { background: #6C5CE7; color: #fff; border-color: transparent; box-shadow: 0 6px 16px -8px rgba(108,92,231,.9); animation: nb-pop .22s ease; }
     .sf-sep { flex: 0 0 1px; align-self: stretch; margin: 4px 2px; background: var(--nb-line-strong, #e2e8f0); }
     @keyframes nb-pop { 0% { transform: scale(.88); } 60% { transform: scale(1.07); } 100% { transform: scale(1); } }
+
+    /* Recharge/Bill toggle in quick-add popup */
+    .qa-bill { background: var(--nb-strong, #fff); border-color: var(--nb-line-strong, #e2e8f0); color: inherit; transition: background .2s, border-color .2s, box-shadow .2s; }
+    .qa-bill .qa-bill-state { background: rgba(148,163,184,.25); }
+    .qa-bill.on { background: rgba(255,209,102,.22); border-color: #F5B93B; box-shadow: 0 8px 20px -12px rgba(245,185,59,.9); }
+    .qa-bill.on .qa-bill-state { background: #F5B93B; color: #2D3142; }
     @keyframes nb-sheet { from { opacity: 0; transform: translateY(36px) scale(.98); } to { opacity: 1; transform: none; } }
     @keyframes nb-shimmer { to { background-position: 200% center; } }
     @keyframes nb-float { 0%,100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-3px) rotate(3deg); } }
@@ -1356,8 +1362,6 @@
         <button type="button" data-sf="week" onclick="toggleSearchFilter('week')" class="sf-chip">📆 7 days</button>
         <span class="sf-sep"></span>
         <button type="button" data-sf="bill" onclick="toggleSearchFilter('bill')" class="sf-chip">🔌 Bills</button>
-        <button type="button" data-sf="work" onclick="toggleSearchFilter('work')" class="sf-chip">💼 Work</button>
-        <button type="button" data-sf="personal" onclick="toggleSearchFilter('personal')" class="sf-chip">🏠 Personal</button>
         <span class="sf-sep"></span>
         <button type="button" data-sf="starred" onclick="toggleSearchFilter('starred')" class="sf-chip">⭐ Starred</button>
         <button type="button" data-sf="repeat" onclick="toggleSearchFilter('repeat')" class="sf-chip">🔁 Repeating</button>
@@ -1409,16 +1413,6 @@
           <span class="filter-icon">⏰</span>
           <span class="filter-label">Timed</span>
           <span id="filter-count-timed" class="filter-count">0</span>
-        </button>
-        <button type="button" role="tab" aria-selected="false" onclick="setTodayFilter('personal')" data-today-filter="personal" class="today-filter-btn text-slate-600">
-          <span class="filter-icon">🏡</span>
-          <span class="filter-label">Personal</span>
-          <span id="filter-count-personal" class="filter-count">0</span>
-        </button>
-        <button type="button" role="tab" aria-selected="false" onclick="setTodayFilter('work')" data-today-filter="work" class="today-filter-btn text-slate-600">
-          <span class="filter-icon">💼</span>
-          <span class="filter-label">Work</span>
-          <span id="filter-count-work" class="filter-count">0</span>
         </button>
         <button type="button" role="tab" aria-selected="false" onclick="setTodayFilter('bill')" data-today-filter="bill" class="today-filter-btn text-slate-600">
           <span class="filter-icon">🔌</span>
@@ -1822,6 +1816,11 @@
         <span class="flex items-center gap-2"><i class="ph-fill ph-waveform animate-pulse text-base"></i> <span id="voice-status-text">Listening... Speak your task, date, time or repeat!</span></span>
         <button type="button" onclick="stopVoiceInput()" class="underline">Stop</button>
       </div>
+      <button type="button" id="qa-bill-toggle" onclick="toggleQuickBill()" aria-pressed="false"
+        class="qa-bill btn-bouncy w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl border-2 text-xs font-extrabold text-left">
+        <span class="flex items-center gap-2"><span class="text-base">🔌</span><span>Recharge / Bill reminder<span class="block font-bold text-[10px] opacity-70">Repeats &amp; reminds 1 day before</span></span></span>
+        <span class="qa-bill-state px-2.5 py-1 rounded-full text-[10px] font-black">OFF</span>
+      </button>
       <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
         <button type="button" onclick="openDetailsFromQuick(getTodayISO())"
           class="btn-bouncy inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-100 text-amber-800 text-xs font-extrabold"><span>⚡ Smart Today</span></button>
@@ -2040,10 +2039,9 @@
 
               <fieldset>
                 <legend class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Type</legend>
-                <div class="grid grid-cols-3 gap-1.5">
-                  <label class="type-option cursor-pointer"><input type="radio" name="task-type" value="personal" class="sr-only" checked onchange="handleCategoryChange()"><span class="block text-center py-2.5 rounded-2xl border-2 border-slate-200 bg-white text-xs font-extrabold">🏡 Personal</span></label>
-                  <label class="type-option cursor-pointer"><input type="radio" name="task-type" value="work" class="sr-only" onchange="handleCategoryChange()"><span class="block text-center py-2.5 rounded-2xl border-2 border-slate-200 bg-white text-xs font-extrabold">💼 Work</span></label>
-                  <label class="type-option cursor-pointer"><input type="radio" name="task-type" value="bill" class="sr-only" onchange="handleCategoryChange()"><span class="block text-center py-2.5 rounded-2xl border-2 border-slate-200 bg-white text-[11px] font-extrabold">🔌 Recharge / Bill</span></label>
+                <div class="grid grid-cols-1 gap-1.5">
+                  <input type="radio" name="task-type" value="personal" class="sr-only" checked tabindex="-1" aria-hidden="true">
+                  <label class="type-option cursor-pointer" onclick="const i=this.querySelector('input'); if(event.target!==i && i.checked){event.preventDefault();setTaskType('personal');}"><input type="radio" name="task-type" value="bill" class="sr-only" onchange="handleCategoryChange()"><span class="block text-center py-2.5 rounded-2xl border-2 border-slate-200 bg-white text-xs font-extrabold">🔌 Recharge / Bill reminder <span class="font-bold text-slate-400">(tap to switch on/off)</span></span></label>
                 </div>
               </fieldset>
             </div>
@@ -2709,7 +2707,7 @@
             dueTime: '10:00',
             repeat: 'daily',
             repeatUntil: '',
-            category: 'work',
+            category: 'personal',
             starred: true,
             completed: false,
             completedAt: null,
@@ -2814,7 +2812,7 @@
       if (!Array.isArray(list)) throw new Error('Not a task list');
       const safeId = v => typeof v === 'string' && /^[\w@.:=+\-]+$/.test(v);
       const clean = list.filter(t => t && typeof t === 'object').map(t => {
-        const cat = ['work', 'bill'].includes(t.category) ? t.category : 'personal';
+        const cat = t.category === 'bill' ? 'bill' : 'personal';
         const remindBefore = cat === 'bill' ? 1 : Math.max(0, Math.min(60, Number(t.remindBefore) || 0));
         return {
           ...t,
@@ -2983,7 +2981,7 @@
       if (event) event.stopPropagation();
       const task = tasks.find(t => t.id === id);
       if (!task) return;
-      task.category = task.category === 'personal' ? 'work' : task.category === 'work' ? 'bill' : 'personal';
+      task.category = task.category === 'bill' ? 'personal' : 'bill';
       task.remindBefore = task.category === 'bill' ? 1 : 0;
       markChanged(task);
       saveTasksToStorage();
@@ -3096,14 +3094,30 @@
 
     function closeAddTaskHub() { toggleAddTaskHub(false); }
 
+    // Recharge/Bill choice in the popup: null = auto-detect from the text, true/false = user's tap
+    let quickBillManual = null;
+    function quickIsBill(parsed) {
+      if (quickBillManual !== null) return quickBillManual;
+      return !!(parsed && parsed.category === 'bill');
+    }
+    function toggleQuickBill() {
+      const raw = document.getElementById('quick-task-input').value.trim();
+      const cur = quickIsBill(raw ? parseNaturalTaskText(raw) : null);
+      quickBillManual = !cur;
+      renderQuickParseChips();
+      const inp = document.getElementById('quick-task-input'); if (inp) inp.focus();
+    }
+    function resetQuickBill() { quickBillManual = null; }
+
     // Open the detailed form from the popup WITHOUT losing what was typed:
     // the typed text is parsed and carried into the form (title, date, time, repeat...).
     function openDetailsFromQuick(presetDate) {
       const inp = document.getElementById('quick-task-input');
       const raw = inp ? inp.value.trim() : '';
-      let prefill = presetDate ? { dueDate: presetDate } : null;
+      let prefill = (presetDate || quickBillManual) ? { dueDate: presetDate || '', category: quickBillManual ? 'bill' : 'personal' } : null;
       if (raw) {
         const parsed = parseNaturalTaskText(raw);
+        parsed.category = quickIsBill(parsed) ? 'bill' : 'personal';
         parsed.title = autoCorrectTaskGrammar(parsed.title) || raw;
         if (presetDate) parsed.dueDate = presetDate;
         parsed._detail = true;
@@ -3123,7 +3137,7 @@
       parsed.title = correctedTitle;
 
       if (parsed.dueDate && correctedTitle) {
-        const cat = parsed.category || 'personal';
+        const cat = quickIsBill(parsed) ? 'bill' : 'personal';
         const timesList = [parsed.dueTime || '', ...(parsed.extraTimes || [])];
         timesList.forEach(tm => {
           const newTask = {
@@ -3156,6 +3170,7 @@
         rollRecurringTasks();
         saveTasksToStorage();
         document.getElementById('quick-task-input').value = '';
+        resetQuickBill();
         renderQuickParseChips();
         closeAddTaskHub();
         renderAllViews();
@@ -3164,6 +3179,7 @@
           : `Scheduled: "${correctedTitle}" for ${formatFriendlyDate(parsed.dueDate)} ⚡`);
         return;
       }
+      parsed.category = quickIsBill(parsed) ? 'bill' : 'personal';
       closeAddTaskHub();
       openTaskModal(null, parsed);
     }
@@ -3171,6 +3187,12 @@
     function renderQuickParseChips() {
       const box = document.getElementById('quick-parse-chips');
       const raw = document.getElementById('quick-task-input').value.trim();
+      const tg = document.getElementById('qa-bill-toggle');
+      if (tg) {
+        const on = quickIsBill(raw ? parseNaturalTaskText(raw) : null);
+        tg.classList.toggle('on', on); tg.setAttribute('aria-pressed', String(on));
+        tg.querySelector('.qa-bill-state').textContent = on ? 'ON' : 'OFF';
+      }
       if (!raw) {
         box.classList.add('hidden');
         box.innerHTML = '';
@@ -3188,7 +3210,6 @@
         chips.push(`<span class="smart-chip px-2.5 py-0.5 rounded-full bg-indigo-50 text-plum">🔁 ${rLabel}</span>`);
       }
       if (p.repeatUntil) chips.push(`<span class="smart-chip px-2.5 py-0.5 rounded-full bg-rose-100 text-coral">🏁 Ends ${formatFriendlyDate(p.repeatUntil)}</span>`);
-      if (p.category === 'work') chips.push(`<span class="smart-chip px-2.5 py-0.5 rounded-full bg-sky-100 text-sky">💼 Work</span>`);
       if (p.category === 'bill') chips.push(`<span class="smart-chip px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">🔌 Recharge / Bill</span>`);
       
 
@@ -3216,7 +3237,7 @@
     }
 
     function setTaskType(type) {
-      const val = ['work', 'bill'].includes(type) ? type : 'personal';
+      const val = type === 'bill' ? 'bill' : 'personal';
       const inp = document.querySelector(`input[name="task-type"][value="${val}"]`);
       if (inp) inp.checked = true;
       handleCategoryChange();
@@ -3493,6 +3514,7 @@
           ? `Scheduled ${createdCount} task slots across selected hours & dates! 🚀`
           : 'New task scheduled! 🚀');
         if (modalFromQuickAdd) {
+          resetQuickBill();
           document.getElementById('quick-task-input').value = '';
           renderQuickParseChips();
         }
@@ -3628,8 +3650,7 @@
     // 6. RENDERING TASK CARDS, AUDIT DATA & TABS
     // =========================================================================
     const CATEGORY_STYLES = {
-      personal: { label: 'Personal', bg: 'bg-purple-100', text: 'text-purple-700', icon: '🏡' },
-      work:     { label: 'Work',     bg: 'bg-sky-100',    text: 'text-sky-700',    icon: '💼' },
+      personal: { label: 'Task', bg: 'bg-purple-100', text: 'text-purple-700', icon: '📝' },
       bill:     { label: 'Recharge/Bill', bg: 'bg-amber-100', text: 'text-amber-800', icon: '🔌' }
     };
 
@@ -4100,7 +4121,7 @@
     }
 
     const searchFilters = new Set();
-    const SF_GROUPS = { when: ['overdue', 'today', 'tomorrow', 'week'], cat: ['bill', 'work', 'personal'] };
+    const SF_GROUPS = { when: ['overdue', 'today', 'tomorrow', 'week'], cat: ['bill'] };
     function toggleSearchFilter(id) {
       if (searchFilters.has(id)) searchFilters.delete(id); else searchFilters.add(id);
       renderSearch();
@@ -4185,8 +4206,6 @@
     }
 
     function matchesTodayFilter(task) {
-      if (todayFilter === 'personal') return task.category === 'personal';
-      if (todayFilter === 'work') return task.category === 'work';
       if (todayFilter === 'bill') return task.category === 'bill';
       if (todayFilter === 'timed') return !!task.dueTime;
       return true;
@@ -4206,8 +4225,6 @@
       const setFilterCnt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
       setFilterCnt('filter-count-all', totalAttention);
       setFilterCnt('filter-count-timed', combinedOpen.filter(t => !!t.dueTime).length);
-      setFilterCnt('filter-count-personal', combinedOpen.filter(t => t.category === 'personal').length);
-      setFilterCnt('filter-count-work', combinedOpen.filter(t => t.category === 'work').length);
       setFilterCnt('filter-count-bill', combinedOpen.filter(t => t.category === 'bill').length);
       document.getElementById('badge-today-desktop').textContent = totalAttention;
       const mobileBadge = document.getElementById('badge-today-mobile');
@@ -4571,12 +4588,8 @@
       if (/#(?:bill|recharge)\b/i.test(text)) {
         category = 'bill';
         text = text.replace(/#(?:bill|recharge)\b/gi, '');
-      } else if (/#work\b/i.test(text)) {
-        category = 'work';
-        text = text.replace(/#work\b/gi, '');
-      } else if (/#personal\b/i.test(text)) {
-        category = 'personal';
-        text = text.replace(/#personal\b/gi, '');
+      } else if (/#(?:work|personal)\b/i.test(text)) {
+        text = text.replace(/#(?:work|personal)\b/gi, '');
       }
 
       const untilIsoMatch = text.match(/\b(?:until|till|ends?\s+on)\s+(\d{4}-\d{2}-\d{2})\b/i);
@@ -5128,7 +5141,7 @@
     }
 
     function deduplicateTasks(queueExtraGoogleDeletes = false) {
-      const richness = t => (t.repeat && t.repeat !== 'none' ? 4 : 0) + (t.dueTime ? 2 : 0) + (t.starred ? 1 : 0) + (t.category === 'work' ? 1 : 0);
+      const richness = t => (t.repeat && t.repeat !== 'none' ? 4 : 0) + (t.dueTime ? 2 : 0) + (t.starred ? 1 : 0);
       const ordered = [...tasks].sort((a, b) => richness(b) - richness(a));
 
       const byGoogleId = new Map();
@@ -5224,7 +5237,7 @@
 
       const extra = {};
       if (meta) {
-        const cat = ['work', 'bill'].includes(meta.c) ? meta.c : 'personal';
+        const cat = meta.c === 'bill' ? 'bill' : 'personal';
         extra.category = cat;
         extra.remindBefore = cat === 'bill' ? 1 : Math.max(0, Math.min(60, Number(meta.rb) || 0));
         
