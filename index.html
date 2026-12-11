@@ -357,6 +357,23 @@
     @keyframes nb-drift { 0% { transform: translate3d(-2%,-1%,0) scale(1); } 100% { transform: translate3d(2%,2%,0) scale(1.08); } }
     @keyframes nb-twinkle { 0% { opacity: .25; } 100% { opacity: .7; } }
     @keyframes nb-fade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+    /* Quick-add popup */
+    #quick-add-modal:not(.hidden) { display: flex; }
+    #quick-add-modal .qa-sheet { max-height: 92vh; overflow-y: auto; border: 2px solid var(--nb-line-strong, #e2e8f0); background: var(--nb-strong, #fff); }
+    #quick-add-modal:not(.hidden) .qa-sheet { animation: nb-sheet .28s cubic-bezier(.2,.9,.3,1.1) both; }
+    #quick-add-modal #quick-parse-chips:not(.hidden) { display: flex; }
+    #quick-add-modal #voice-status-banner:not(.hidden) { display: flex; }
+    @media (max-width: 639px) { #quick-add-modal .qa-sheet { border-radius: 28px 28px 0 0; padding-bottom: max(1rem, env(safe-area-inset-bottom)); } #quick-task-input { font-size: 16px; } }
+
+    /* Quick search filter chips */
+    .sf-chip { flex: 0 0 auto; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; cursor: pointer;
+      background: var(--nb-strong, #fff); color: inherit; border: 1.5px solid var(--nb-line-strong, #e2e8f0); transition: transform .15s, background .2s, box-shadow .2s; }
+    .sf-chip:hover { transform: translateY(-1px); }
+    .sf-chip:active { transform: scale(.94); }
+    .sf-chip.on { background: #6C5CE7; color: #fff; border-color: transparent; box-shadow: 0 6px 16px -8px rgba(108,92,231,.9); animation: nb-pop .22s ease; }
+    .sf-sep { flex: 0 0 1px; align-self: stretch; margin: 4px 2px; background: var(--nb-line-strong, #e2e8f0); }
+    @keyframes nb-pop { 0% { transform: scale(.88); } 60% { transform: scale(1.07); } 100% { transform: scale(1); } }
     @keyframes nb-sheet { from { opacity: 0; transform: translateY(36px) scale(.98); } to { opacity: 1; transform: none; } }
     @keyframes nb-shimmer { to { background-position: 200% center; } }
     @keyframes nb-float { 0%,100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-3px) rotate(3deg); } }
@@ -1134,44 +1151,40 @@
     }
 
   
-    /* ===== Enhanced UI-Friendly Filter Bar ===== */
+    /* ===== Single-Row Filter Bar (Text + Count on Same Row) ===== */
     #today-filter-bar {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      display: flex;
+      align-items: center;
       gap: 6px;
       padding: 6px;
-      border-radius: 22px;
+      border-radius: 20px;
       background: var(--nb-card);
       border: 1px solid var(--nb-line-strong);
       box-shadow: var(--nb-shadow);
       backdrop-filter: blur(16px) saturate(1.3);
       -webkit-backdrop-filter: blur(16px) saturate(1.3);
+      overflow-x: auto;
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    #today-filter-bar::-webkit-scrollbar {
+      display: none;
     }
     #today-filter-bar .today-filter-btn {
-      display: flex;
-      flex-direction: column;
+      flex: 1 0 auto;
+      display: inline-flex;
+      flex-direction: row;
       align-items: center;
       justify-content: center;
-      gap: 2px;
-      min-height: 50px;
-      padding: 6px 4px;
-      border-radius: 16px;
+      gap: 5px;
+      white-space: nowrap;
+      min-height: 38px;
+      padding: 6px 10px;
+      border-radius: 14px;
       border: 1px solid transparent;
       font-weight: 800;
-      line-height: 1.15;
+      line-height: 1;
       transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, color 0.2s ease;
-    }
-    @media (min-width: 640px) {
-      #today-filter-bar {
-        gap: 8px;
-        padding: 7px;
-      }
-      #today-filter-bar .today-filter-btn {
-        flex-direction: row;
-        gap: 6px;
-        min-height: 42px;
-        padding: 8px 10px;
-      }
     }
     #today-filter-bar .today-filter-btn:hover:not(.is-selected) {
       background: rgba(94, 156, 134, 0.10);
@@ -1184,41 +1197,30 @@
       background: var(--nb-grad);
       color: #ffffff !important;
       border-color: rgba(255, 255, 255, 0.22);
-      box-shadow: 0 8px 20px -8px var(--nb-glow);
-    }
-    #today-filter-bar .filter-top-row {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
+      box-shadow: 0 6px 16px -6px var(--nb-glow);
     }
     #today-filter-bar .filter-icon {
-      font-size: 14px;
+      font-size: 13px;
       line-height: 1;
     }
     #today-filter-bar .filter-label {
-      font-size: 11px;
+      font-size: 12px;
       letter-spacing: -0.01em;
       white-space: nowrap;
     }
-    @media (min-width: 640px) {
-      #today-filter-bar .filter-label {
-        font-size: 12.5px;
-      }
-    }
     #today-filter-bar .filter-count {
-      font-size: 10px;
+      font-size: 10.5px;
       font-weight: 900;
-      padding: 1px 6px;
+      padding: 2px 6px;
       border-radius: 999px;
-      background: rgba(94, 156, 134, 0.16);
+      background: rgba(94, 156, 134, 0.18);
       color: var(--nb-ink);
-      line-height: 1.3;
+      line-height: 1.1;
     }
     #today-filter-bar .today-filter-btn.is-selected .filter-count {
-      background: rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.26);
       color: #ffffff;
     }
-
   </style>
 </head>
 <body class="bg-dots min-h-screen pb-28 sm:pb-12">
@@ -1341,50 +1343,28 @@
     <section id="search-section" class="mb-4">
       <div id="search-box" class="bg-white rounded-2xl border-2 border-slate-200 flex items-center gap-2 px-3 py-2">
         <i class="ph-bold ph-magnifying-glass text-lg text-plum"></i>
-        <input id="task-search" type="search" oninput="renderSearch()" placeholder="Search tasks…" aria-label="Search tasks"
+        <input id="task-search" type="search" oninput="renderSearch()" onkeydown="if(event.key==='Escape'){clearSearch();this.blur();}" placeholder="Search tasks…" aria-label="Search tasks"
           class="w-full bg-transparent text-sm font-bold text-ink placeholder-slate-400 focus:outline-none" />
         <span id="search-kbd-hint" class="kbd-hint hidden sm:inline-block" title="Press / to search">/</span>
         <button id="btn-search-clear" onclick="clearSearch()" aria-label="Clear search" class="hidden text-xs font-extrabold text-coral">Clear</button>
       </div>
-    </section>
-
-    <!-- Quick Add + Smart Live NLP Preview + Voice Bar -->
-    <section id="quick-add-section" class="mb-6">
-      <div class="bg-white rounded-3xl p-2.5 border-2 border-slate-200 shadow-card flex items-center gap-2 focus-within:border-plum transition-colors">
-        <button onclick="openTaskModal()" title="Full Task Options"
-          class="btn-bouncy w-11 h-11 rounded-2xl bg-plum text-white flex items-center justify-center shrink-0 shadow-playful-sm">
-          <i class="ph-bold ph-plus text-xl"></i>
-        </button>
-
-        <input id="quick-task-input" type="text" placeholder="Try: 'Jio recharge every 28 days #recharge'"
-          oninput="renderQuickParseChips()"
-          onkeydown="if(event.key === 'Enter') handleQuickAdd()"
-          class="w-full min-w-0 bg-transparent text-sm sm:text-base font-bold text-ink placeholder-slate-400 focus:outline-none px-1" />
-
-        <!-- Voice Add Button -->
-        <button id="btn-voice-quick" onclick="startVoiceInput('quick')" title="Speak to Add Task"
-          class="btn-bouncy relative w-11 h-11 rounded-2xl bg-peach text-coral hover:bg-coral hover:text-white flex items-center justify-center shrink-0 transition-colors">
-          <i class="ph-bold ph-microphone text-xl"></i>
-        </button>
-
-        <!-- Quick Submit Button -->
-        <button onclick="handleQuickAdd()"
-          aria-label="Add task" class="btn-bouncy px-3 sm:px-4 h-11 rounded-2xl bg-mint text-ink font-extrabold text-sm shrink-0 shadow-playful-sm flex items-center gap-1">
-          <span class="hidden sm:inline">Add</span>
-          <i class="ph-bold ph-paper-plane-right"></i>
-        </button>
-      </div>
-
-      <!-- Live Smart Auto-Detection Chips -->
-      <div id="quick-parse-chips" class="hidden mt-2 px-2 flex flex-wrap items-center gap-1.5 text-[11px] font-extrabold"></div>
-
-      <div id="voice-status-banner" class="hidden mt-2 px-4 py-2 rounded-2xl bg-coral/10 border border-coral/30 text-coral text-xs font-extrabold flex items-center justify-between">
-        <span class="flex items-center gap-2"><i class="ph-fill ph-waveform animate-pulse text-base"></i> <span id="voice-status-text">Listening... Speak your task, date, time or repeat!</span></span>
-        <button onclick="stopVoiceInput()" class="underline">Stop</button>
+      <!-- One-tap quick filters (combine with text; no extra screens) -->
+      <div id="search-chips" class="no-scrollbar flex items-center gap-1.5 overflow-x-auto mt-2 pb-1" role="group" aria-label="Quick filters">
+        <button type="button" data-sf="overdue" onclick="toggleSearchFilter('overdue')" class="sf-chip">⚠️ Overdue</button>
+        <button type="button" data-sf="today" onclick="toggleSearchFilter('today')" class="sf-chip">☀️ Today</button>
+        <button type="button" data-sf="tomorrow" onclick="toggleSearchFilter('tomorrow')" class="sf-chip">🌅 Tomorrow</button>
+        <button type="button" data-sf="week" onclick="toggleSearchFilter('week')" class="sf-chip">📆 7 days</button>
+        <span class="sf-sep"></span>
+        <button type="button" data-sf="bill" onclick="toggleSearchFilter('bill')" class="sf-chip">🔌 Bills</button>
+        <button type="button" data-sf="work" onclick="toggleSearchFilter('work')" class="sf-chip">💼 Work</button>
+        <button type="button" data-sf="personal" onclick="toggleSearchFilter('personal')" class="sf-chip">🏠 Personal</button>
+        <span class="sf-sep"></span>
+        <button type="button" data-sf="starred" onclick="toggleSearchFilter('starred')" class="sf-chip">⭐ Starred</button>
+        <button type="button" data-sf="repeat" onclick="toggleSearchFilter('repeat')" class="sf-chip">🔁 Repeating</button>
+        <button type="button" data-sf="nodate" onclick="toggleSearchFilter('nodate')" class="sf-chip">No date</button>
+        <button type="button" data-sf="done" onclick="toggleSearchFilter('done')" class="sf-chip">✅ Done</button>
       </div>
     </section>
-
-
 
     <section id="search-results" class="swipe-carousel hidden space-y-3" aria-live="polite"></section>
 
@@ -1418,27 +1398,32 @@
         </div>
       </button>
 
-      <!-- Quick Category & Due Filter Bar on Today -->
+      <!-- Quick Category & Due Filter Bar on Today (Single Row: Icon + Text + Count) -->
       <div id="today-filter-bar" role="tablist" aria-label="Filter today and overdue tasks">
         <button type="button" role="tab" aria-selected="true" onclick="setTodayFilter('all')" data-today-filter="all" class="today-filter-btn is-selected">
-          <span class="filter-top-row"><span class="filter-icon">✨</span><span id="filter-count-all" class="filter-count">0</span></span>
+          <span class="filter-icon">✨</span>
           <span class="filter-label">All</span>
+          <span id="filter-count-all" class="filter-count">0</span>
         </button>
         <button type="button" role="tab" aria-selected="false" onclick="setTodayFilter('timed')" data-today-filter="timed" class="today-filter-btn text-slate-600">
-          <span class="filter-top-row"><span class="filter-icon">⏰</span><span id="filter-count-timed" class="filter-count">0</span></span>
+          <span class="filter-icon">⏰</span>
           <span class="filter-label">Timed</span>
+          <span id="filter-count-timed" class="filter-count">0</span>
         </button>
         <button type="button" role="tab" aria-selected="false" onclick="setTodayFilter('personal')" data-today-filter="personal" class="today-filter-btn text-slate-600">
-          <span class="filter-top-row"><span class="filter-icon">🏡</span><span id="filter-count-personal" class="filter-count">0</span></span>
+          <span class="filter-icon">🏡</span>
           <span class="filter-label">Personal</span>
+          <span id="filter-count-personal" class="filter-count">0</span>
         </button>
         <button type="button" role="tab" aria-selected="false" onclick="setTodayFilter('work')" data-today-filter="work" class="today-filter-btn text-slate-600">
-          <span class="filter-top-row"><span class="filter-icon">💼</span><span id="filter-count-work" class="filter-count">0</span></span>
+          <span class="filter-icon">💼</span>
           <span class="filter-label">Work</span>
+          <span id="filter-count-work" class="filter-count">0</span>
         </button>
         <button type="button" role="tab" aria-selected="false" onclick="setTodayFilter('bill')" data-today-filter="bill" class="today-filter-btn text-slate-600">
-          <span class="filter-top-row"><span class="filter-icon">🔌</span><span id="filter-count-bill" class="filter-count">0</span></span>
-          <span class="filter-label">Bill/Recharge</span>
+          <span class="filter-icon">🔌</span>
+          <span class="filter-label">Recharge/Bill</span>
+          <span id="filter-count-bill" class="filter-count">0</span>
         </button>
       </div>
 
@@ -1807,6 +1792,52 @@
     </section>
 
   </main>
+
+  <!-- Floating Plus (+) Action Button -->
+  <!-- Quick Add popup (opened by the + button or N) -->
+  <div id="quick-add-modal" class="fixed inset-0 z-50 hidden bg-ink/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+    role="dialog" aria-modal="true" aria-labelledby="quick-add-title" onclick="if(event.target===this) closeAddTaskHub()">
+    <div class="qa-sheet w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-4 sm:p-5 space-y-3 shadow-xl">
+      <div class="flex items-center justify-between gap-2">
+        <h2 id="quick-add-title" class="font-display text-lg font-extrabold text-ink flex items-center gap-2">
+          <span class="w-9 h-9 rounded-2xl bg-plum text-white flex items-center justify-center"><i class="ph-bold ph-plus text-lg"></i></span>
+          Add New Task
+        </h2>
+        <button type="button" onclick="closeAddTaskHub()" aria-label="Close" class="btn-bouncy w-9 h-9 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center"><i class="ph-bold ph-x"></i></button>
+      </div>
+      <div class="flex items-center gap-2 bg-cream rounded-2xl p-2 border border-slate-200 focus-within:border-plum">
+        <input id="quick-task-input" type="text" autocomplete="off" placeholder="Smart schedule: e.g. 'Gym today at 7am, 6pm every day'"
+          oninput="renderQuickParseChips()"
+          onkeydown="if(event.key === 'Enter') handleQuickAdd()"
+          class="w-full min-w-0 bg-transparent text-sm font-bold text-ink placeholder-slate-400 focus:outline-none px-2" />
+        <button type="button" id="btn-voice-quick" onclick="startVoiceInput('quick')" title="Instant Voice Add" aria-label="Voice Add Task"
+          class="btn-bouncy w-10 h-10 rounded-xl bg-peach text-coral flex items-center justify-center shrink-0"><i class="ph-bold ph-microphone text-lg"></i></button>
+        <button type="button" onclick="handleQuickAdd()" aria-label="Schedule task"
+          class="btn-bouncy px-3.5 h-10 rounded-xl bg-mint text-ink font-extrabold text-xs shrink-0 shadow-playful-sm flex items-center gap-1">
+          <span>Schedule</span><i class="ph-bold ph-paper-plane-right"></i>
+        </button>
+      </div>
+      <div id="quick-parse-chips" class="hidden px-1 flex flex-wrap items-center gap-1.5 text-[11px] font-extrabold"></div>
+      <div id="voice-status-banner" class="hidden px-4 py-2 rounded-2xl bg-coral/10 border border-coral/30 text-coral text-xs font-extrabold flex items-center justify-between">
+        <span class="flex items-center gap-2"><i class="ph-fill ph-waveform animate-pulse text-base"></i> <span id="voice-status-text">Listening... Speak your task, date, time or repeat!</span></span>
+        <button type="button" onclick="stopVoiceInput()" class="underline">Stop</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+        <button type="button" onclick="closeAddTaskHub(); openTaskModal(null, { dueDate: getTodayISO() })"
+          class="btn-bouncy inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-100 text-amber-800 text-xs font-extrabold"><span>⚡ Smart Today</span></button>
+        <button type="button" onclick="closeAddTaskHub(); openTaskModal(null, { dueDate: getTomorrowISO() })"
+          class="btn-bouncy inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-100 text-sky text-xs font-extrabold"><span>📅 Tomorrow</span></button>
+        <button type="button" onclick="closeAddTaskHub(); openTaskModal()"
+          class="btn-bouncy inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-plum text-white text-xs font-extrabold ml-auto">
+          <i class="ph-bold ph-plus-circle text-sm"></i><span>Full Schedule Options…</span></button>
+      </div>
+    </div>
+  </div>
+
+  <button type="button" onclick="openAddTaskHubAndFocus()" title="Add New Task (N)" aria-label="Add New Task" aria-haspopup="dialog"
+    class="btn-bouncy fixed right-4 bottom-24 sm:bottom-6 z-40 w-13 h-13 w-14 h-14 rounded-full bg-plum text-white shadow-xl flex items-center justify-center border-2 border-white/25 hover:scale-105 transition-transform">
+    <i class="ph-bold ph-plus text-2xl"></i>
+  </button>
 
   <!-- Mobile Bottom Navigation Bar -->
   <nav class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t-2 border-amber-100 px-1.5 py-1.5 flex items-center justify-around shadow-lg">
@@ -2728,21 +2759,18 @@
     // =========================================================================
     function switchTab(tabName) {
       activeTab = tabName;
-      document.getElementById('task-search').value = '';
-      document.getElementById('btn-search-clear').classList.add('hidden');
-      document.getElementById('search-results').classList.add('hidden');
+      if (!['today', 'all'].includes(tabName)) {
+        document.getElementById('task-search').value = '';
+        searchFilters.clear();
+        document.getElementById('btn-search-clear').classList.add('hidden');
+        document.getElementById('search-results').classList.add('hidden');
+      }
       document.getElementById('search-section').classList.toggle('hidden', !['today', 'all'].includes(tabName));
 
       document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
       const targetView = document.getElementById(`tab-${tabName}`);
       if (targetView) targetView.classList.remove('hidden');
-
-      const quickAdd = document.getElementById('quick-add-section');
-      if (['today', 'all'].includes(tabName)) {
-        quickAdd.classList.remove('hidden');
-      } else {
-        quickAdd.classList.add('hidden');
-      }
+      renderSearch();
 
       document.querySelectorAll('.nav-tab-btn').forEach(btn => {
         if (btn.dataset.tab === tabName) {
@@ -2801,7 +2829,6 @@
           repeatUntil: /^\d{4}-\d{2}-\d{2}$/.test(t.repeatUntil) ? t.repeatUntil : '',
           category: cat,
           remindBefore,
-          starred: !!t.
           subtasks: Array.isArray(t.subtasks)
             ? t.subtasks.filter(s => s && typeof s.text === 'string' && s.text.trim()).map(s => ({ text: String(s.text).trim(), done: !!s.done }))
             : [],
@@ -3053,6 +3080,23 @@
       renderAllViews();
     }
 
+    function toggleAddTaskHub(forceOpen = null) {
+      const m = document.getElementById('quick-add-modal');
+      if (!m) return;
+      const shouldOpen = forceOpen !== null ? !!forceOpen : m.classList.contains('hidden');
+      m.classList.toggle('hidden', !shouldOpen);
+      if (shouldOpen) {
+        const inp = document.getElementById('quick-task-input');
+        if (inp) setTimeout(() => inp.focus(), 60);
+      } else {
+        if (typeof stopVoiceInput === 'function') stopVoiceInput();
+      }
+    }
+
+    function closeAddTaskHub() { toggleAddTaskHub(false); }
+
+    function openAddTaskHubAndFocus() { toggleAddTaskHub(true); }
+
     function handleQuickAdd() {
       const rawText = document.getElementById('quick-task-input').value.trim();
       if (!rawText) return;
@@ -3095,12 +3139,14 @@
         saveTasksToStorage();
         document.getElementById('quick-task-input').value = '';
         renderQuickParseChips();
+        closeAddTaskHub();
         renderAllViews();
         showToast(timesList.length > 1
           ? `Scheduled "${correctedTitle}" at ${timesList.length} time slots for ${formatFriendlyDate(parsed.dueDate)} ⚡`
           : `Scheduled: "${correctedTitle}" for ${formatFriendlyDate(parsed.dueDate)} ⚡`);
         return;
       }
+      closeAddTaskHub();
       openTaskModal(null, parsed);
     }
 
@@ -4034,34 +4080,69 @@
       document.getElementById('week-task-list').innerHTML = `<div class="flex items-center justify-between"><h3 class="font-extrabold text-ink">${fmt(selectedWeekDate)} · ${new Date(selectedWeekDate+'T12:00:00').toLocaleDateString(undefined,{weekday:'long'})}</h3><button onclick="openTaskModal(null,{dueDate:'${selectedWeekDate}'})" class="text-xs font-extrabold text-plum">+ Add task</button></div>` + (list.length?list.map(t=>createTaskCardHTML(t,false)).join(''):'<div class="rounded-3xl border-2 border-dashed border-slate-300 p-6 text-center text-slate-500 font-bold">🌱 Nothing planned yet. Enjoy the breathing room or add a task!</div>');
     }
 
+    const searchFilters = new Set();
+    const SF_GROUPS = { when: ['overdue', 'today', 'tomorrow', 'week'], cat: ['bill', 'work', 'personal'] };
+    function toggleSearchFilter(id) {
+      if (searchFilters.has(id)) searchFilters.delete(id); else searchFilters.add(id);
+      renderSearch();
+    }
+    function taskPassesFilters(t, today) {
+      const f = searchFilters;
+      const done = f.has('done');
+      if (done ? !t.completed : t.completed) return false;
+      const when = SF_GROUPS.when.filter(k => f.has(k));
+      if (when.length) {
+        const d = t.dueDate || '';
+        const ok = when.some(k => k === 'overdue' ? (d && d < today)
+          : k === 'today' ? d === today
+          : k === 'tomorrow' ? d === getTomorrowISO()
+          : (d >= today && d <= addDaysISO(today, 7)));
+        if (!ok) return false;
+      }
+      const cats = SF_GROUPS.cat.filter(k => f.has(k));
+      if (cats.length && !cats.includes(t.category || 'personal')) return false;
+      if (f.has('starred') && !t.starred) return false;
+      if (f.has('repeat') && !(t.repeat && t.repeat !== 'none')) return false;
+      if (f.has('nodate') && t.dueDate) return false;
+      return true;
+    }
     function renderSearch() {
       const query = document.getElementById('task-search').value.trim().toLowerCase();
       const box = document.getElementById('search-results');
-      const searching = !!query && ['today', 'all'].includes(activeTab);
+      const hasFilters = searchFilters.size > 0;
+      const searching = (!!query || hasFilters) && ['today', 'all'].includes(activeTab);
+      document.querySelectorAll('#search-chips .sf-chip').forEach(c => {
+        const on = searchFilters.has(c.dataset.sf);
+        c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on));
+      });
       box.classList.toggle('hidden', !searching);
-      document.getElementById('btn-search-clear').classList.toggle('hidden', !query);
+      document.getElementById('btn-search-clear').classList.toggle('hidden', !(query || hasFilters));
       const view = document.getElementById(`tab-${activeTab}`);
       if (view) view.classList.toggle('hidden', searching);
       if (!searching) { box.innerHTML = ''; return; }
 
-      const words = query.split(/\s+/);
+      const words = query ? query.split(/\s+/) : [];
       const today = getTodayISO();
       const matched = tasks.filter(t => {
+        if (hasFilters ? !taskPassesFilters(t, today) : false) return false;
+        if (!words.length) return true;
         const hay = [t.title, t.notes, t.category === 'bill' ? 'bill recharge' : t.category, t.starred ? 'star starred priority' : '', t.repeat === 'none' ? '' : t.repeat, t.dueDate, t.repeatUntil || '',
           formatFriendlyDate(t.dueDate), t.googleListName || '', t.completed ? 'completed done' : ''].join(' ').toLowerCase();
         return words.every(w => hay.includes(w));
-      }).sort((a, b) => (a.completed - b.completed) || (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
+      }).sort((x, y) => (x.completed - y.completed) || (x.dueDate || '9999').localeCompare(y.dueDate || '9999'));
 
-      const found = collapseSeriesForSearch(matched);
+      const dateScoped = ['overdue', 'today', 'tomorrow', 'week'].some(k => searchFilters.has(k));
+      const found = dateScoped ? matched : collapseSeriesForSearch(matched);
       const hiddenCount = matched.length - found.length;
       box.innerHTML = `<p class="text-xs font-extrabold text-slate-500 px-1">${found.length} task(s) found${hiddenCount ? ` · ${hiddenCount} other repeat entries hidden` : ''}</p>` +
         (found.length
           ? found.map(t => createTaskCardHTML(t, !t.completed && !!t.dueDate && t.dueDate < today)).join('')
-          : '<div class="bg-white/80 rounded-3xl p-6 border-2 border-dashed text-center font-bold text-slate-500">🔍 No matching tasks. Try a shorter word.</div>');
+          : '<div class="bg-white/80 rounded-3xl p-6 border-2 border-dashed text-center font-bold text-slate-500">🔍 No matching tasks. Try a shorter word or clear a filter.</div>');
     }
 
     function clearSearch() {
       document.getElementById('task-search').value = '';
+      searchFilters.clear();
       renderSearch();
     }
 
@@ -6243,9 +6324,9 @@
         const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || (e.target && e.target.isContentEditable);
 
         if (e.key === 'Escape') {
-          ['delete-modal', 'reminder-alert-modal', 'task-modal', 'note-modal', 'sync-modal', 'backup-modal'].forEach(id => {
+          ['delete-modal', 'reminder-alert-modal', 'task-modal', 'note-modal', 'sync-modal', 'backup-modal', 'quick-add-modal'].forEach(id => {
             const el = document.getElementById(id);
-            if (el && !el.classList.contains('hidden')) el.classList.add('hidden');
+            if (el && !el.classList.contains('hidden')) { el.classList.add('hidden'); if (id === 'quick-add-modal') stopVoiceInput(); }
           });
           return;
         }
@@ -6259,11 +6340,8 @@
             searchInput.focus();
           }
         } else if (e.key === 'n' || e.key === 'N') {
-          const quickInput = document.getElementById('quick-task-input');
-          if (quickInput && ['today', 'all'].includes(activeTab)) {
-            e.preventDefault();
-            quickInput.focus();
-          }
+          e.preventDefault();
+          toggleAddTaskHub(true);
         }
       });
     })();
