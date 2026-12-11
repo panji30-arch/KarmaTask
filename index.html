@@ -1845,6 +1845,8 @@
 
   <!-- Mobile Bottom Navigation: primary destinations + compact More menu -->
   <div id="mobile-more-menu" class="hidden sm:hidden fixed bottom-[68px] right-3 z-40 w-52 rounded-2xl border border-slate-200 bg-white/95 backdrop-blur-xl shadow-2xl p-2" role="menu" aria-label="More destinations">
+    <button role="menuitem" onclick="openSmartReschedule();toggleMobileMore(false)" class="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold text-ink hover:bg-amber-50"><i class="ph-bold ph-calendar-check text-lg text-mint"></i> Smart reschedule</button>
+    <button role="menuitem" onclick="openAIAssistant();toggleMobileMore(false)" class="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold text-ink hover:bg-amber-50"><i class="ph-bold ph-sparkle text-lg text-plum"></i> AI task assistant</button>
     <button role="menuitem" onclick="switchTab('birthdays');toggleMobileMore(false)" class="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold text-ink hover:bg-amber-50"><i class="ph-bold ph-cake text-lg text-coral"></i> Birthdays</button>
     <button role="menuitem" onclick="switchTab('stats');toggleMobileMore(false)" class="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold text-ink hover:bg-amber-50"><i class="ph-bold ph-chart-polar text-lg text-plum"></i> Stats</button>
     <button role="menuitem" onclick="switchTab('geeta');toggleMobileMore(false)" class="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-bold text-ink hover:bg-amber-50"><i class="ph-bold ph-book-open-text text-lg text-sky"></i> Daily Geeta</button>
@@ -2198,6 +2200,27 @@
         <button type="button" onclick="performDelete('single')" class="btn-bouncy w-full py-3 rounded-2xl bg-coral text-white font-extrabold">Delete task</button>
       </div>
       <button type="button" onclick="closeDeleteModal()" class="w-full py-2.5 rounded-2xl bg-slate-100 text-slate-600 text-sm font-extrabold">Cancel</button>
+    </div>
+  </div>
+
+
+  <!-- SMART RESCHEDULING -->
+  <div id="smart-reschedule-modal" class="fixed inset-0 z-[70] hidden bg-ink/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="smart-reschedule-title">
+    <div class="bg-cream w-full max-w-xl max-h-[88vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3"><div><p class="text-[10px] uppercase tracking-widest font-black text-mint">Schedule helper</p><h3 id="smart-reschedule-title" class="text-xl font-extrabold text-ink">Smart rescheduling</h3><p class="text-xs text-slate-500 mt-1">Review overdue tasks and spread them over the next 7 days. Nothing changes until you apply.</p></div><button onclick="closeSmartReschedule()" class="text-slate-500 text-xl" aria-label="Close">✕</button></div>
+      <div id="smart-reschedule-list" class="space-y-2"></div>
+      <div class="flex gap-2"><button onclick="closeSmartReschedule()" class="flex-1 py-3 rounded-2xl bg-slate-100 text-slate-600 text-sm font-extrabold">Cancel</button><button onclick="applySmartReschedule()" class="flex-1 py-3 rounded-2xl bg-mint text-ink text-sm font-extrabold">Apply selected</button></div>
+    </div>
+  </div>
+  <!-- AI-STYLE TASK ASSISTANT -->
+  <div id="ai-assistant-modal" class="fixed inset-0 z-[70] hidden bg-ink/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="ai-assistant-title">
+    <div class="bg-cream w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3"><div><p class="text-[10px] uppercase tracking-widest font-black text-plum">Task planning helper</p><h3 id="ai-assistant-title" class="text-xl font-extrabold text-ink">AI task assistant</h3><p class="text-xs text-slate-500 mt-1">Describe a task naturally, or ask for a quick plan of your day.</p></div><button onclick="closeAIAssistant()" class="text-slate-500 text-xl" aria-label="Close">✕</button></div>
+      <textarea id="ai-assistant-prompt" rows="3" class="w-full rounded-2xl border-2 border-slate-200 bg-white p-3 text-sm outline-none focus:border-plum" placeholder="e.g. Prepare for Monday's client presentation tomorrow at 10am"></textarea>
+      <div class="flex flex-wrap gap-2"><button onclick="setAIPrompt('Plan my day')" class="px-3 py-1.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Plan my day</button><button onclick="setAIPrompt('Break down a work project due Friday')" class="px-3 py-1.5 rounded-full bg-sky-100 text-sky-800 text-xs font-bold">Break down a project</button><button onclick="setAIPrompt('Study for my exam tomorrow')" class="px-3 py-1.5 rounded-full bg-violet-100 text-violet-800 text-xs font-bold">Plan study</button></div>
+      <div id="ai-assistant-result" class="hidden rounded-2xl border border-slate-200 bg-white p-3 space-y-2"></div>
+      <div class="flex gap-2"><button onclick="closeAIAssistant()" class="flex-1 py-3 rounded-2xl bg-slate-100 text-slate-600 text-sm font-extrabold">Close</button><button onclick="runAIAssistant()" class="flex-1 py-3 rounded-2xl bg-plum text-white text-sm font-extrabold">Create plan</button></div>
+      <p class="text-[10px] text-slate-400">Runs locally in this app using rules and your saved tasks; it does not send your data to an AI service.</p>
     </div>
   </div>
 
@@ -6402,6 +6425,64 @@
 
     
     switchTab('today');
+
+    // SMART RESCHEDULING: transparent date-only suggestions; user approves each move.
+    let smartRescheduleDraft = [];
+    function openSmartReschedule() {
+      const today = getTodayISO();
+      const overdue = tasks.filter(t => !t.completed && t.dueDate && t.dueDate < today)
+        .sort((a,b) => Number(!!b.starred)-Number(!!a.starred) || Number(b.category==='bill')-Number(a.category==='bill') || a.dueDate.localeCompare(b.dueDate));
+      const counts = Array.from({length:7}, (_,i) => tasks.filter(t => !t.completed && t.dueDate === addDaysISO(today,i)).length);
+      smartRescheduleDraft = overdue.map((task, i) => {
+        let day = i % 7;
+        for (let tries=0; tries<7 && counts[day]>=3; tries++) day=(day+1)%7;
+        counts[day]++;
+        return { id: task.id, date: addDaysISO(today,day), selected: true };
+      });
+      const list = document.getElementById('smart-reschedule-list');
+      if (!overdue.length) list.innerHTML='<div class="rounded-2xl bg-white p-4 text-sm font-semibold text-slate-500">No overdue open tasks. You are up to date! 🎉</div>';
+      else list.innerHTML = overdue.map((t,i)=>`<label class="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-3"><input type="checkbox" class="mt-1 accent-mint" ${smartRescheduleDraft[i].selected?'checked':''} onchange="smartRescheduleDraft[${i}].selected=this.checked"><span class="min-w-0 flex-1"><span class="block text-sm font-extrabold text-ink">${escapeHTML(t.title)}</span><span class="block text-[11px] text-slate-500">Was due ${formatFriendlyDate(t.dueDate)}${t.starred?' · Pinned':''}${t.category==='bill'?' · Bill':''}</span><span class="block text-xs font-bold text-mint mt-1">Suggested: ${formatFriendlyDate(smartRescheduleDraft[i].date)}</span></span></label>`).join('');
+      document.getElementById('smart-reschedule-modal').classList.remove('hidden');
+    }
+    function closeSmartReschedule(){ document.getElementById('smart-reschedule-modal').classList.add('hidden'); }
+    function applySmartReschedule(){
+      let moved=0;
+      smartRescheduleDraft.filter(x=>x.selected).forEach(x=>{ const t=tasks.find(v=>v.id===x.id); if(!t||t.completed)return; const old=t.dueDate; if(old===x.date)return; delete t.repeatDay; t.dueDate=x.date; recordMove(t,old,x.date); markChanged(t); skipPastReminder(t); pushTaskToGoogle(t); moved++; });
+      saveTasksToStorage(); renderAllViews(); closeSmartReschedule(); showToast(moved?`Rescheduled ${moved} task${moved===1?'':'s'} 📅`:'No tasks moved');
+    }
+
+    // LOCAL AI-STYLE ASSISTANT: uses the app's natural-language parser, no external AI/API.
+    let aiAssistantDraft = null;
+    function openAIAssistant(){ document.getElementById('ai-assistant-modal').classList.remove('hidden'); document.getElementById('ai-assistant-prompt').focus(); }
+    function closeAIAssistant(){ document.getElementById('ai-assistant-modal').classList.add('hidden'); aiAssistantDraft=null; }
+    function setAIPrompt(v){ document.getElementById('ai-assistant-prompt').value=v; }
+    function runAIAssistant(){
+      const raw=document.getElementById('ai-assistant-prompt').value.trim();
+      const out=document.getElementById('ai-assistant-result'); out.classList.remove('hidden');
+      if(!raw){out.innerHTML='<p class="text-sm text-rose-600 font-bold">Describe a task or choose an example first.</p>';return;}
+      if(/plan\s+my\s+day|organize\s+my\s+day|what\s+should\s+i\s+do/i.test(raw)){
+        const pending=tasks.filter(t=>!t.completed).sort((a,b)=>Number(!!b.starred)-Number(!!a.starred)||(a.dueDate||'9999').localeCompare(b.dueDate||'9999')).slice(0,8);
+        aiAssistantDraft={kind:'day',items:pending};
+        out.innerHTML='<p class="text-sm font-extrabold text-ink">Suggested priority order</p>'+(pending.length?pending.map((t,i)=>`<p class="text-xs text-slate-600">${i+1}. ${escapeHTML(t.title)}${t.dueDate?' · '+formatFriendlyDate(t.dueDate):''}</p>`).join(''):'<p class="text-xs text-slate-500">No open tasks found.</p>')+'<p class="text-[10px] text-slate-400 mt-2">Based on pinned status and due dates in your task list.</p>';
+        return;
+      }
+      const parsed=parseNaturalTaskText(raw);
+      const lower=raw.toLowerCase();
+      let steps=[];
+      if(/project|presentation|prepare|organize|launch|build|create/.test(lower)) steps=['Define the outcome and requirements','Gather the information or materials','Complete the main work','Review and make final changes'];
+      else if(/study|exam|learn|revision|revise/.test(lower)) steps=['Gather notes and study materials','Review the key topics','Practice with questions','Review anything you missed'];
+      else if(/clean|declutter|organize/.test(lower)) steps=['Gather supplies','Sort and prioritize the work','Complete the main task','Put things away and check the result'];
+      const priority=/urgent|high priority|important|asap/i.test(raw);
+      aiAssistantDraft={kind:'task',title:parsed.title,dueDate:parsed.dueDate||getTodayISO(),dueTime:parsed.dueTime||'',category:parsed.category||'personal',repeat:parsed.repeat||'none',repeatInterval:parsed.repeatInterval||1,repeatUnit:parsed.repeatUnit||'days',repeatUntil:parsed.repeatUntil||'',remindBefore:parsed.remindBefore||0,starred:priority,subtasks:steps};
+      out.innerHTML=`<p class="text-sm font-extrabold text-ink">Task preview</p><p class="text-sm">${escapeHTML(aiAssistantDraft.title)}</p><p class="text-xs text-slate-500">${formatFriendlyDate(aiAssistantDraft.dueDate)}${aiAssistantDraft.dueTime?' · '+aiAssistantDraft.dueTime:''} · ${aiAssistantDraft.category}${priority?' · High priority':''}</p>${steps.length?'<p class="text-xs font-bold text-slate-600 mt-2">Suggested steps</p>'+steps.map((x,i)=>`<p class="text-xs text-slate-500">${i+1}. ${escapeHTML(x)}</p>`).join(''):''}<button onclick="addAIAssistantTask()" class="w-full mt-2 py-2.5 rounded-xl bg-mint text-ink text-xs font-extrabold">Add this task</button>`;
+    }
+    function addAIAssistantTask(){
+      const d=aiAssistantDraft; if(!d||d.kind!=='task')return;
+      const t={id:newId(),title:d.title,notes:'',subtasks:d.subtasks.map(text=>({text,done:false})),dueDate:d.dueDate,dueTime:d.dueTime,repeat:d.repeat,repeatInterval:d.repeatInterval,repeatUnit:d.repeatUnit,repeatUntil:d.repeatUntil,category:d.category,remindBefore:d.remindBefore,starred:d.starred,completed:false,completedAt:null,createdAt:new Date().toISOString()};
+      if(t.repeat!=='none')t.seriesId=t.id;
+      tasks.unshift(t); skipPastReminder(t); pushTaskToGoogle(t); saveTasksToStorage(); renderAllViews(); closeAIAssistant(); showToast('Task added from your plan ✨');
+    }
+
   </script>
 </body>
 </html>
