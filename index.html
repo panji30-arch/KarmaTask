@@ -4762,7 +4762,7 @@
       const kept = [];
 
       for (const t of ordered) {
-        const titleDateKey = `${t.title.trim().toLowerCase()}|${t.dueDate}`;
+        const titleDateKey = `${t.title.trim().toLowerCase()}|${t.dueDate}|${t.dueTime || ''}`;
         const existing = (t.googleTaskId && byGoogleId.get(t.googleTaskId)) || byTitleDate.get(titleDateKey);
         if (!existing) {
           if (t.googleTaskId) byGoogleId.set(t.googleTaskId, t);
@@ -4818,9 +4818,10 @@
       if (syncMeta.hidden.includes(item.id) || syncMeta.deleted.some(d => d.id === item.id)) return false;
 
       const probeDue = item.due ? item.due.split('T')[0] : '';
+      const probeTime = meta && typeof meta.t === 'string' ? meta.t : '';
       const probeId = meta && typeof meta.id === 'string' ? meta.id : '';
       const probeSeries = meta && typeof meta.s === 'string' ? meta.s : '';
-      if (isTaskTombstoned({ id: probeId, googleTaskId: item.id, seriesId: probeSeries, title: title || '(No title)', dueDate: probeDue }) ||
+      if (isTaskTombstoned({ id: probeId, googleTaskId: item.id, seriesId: probeSeries, title: title || '(No title)', dueDate: probeDue, dueTime: probeTime }) ||
           (probeSeries && Array.isArray(syncMeta.tombstones) && syncMeta.tombstones.includes('series_all:' + probeSeries))) {
         syncMeta.hidden.push(item.id);
         if (!syncMeta.deleted.some(d => d.id === item.id)) {
@@ -4839,12 +4840,13 @@
 
       const metaId = meta && typeof meta.id === 'string' && /^[\w@.:=+\-]+$/.test(meta.id) ? meta.id : '';
       const metaSeries = meta && typeof meta.s === 'string' && /^[\w@.:=+\-]+$/.test(meta.s) ? meta.s : '';
+      const metaTime = meta && typeof meta.t === 'string' && /^\d{2}:\d{2}$/.test(meta.t) ? meta.t : '';
       const normTitle = remote.title.trim().toLowerCase();
 
       const task = tasks.find(t => t.googleTaskId === item.id) ||
         (metaId && tasks.find(t => t.id === metaId)) ||
-        (metaSeries && remote.dueDate && tasks.find(t => t.seriesId === metaSeries && t.dueDate === remote.dueDate)) ||
-        tasks.find(t => t.title.trim().toLowerCase() === normTitle && t.dueDate === remote.dueDate);
+        (metaSeries && remote.dueDate && tasks.find(t => t.seriesId === metaSeries && t.dueDate === remote.dueDate && (t.dueTime || '') === metaTime)) ||
+        tasks.find(t => t.title.trim().toLowerCase() === normTitle && t.dueDate === remote.dueDate && (t.dueTime || '') === metaTime);
 
       const extra = {};
       if (meta) {
@@ -4952,6 +4954,7 @@
             }
             const { meta } = unpackMeta(item.notes);
             const probeDue = item.due ? item.due.split('T')[0] : '';
+            const probeTime = meta && typeof meta.t === 'string' ? meta.t : '';
             const probeId = meta && typeof meta.id === 'string' ? meta.id : '';
             const probeSeries = meta && typeof meta.s === 'string' ? meta.s : '';
             const isTomb = isTaskTombstoned({
@@ -4959,7 +4962,8 @@
               googleTaskId: item.id,
               seriesId: probeSeries,
               title: item.title || '',
-              dueDate: probeDue
+              dueDate: probeDue,
+              dueTime: probeTime
             }) || (probeSeries && Array.isArray(syncMeta.tombstones) && syncMeta.tombstones.includes('series_all:' + probeSeries));
 
             if (isTomb || syncMeta.hidden.includes(item.id) || syncMeta.deleted.some(d => d.id === item.id)) {
@@ -5095,9 +5099,10 @@
       if (t.id) keys.push('id:' + t.id);
       if (t.googleTaskId) keys.push('gid:' + t.googleTaskId);
       const due = t.dueDate ? String(t.dueDate).slice(0, 10) : '';
-      if (t.seriesId && due) keys.push('ser:' + t.seriesId + '@' + due);
+      const tm = t.dueTime ? String(t.dueTime).slice(0, 5) : '';
+      if (t.seriesId && due) keys.push('ser:' + t.seriesId + '@' + due + '@' + tm);
       const nt = normTombTitle(t.title);
-      if (nt) keys.push('td:' + nt + '|' + due);
+      if (nt) keys.push('td:' + nt + '|' + due + '|' + tm);
       return keys;
     }
 
