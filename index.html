@@ -2257,12 +2257,12 @@
       <div id="delete-repeat-actions" class="hidden space-y-2">
         <p class="text-xs font-extrabold text-slate-600">This task repeats. What should happen to the repeat?</p>
         <button type="button" onclick="performDelete('one')" class="btn-bouncy w-full text-left px-4 py-3 rounded-2xl bg-white border-2 border-slate-200">
-          <span class="block text-sm font-extrabold text-ink">Delete only this one</span>
-          <span class="block text-[11px] font-semibold text-slate-500">Keep the repeat going. The next one stays on schedule.</span>
+          <span class="block text-sm font-extrabold text-ink">Delete only this occurrence</span>
+          <span class="block text-[11px] font-semibold text-slate-500">Removes only this date; future repeats stay on schedule.</span>
         </button>
         <button type="button" onclick="performDelete('series')" class="btn-bouncy w-full text-left px-4 py-3 rounded-2xl bg-coral text-white">
-          <span class="block text-sm font-extrabold">Delete this and all future repeats</span>
-          <span class="block text-[11px] font-semibold text-white/85">Stops the repeat for good. Past completed ones are kept.</span>
+          <span class="block text-sm font-extrabold">Delete entire repeating series</span>
+          <span class="block text-[11px] font-semibold text-white/85">Stops the repeat &amp; removes all open occurrences from App and Google Tasks.</span>
         </button>
       </div>
       <div id="delete-single-actions" class="hidden">
@@ -2978,17 +2978,23 @@
 
     function createOccurrence(source, dueDate) {
       const seriesId = source.seriesId || source.id;
-      const normTitle = String(source.title || '').trim().toLowerCase();
+      const normTitle = normTombTitle(source.title);
       const existing = tasks.find(t =>
         (t.seriesId === seriesId && t.dueDate === dueDate) ||
-        (t.dueDate === dueDate && t.title.trim().toLowerCase() === normTitle && t.repeat === source.repeat && (t.dueTime || '') === (source.dueTime || ''))
+        (t.dueDate === dueDate && normTombTitle(t.title) === normTitle && (t.dueTime || '') === (source.dueTime || ''))
       );
       if (existing) {
         if (!existing.seriesId) existing.seriesId = seriesId;
+        if ((!existing.repeat || existing.repeat === 'none') && source.repeat && source.repeat !== 'none') {
+          existing.repeat = source.repeat;
+          existing.repeatInterval = source.repeatInterval;
+          existing.repeatUnit = source.repeatUnit;
+          existing.repeatUntil = source.repeatUntil;
+          existing.dirty = true;
+        }
         return existing;
       }
-      if (isTaskTombstoned({ id: `${seriesId}@${dueDate}`, seriesId, title: source.title, dueDate }) ||
-          (Array.isArray(syncMeta.tombstones) && syncMeta.tombstones.includes('series_all:' + seriesId))) {
+      if (isTaskTombstoned({ id: `${seriesId}@${dueDate}`, seriesId, title: source.title, dueDate })) {
         return null;
       }
       const { googleTaskId, googleListId, googleListName, dirty, rev, spawned, anchorDate, ...base } = source;
@@ -3678,7 +3684,7 @@
       deleteTargetId = null;
     }
 
-    function performDelete(mode) {
+    async function performDelete(mode) {
       const task = tasks.find(t => t.id === deleteTargetId);
       if (!task) { closeDeleteModal(); return; }
       let removed = [task];
@@ -3691,8 +3697,12 @@
         msg = nextDate ? `Deleted this one. Next repeat stays on ${formatLongDate(nextDate, task.dueTime)} 🔁` : 'Deleted this one. That was the last repeat 🏁';
       } else if (mode === 'series') {
         const sid = task.seriesId || task.id;
-        const inSeries = tasks.filter(t => (t.seriesId || t.id) === sid);
-        removed = inSeries.filter(t => t === task || (!t.completed && (!t.dueDate || !task.dueDate || t.dueDate >= task.dueDate)));
+        const normTitle = normTombTitle(task.title);
+        const inSeries = tasks.filter(t =>
+          (t.seriesId || t.id) === sid ||
+          (t.repeat && t.repeat !== 'none' && normTombTitle(t.title) === normTitle)
+        );
+        removed = inSeries.filter(t => t === task || !t.completed);
         inSeries.filter(t => !removed.includes(t)).forEach(t => { t.spawned = true; });
         msg = `Repeat stopped. Deleted ${removed.length} task${removed.length === 1 ? '' : 's'} 🗑️`;
       }
@@ -3700,23 +3710,34 @@
       tasks = tasks.filter(t => !removed.includes(t));
       removed.forEach(t => {
         addTaskTombstones(t);
-        if (mode === 'series' && (t.seriesId || t.id)) {
-          syncMeta.tombstones.push('series_all:' + (t.seriesId || t.id));
+        if (mode === 'series') {
+          const sid = t.seriesId || t.id;
+          if (sid && !syncMeta.tombstones.includes('series_all:' + sid)) {
+            syncMeta.tombstones.push('series_all:' + sid);
+          }
+          const nt = normTombTitle(t.title);
+          if (nt && !syncMeta.tombstones.includes('series_title:' + nt)) {
+            syncMeta.tombstones.push('series_title:' + nt);
+          }
         }
         if (t.googleTaskId) {
-          syncMeta.hidden.push(t.googleTaskId);
+          if (!syncMeta.hidden.includes(t.googleTaskId)) syncMeta.hidden.push(t.googleTaskId);
           if (!syncMeta.deleted.some(d => d.id === t.googleTaskId)) {
             syncMeta.deleted.push({ id: t.googleTaskId, listId: t.googleListId || '@default' });
           }
         }
       });
+      // Also purge any stray unlinked local duplicates of a deleted series immediately
+      if (mode === 'series') {
+        tasks = tasks.filter(t => t.completed || !isTaskTombstoned(t));
+      }
       saveTasksToStorage();
       saveSyncMeta();
-      flushGoogleDeletes();
       closeDeleteModal();
       closeTaskModal();
       showToast(msg, 5000);
       renderAllViews();
+      await flushGoogleDeletes();
     }
 
     function rescheduleAllOverdueToToday() {
@@ -3885,9 +3906,18 @@
     }
 
     function collapseSeriesForSearch(list) {
+      const recurringTitles = new Set();
+      tasks.forEach(t => {
+        if (t.repeat && t.repeat !== 'none') recurringTitles.add(normTombTitle(t.title));
+      });
+      const keyOf = t => {
+        const nt = normTombTitle(t.title);
+        if (nt && recurringTitles.has(nt)) return 'title:' + nt;
+        return t.seriesId || ((t.repeat && t.repeat !== 'none') ? t.id : null);
+      };
       const groups = new Map();
       list.forEach(t => {
-        const key = t.seriesId || ((t.repeat && t.repeat !== 'none') ? t.id : null);
+        const key = keyOf(t);
         if (!key) return;
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(t);
@@ -3899,7 +3929,7 @@
         picks.add(open[0] || done[0]);
       });
       return list.filter(t => {
-        const key = t.seriesId || ((t.repeat && t.repeat !== 'none') ? t.id : null);
+        const key = keyOf(t);
         return !key || picks.has(t);
       });
     }
@@ -5376,9 +5406,31 @@
       return { notes: cleanNotesText(raw), meta };
     }
     function markSeriesSpawned() {
+      // First, inherit recurrence onto any unlinked remote occurrence whose title matches a known recurring series
+      const seriesTemplates = new Map();
+      tasks.filter(t => t.repeat && t.repeat !== 'none').forEach(t => {
+        const nt = normTombTitle(t.title);
+        if (nt && !seriesTemplates.has(nt)) seriesTemplates.set(nt, t);
+      });
+      tasks.forEach(t => {
+        if ((!t.repeat || t.repeat === 'none') && t.dueDate) {
+          const tpl = seriesTemplates.get(normTombTitle(t.title));
+          if (tpl) {
+            t.repeat = tpl.repeat;
+            t.repeatInterval = tpl.repeatInterval || 1;
+            t.repeatUnit = tpl.repeatUnit || 'days';
+            t.repeatUntil = tpl.repeatUntil || '';
+            t.category = tpl.category || t.category;
+            if (!t.dueTime && tpl.dueTime) t.dueTime = tpl.dueTime;
+            t.seriesId = tpl.seriesId || tpl.id;
+            t.dirty = true;
+          }
+        }
+      });
+
       const groups = new Map();
       tasks.filter(t => t.repeat && t.repeat !== 'none' && t.dueDate).forEach(t => {
-        const groupKey = `${t.title.trim().toLowerCase()}|${t.repeat}|${t.dueTime || ''}`;
+        const groupKey = `${normTombTitle(t.title)}|${t.repeat}`;
         if (!groups.has(groupKey)) groups.set(groupKey, []);
         groups.get(groupKey).push(t);
       });
@@ -5390,21 +5442,50 @@
           if (i < g.length - 1) t.spawned = true;
         });
       });
+
+      // Also group uncompleted tasks that share the exact same normalized title across multiple dates
+      // (e.g. Google Tasks native recurring instances whose repeat metadata was stripped) so search collapses them
+      const openByTitle = new Map();
+      tasks.filter(t => !t.completed && t.dueDate).forEach(t => {
+        const nt = normTombTitle(t.title);
+        if (!nt) return;
+        if (!openByTitle.has(nt)) openByTitle.set(nt, []);
+        openByTitle.get(nt).push(t);
+      });
+      openByTitle.forEach(list => {
+        if (list.length > 1) {
+          list.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+          const sharedSid = list.find(x => x.seriesId)?.seriesId || list[0].id;
+          list.forEach(x => { if (!x.seriesId) x.seriesId = sharedSid; });
+        }
+      });
     }
 
     function deduplicateTasks(queueExtraGoogleDeletes = false) {
-      const richness = t => (t.repeat && t.repeat !== 'none' ? 4 : 0) + (t.dueTime ? 2 : 0) + (t.starred ? 1 : 0);
+      const richness = t =>
+        (t.repeat && t.repeat !== 'none' ? 8 : 0) +
+        (t.dueTime ? 4 : 0) +
+        (t.googleTaskId ? 2 : 0) +
+        (t.starred ? 1 : 0);
       const ordered = [...tasks].sort((a, b) => richness(b) - richness(a));
 
       const byGoogleId = new Map();
+      const bySeriesDate = new Map();
       const byTitleDate = new Map();
       const kept = [];
 
       for (const t of ordered) {
-        const titleDateKey = `${t.title.trim().toLowerCase()}|${t.dueDate}|${t.dueTime || ''}`;
-        const existing = (t.googleTaskId && byGoogleId.get(t.googleTaskId)) || byTitleDate.get(titleDateKey);
+        const normTitle = normTombTitle(t.title);
+        const seriesDateKey = (t.seriesId && t.dueDate) ? `${t.seriesId}|${t.dueDate}` : '';
+        const titleDateKey = `${normTitle}|${t.dueDate || ''}`;
+        const existing =
+          (t.googleTaskId && byGoogleId.get(t.googleTaskId)) ||
+          (seriesDateKey && bySeriesDate.get(seriesDateKey)) ||
+          byTitleDate.get(titleDateKey);
+
         if (!existing) {
           if (t.googleTaskId) byGoogleId.set(t.googleTaskId, t);
+          if (seriesDateKey) bySeriesDate.set(seriesDateKey, t);
           byTitleDate.set(titleDateKey, t);
           kept.push(t);
         } else {
@@ -5419,11 +5500,12 @@
             }
             existing.dirty = true;
           }
+          if (!existing.dueTime && t.dueTime) existing.dueTime = t.dueTime;
+          if (!existing.notes && t.notes) existing.notes = t.notes;
           if (t.completed) {
             existing.completed = true;
             existing.completedAt = existing.completedAt || t.completedAt;
           }
-          
           if (t.spawned) existing.spawned = true;
           if (t.seriesId && !existing.seriesId) existing.seriesId = t.seriesId;
           if ((!existing.repeat || existing.repeat === 'none') && t.repeat && t.repeat !== 'none') {
@@ -5460,9 +5542,15 @@
       const probeTime = meta && typeof meta.t === 'string' ? meta.t : '';
       const probeId = meta && typeof meta.id === 'string' ? meta.id : '';
       const probeSeries = meta && typeof meta.s === 'string' ? meta.s : '';
-      if (isTaskTombstoned({ id: probeId, googleTaskId: item.id, seriesId: probeSeries, title: title || '(No title)', dueDate: probeDue, dueTime: probeTime }) ||
-          (probeSeries && Array.isArray(syncMeta.tombstones) && syncMeta.tombstones.includes('series_all:' + probeSeries))) {
-        syncMeta.hidden.push(item.id);
+      if (isTaskTombstoned({
+        id: probeId,
+        googleTaskId: item.id,
+        seriesId: probeSeries,
+        title: title || '(No title)',
+        dueDate: probeDue,
+        dueTime: probeTime
+      })) {
+        if (!syncMeta.hidden.includes(item.id)) syncMeta.hidden.push(item.id);
         if (!syncMeta.deleted.some(d => d.id === item.id)) {
           syncMeta.deleted.push({ id: item.id, listId: list.id });
         }
@@ -5472,35 +5560,33 @@
       const remote = {
         title: title || '(No title)',
         notes: notesText,
-        dueDate: item.due ? item.due.split('T')[0] : '',
+        dueDate: probeDue,
         completed: item.status === 'completed',
         completedAt: item.completed || null
       };
 
       const metaId = meta && typeof meta.id === 'string' && /^[\w@.:=+\-]+$/.test(meta.id) ? meta.id : '';
       const metaSeries = meta && typeof meta.s === 'string' && /^[\w@.:=+\-]+$/.test(meta.s) ? meta.s : '';
-      const metaTime = meta && typeof meta.t === 'string' && /^\d{2}:\d{2}$/.test(meta.t) ? meta.t : '';
-      const normTitle = remote.title.trim().toLowerCase();
+      const normTitle = normTombTitle(remote.title);
 
       const task = tasks.find(t => t.googleTaskId === item.id) ||
         (metaId && tasks.find(t => t.id === metaId)) ||
-        (metaSeries && remote.dueDate && tasks.find(t => t.seriesId === metaSeries && t.dueDate === remote.dueDate && (t.dueTime || '') === metaTime)) ||
-        tasks.find(t => t.title.trim().toLowerCase() === normTitle && t.dueDate === remote.dueDate && (t.dueTime || '') === metaTime);
+        (metaSeries && remote.dueDate && tasks.find(t => t.seriesId === metaSeries && t.dueDate === remote.dueDate)) ||
+        tasks.find(t => normTombTitle(t.title) === normTitle && t.dueDate === remote.dueDate);
 
       const extra = {};
       if (meta) {
         const cat = meta.c === 'bill' ? 'bill' : 'personal';
         extra.category = cat;
         extra.remindBefore = cat === 'bill' ? 1 : Math.max(0, Math.min(60, Number(meta.rb) || 0));
-        
         if (Array.isArray(meta.sub)) {
           extra.subtasks = meta.sub
             .filter(x => Array.isArray(x) && typeof x[1] === 'string' && x[1].trim())
             .map(x => ({ done: !!x[0], text: String(x[1]).trim() }));
         }
-        extra.dueTime = /^\d{2}:\d{2}$/.test(meta.t) ? meta.t : '';
-        extra.repeat = ['daily', 'weekdays', 'weekly', 'monthly', 'custom'].includes(meta.r) ? meta.r : 'none';
-        if (extra.repeat !== 'none') {
+        if (/^\d{2}:\d{2}$/.test(meta.t)) extra.dueTime = meta.t;
+        if (['daily', 'weekdays', 'weekly', 'monthly', 'custom'].includes(meta.r)) {
+          extra.repeat = meta.r;
           extra.repeatInterval = Math.max(1, Math.min(365, Number(meta.ri) || 1));
           extra.repeatUnit = ['days', 'weeks', 'months'].includes(meta.ru) ? meta.ru : 'days';
           extra.seriesId = metaSeries || undefined;
@@ -5512,7 +5598,7 @@
 
       if (task) {
         if (task.googleTaskId && task.googleTaskId !== item.id) {
-          if (meta && task.repeat === 'none' && extra.repeat && extra.repeat !== 'none') {
+          if (extra.repeat && extra.repeat !== 'none' && (!task.repeat || task.repeat === 'none')) {
             if (!syncMeta.deleted.some(d => d.id === task.googleTaskId)) {
               syncMeta.deleted.push({ id: task.googleTaskId, listId: task.googleListId || list.id });
             }
@@ -5527,11 +5613,17 @@
         }
         Object.assign(task, link);
         if (!task.dirty) {
-          if (!meta && task.repeat && task.repeat !== 'none') {
+          const hadLocalRepeat = task.repeat && task.repeat !== 'none';
+          const hasRemoteRepeat = extra.repeat && extra.repeat !== 'none';
+          const preservedTime = extra.dueTime || task.dueTime || '';
+
+          if (hadLocalRepeat && !hasRemoteRepeat) {
             Object.assign(task, remote);
+            if (preservedTime) task.dueTime = preservedTime;
             task.dirty = true;
           } else {
             Object.assign(task, remote, extra);
+            if (preservedTime) task.dueTime = preservedTime;
           }
           if (task.repeat !== 'none' && !task.seriesId) task.seriesId = metaSeries || task.id;
         }
@@ -5539,13 +5631,26 @@
         const keepId = metaId && !tasks.some(t => t.id === metaId);
         const newIdVal = keepId ? metaId : 'gtask-' + item.id;
         const created = {
-          dueTime: '', repeat: 'none', repeatUntil: '', category: 'personal',  subtasks: [],
+          dueTime: '', repeat: 'none', repeatUntil: '', category: 'personal', subtasks: [],
           ...link,
           ...remote,
           ...extra,
           id: newIdVal,
           createdAt: item.updated || new Date().toISOString()
         };
+        if (!created.repeat || created.repeat === 'none') {
+          const seriesMatch = tasks.find(t => t.repeat && t.repeat !== 'none' && normTombTitle(t.title) === normTitle);
+          if (seriesMatch) {
+            created.repeat = seriesMatch.repeat;
+            created.repeatInterval = seriesMatch.repeatInterval || 1;
+            created.repeatUnit = seriesMatch.repeatUnit || 'days';
+            created.repeatUntil = seriesMatch.repeatUntil || '';
+            created.category = seriesMatch.category || created.category;
+            if (!created.dueTime && seriesMatch.dueTime) created.dueTime = seriesMatch.dueTime;
+            created.seriesId = seriesMatch.seriesId || seriesMatch.id;
+            created.dirty = true;
+          }
+        }
         if (created.repeat !== 'none' && !created.seriesId) created.seriesId = metaSeries || created.id;
         tasks.push(created);
       }
@@ -5560,7 +5665,6 @@
       gone.forEach(task => {
         addTaskTombstones(task);
         if (task.seriesId) {
-          // Prevent rollRecurringTasks from recreating a recurring task deleted in Google Tasks
           tasks.filter(x => x.seriesId === task.seriesId).forEach(x => { x.spawned = true; });
         }
         tasks = tasks.filter(t => t !== task);
@@ -5619,6 +5723,8 @@
         }
         saveSyncMeta();
         await flushGoogleDeletes();
+        // Purge any local uncompleted tasks that belong to a tombstoned series/date
+        tasks = tasks.filter(t => t.completed || !isTaskTombstoned(t));
         const removed = removeTasksDeletedInGoogle(new Set(lists.map(l => l.id)), seenIds, deletedIds);
 
         deduplicateTasks(true);
@@ -5740,10 +5846,9 @@
       if (t.id) keys.push('id:' + t.id);
       if (t.googleTaskId) keys.push('gid:' + t.googleTaskId);
       const due = t.dueDate ? String(t.dueDate).slice(0, 10) : '';
-      const tm = t.dueTime ? String(t.dueTime).slice(0, 5) : '';
-      if (t.seriesId && due) keys.push('ser:' + t.seriesId + '@' + due + '@' + tm);
+      if (t.seriesId && due) keys.push('ser:' + t.seriesId + '@' + due);
       const nt = normTombTitle(t.title);
-      if (nt) keys.push('td:' + nt + '|' + due + '|' + tm);
+      if (nt) keys.push('td:' + nt + '|' + due);
       return keys;
     }
 
@@ -5759,6 +5864,9 @@
 
     function isTaskTombstoned(candidate) {
       if (!Array.isArray(syncMeta.tombstones) || !syncMeta.tombstones.length) return false;
+      const nt = normTombTitle(candidate.title);
+      if (nt && syncMeta.tombstones.includes('series_title:' + nt)) return true;
+      if (candidate.seriesId && syncMeta.tombstones.includes('series_all:' + candidate.seriesId)) return true;
       return tombstoneKeysFor(candidate).some(k => syncMeta.tombstones.includes(k));
     }
 
