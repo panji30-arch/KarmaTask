@@ -2107,6 +2107,18 @@
           <input id="task-completed-checkbox" type="checkbox" class="w-5 h-5 accent-mint rounded cursor-pointer" />
         </div>
 
+        <!-- Schedule Follow-Up (Shown when editing a Completed task) -->
+        <div id="edit-followup-row" class="hidden bg-sky-50/90 px-4 py-3 rounded-2xl border-2 border-sky/30 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <span class="block text-xs font-extrabold text-sky">↪ Need further follow-up?</span>
+            <span class="block text-[11px] font-semibold text-slate-600">Keeps today's completion intact &amp; schedules a fresh follow-up (not counted as Moved).</span>
+          </div>
+          <button type="button" onclick="openFollowUpFromEditModal()"
+            class="btn-bouncy shrink-0 px-3 py-2 rounded-xl bg-sky text-white text-xs font-extrabold shadow-playful-sm">
+            Follow Up
+          </button>
+        </div>
+
         <!-- Action Buttons -->
         <div class="flex items-center gap-3 pt-2">
           <button type="button" id="btn-delete-task" onclick="deleteTaskFromModal()"
@@ -2269,6 +2281,59 @@
         <button type="button" onclick="performDelete('single')" class="btn-bouncy w-full py-3 rounded-2xl bg-coral text-white font-extrabold">Delete task</button>
       </div>
       <button type="button" onclick="closeDeleteModal()" class="w-full py-2.5 rounded-2xl bg-slate-100 text-slate-600 text-sm font-extrabold">Cancel</button>
+    </div>
+  </div>
+
+  <!-- SCHEDULE FOLLOW-UP MODAL (Preserves Completed Task & Creates Clean Follow-Up) -->
+  <div id="followup-modal" class="fixed inset-0 z-[72] hidden bg-ink/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="followup-modal-title" onclick="if(event.target===this) closeFollowUpModal()">
+    <div class="bg-cream w-full max-w-sm rounded-3xl p-6 border-2 border-sky/40 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-black uppercase">✅ Completed Task Kept</span>
+          <h3 id="followup-modal-title" class="text-lg font-bold text-ink mt-1.5">↪ Schedule Follow-Up</h3>
+          <p id="followup-task-preview" class="text-xs font-bold text-slate-500 mt-0.5 truncate"></p>
+        </div>
+        <button type="button" onclick="closeFollowUpModal()" aria-label="Close" class="w-8 h-8 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center">
+          <i class="ph-bold ph-x"></i>
+        </button>
+      </div>
+
+      <p class="text-[11px] font-semibold text-slate-600 bg-white p-3 rounded-2xl border border-slate-200">
+        Your completed task stays recorded as <strong>Done</strong> on its completion date. A new follow-up task will be created for the date below without counting as <strong>Moved</strong>.
+      </p>
+
+      <input type="hidden" id="followup-source-id" />
+
+      <div class="space-y-3">
+        <div>
+          <label for="followup-date" class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Follow-Up Date *</label>
+          <input id="followup-date" type="date"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-white border-2 border-slate-200 focus:border-sky focus:outline-none font-bold text-sm text-ink" />
+          <div class="flex flex-wrap gap-1.5 mt-1.5">
+            <button type="button" onclick="document.getElementById('followup-date').value=getTodayISO()" class="px-2.5 py-1 rounded-xl bg-sunny/40 text-[11px] font-extrabold">Today</button>
+            <button type="button" onclick="document.getElementById('followup-date').value=getTomorrowISO()" class="px-2.5 py-1 rounded-xl bg-peach text-[11px] font-extrabold">Tomorrow</button>
+            <button type="button" onclick="document.getElementById('followup-date').value=addDaysISO(getTodayISO(),3)" class="px-2.5 py-1 rounded-xl bg-sky-100 text-sky text-[11px] font-extrabold">+3 Days</button>
+            <button type="button" onclick="document.getElementById('followup-date').value=addDaysISO(getTodayISO(),7)" class="px-2.5 py-1 rounded-xl bg-purple-100 text-plum text-[11px] font-extrabold">+1 Week</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="followup-time" class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Time (Optional)</label>
+          <input id="followup-time" type="time"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-white border-2 border-slate-200 focus:border-sky focus:outline-none font-bold text-sm text-ink" />
+        </div>
+
+        <div>
+          <label for="followup-note" class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Follow-Up Note (Optional)</label>
+          <input id="followup-note" type="text" placeholder="e.g. Check response / next step..."
+            class="w-full px-3.5 py-2 rounded-2xl bg-white border-2 border-slate-200 focus:border-sky focus:outline-none font-semibold text-xs text-ink" />
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 pt-1">
+        <button type="button" onclick="closeFollowUpModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 text-slate-600 text-xs font-extrabold">Cancel</button>
+        <button type="button" onclick="confirmScheduleFollowUp()" class="btn-bouncy flex-1 py-2.5 rounded-2xl bg-sky text-white text-xs font-extrabold shadow-playful-sm">Schedule Follow-Up ↪</button>
+      </div>
     </div>
   </div>
 
@@ -3176,6 +3241,97 @@
       }
     }
 
+    function openFollowUpModal(taskId, event) {
+      if (event) event.stopPropagation();
+      const task = tasks.find(t => t.id === taskId);
+      if (!task) return;
+      document.getElementById('followup-source-id').value = task.id;
+      document.getElementById('followup-task-preview').textContent = task.title;
+      const defaultDate = (task.dueDate && task.dueDate >= getTodayISO()) ? addDaysISO(task.dueDate, 1) : getTomorrowISO();
+      document.getElementById('followup-date').value = defaultDate;
+      document.getElementById('followup-time').value = task.dueTime || '';
+      document.getElementById('followup-note').value = '';
+      document.getElementById('followup-modal').classList.remove('hidden');
+    }
+
+    function openFollowUpFromEditModal() {
+      const id = document.getElementById('task-id').value;
+      if (!id) return;
+      closeTaskModal();
+      openFollowUpModal(id);
+    }
+
+    function closeFollowUpModal() {
+      document.getElementById('followup-modal').classList.add('hidden');
+    }
+
+    function confirmScheduleFollowUp() {
+      const srcId = document.getElementById('followup-source-id').value;
+      const followDate = document.getElementById('followup-date').value;
+      const followTime = document.getElementById('followup-time').value || '';
+      const extraNote = autoCorrectTaskGrammar(document.getElementById('followup-note').value || '');
+
+      if (!followDate) {
+        showToast('Please pick a follow-up date 📅');
+        document.getElementById('followup-date').focus();
+        return;
+      }
+
+      const src = tasks.find(t => t.id === srcId);
+      if (!src) {
+        closeFollowUpModal();
+        return;
+      }
+
+      // Ensure original task remains marked Done on its completion date
+      if (!src.completed) {
+        src.completed = true;
+        src.completedAt = src.completedAt || new Date().toISOString();
+        markChanged(src);
+        pushTaskToGoogle(src);
+      }
+
+      const baseTitle = src.title.replace(/^↪\s*Follow-up:\s*/i, '').trim();
+      const followTitle = `↪ Follow-up: ${baseTitle}`;
+      const prevDueLabel = src.dueDate ? formatFriendlyDate(src.dueDate) : 'earlier';
+      const combinedNotes = [
+        extraNote,
+        src.notes,
+        `Follow-up from completed task (${prevDueLabel})`
+      ].filter(Boolean).join('
+');
+
+      const followTask = {
+        id: newId(),
+        title: followTitle,
+        notes: combinedNotes,
+        dueDate: followDate,
+        dueTime: followTime,
+        repeat: 'none',
+        repeatInterval: 1,
+        repeatUnit: 'days',
+        repeatUntil: '',
+        category: src.category || 'personal',
+        remindBefore: src.category === 'bill' ? 1 : (src.remindBefore || 0),
+        subtasks: [],
+        completed: false,
+        completedAt: null,
+        followUpFromId: src.id,
+        createdAt: new Date().toISOString(),
+        dirty: true
+      };
+
+      clearTombstonesForTask(followTask);
+      tasks.unshift(followTask);
+      skipPastReminder(followTask);
+      saveSyncMeta();
+      saveTasksToStorage();
+      pushTaskToGoogle(followTask);
+      closeFollowUpModal();
+      renderAllViews();
+      showToast(`Done kept! Follow-up scheduled for ${formatFriendlyDate(followDate)} ↪`);
+    }
+
     function toggleTaskComplete(id, event) {
       if (event) event.stopPropagation();
       const idx = tasks.findIndex(t => t.id === id);
@@ -3283,10 +3439,7 @@
             createdAt: new Date().toISOString()
           };
           if (newTask.repeat !== 'none') newTask.seriesId = newTask.id;
-          if (Array.isArray(syncMeta.tombstones)) {
-            const freshKeys = new Set(tombstoneKeysFor(newTask));
-            syncMeta.tombstones = syncMeta.tombstones.filter(k => !freshKeys.has(k));
-          }
+          clearTombstonesForTask(newTask);
           tasks.unshift(newTask);
           skipPastReminder(newTask);
           pushTaskToGoogle(newTask);
@@ -3496,6 +3649,8 @@
       setTaskType(data.category);
       document.getElementById('task-completed-checkbox').checked = !!(task && task.completed);
       document.getElementById('edit-status-row').classList.toggle('hidden', !task);
+      const fuRow = document.getElementById('edit-followup-row');
+      if (fuRow) fuRow.classList.toggle('hidden', !(task && task.completed));
       document.getElementById('btn-delete-task').classList.toggle('hidden', !task);
 
       modal.classList.remove('hidden');
@@ -3558,12 +3713,7 @@
       const allDatesSet = new Set(modalExtraDates.filter(d => d && d !== dueDate));
       const allDates = [dueDate, ...[...allDatesSet].sort()];
 
-      const clearTombstonesFor = (tObj) => {
-        if (Array.isArray(syncMeta.tombstones)) {
-          const freshKeys = new Set(tombstoneKeysFor(tObj));
-          syncMeta.tombstones = syncMeta.tombstones.filter(k => !freshKeys.has(k));
-        }
-      };
+      const clearTombstonesFor = clearTombstonesForTask;
 
       if (existing) {
         const primaryTime = allTimes[0];
@@ -4090,6 +4240,10 @@
             <button type="button" onclick="quickRescheduleTask('${task.id}', 'plus1', event)" title="Push due date by 1 day"
               class="btn-bouncy px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-extrabold">+1d</button>`;
         }
+      } else {
+        quickDeferChips = `
+          <button type="button" onclick="openFollowUpModal('${task.id}', event)" title="Keep this task marked Done and schedule a follow-up on a new date (without counting as Moved)"
+            class="btn-bouncy px-2.5 py-0.5 rounded-lg bg-sky-100 text-sky text-[11px] font-extrabold">↪ Follow Up</button>`;
       }
 
       const subs = Array.isArray(task.subtasks) ? task.subtasks : [];
@@ -5477,7 +5631,9 @@
       for (const t of ordered) {
         const normTitle = normTombTitle(t.title);
         const seriesDateKey = (t.seriesId && t.dueDate) ? `${t.seriesId}|${t.dueDate}` : '';
-        const titleDateKey = `${normTitle}|${t.dueDate || ''}`;
+        const titleDateKey = (t.googleTaskId || t.seriesId)
+          ? `${normTitle}|${t.dueDate || ''}|${t.dueTime || ''}`
+          : `${normTitle}|${t.dueDate || ''}|${t.dueTime || ''}|${t.id}`;
         const existing =
           (t.googleTaskId && byGoogleId.get(t.googleTaskId)) ||
           (seriesDateKey && bySeriesDate.get(seriesDateKey)) ||
@@ -5679,6 +5835,16 @@
       setSyncIconsSpinning(true);
 
       try {
+        if (pushQueue.size > 0) {
+          await Promise.allSettled([...pushQueue.values()]);
+        }
+
+        for (const task of [...tasks]) {
+          if (!task.googleTaskId || task.dirty) {
+            await pushTaskToGoogle(task);
+          }
+        }
+
         await flushGoogleDeletes();
 
         const lists = await fetchAllPages(`${TASKS_API}/users/@me/lists`);
@@ -5764,6 +5930,7 @@
     }
 
     function pushTaskToGoogle(task) {
+      if (!task.googleTaskId) task.dirty = true;
       if (!googleAccessToken) return Promise.resolve(false);
       const run = (pushQueue.get(task.id) || Promise.resolve()).then(() => sendTaskToGoogle(task));
       pushQueue.set(task.id, run);
@@ -5787,13 +5954,26 @@
         const listId = task.googleListId || '@default';
         const url = isNew ? listUrl(listId) : `${listUrl(listId)}/${encodeURIComponent(task.googleTaskId)}`;
         const res = await googleFetch(url, { method: isNew ? 'POST' : 'PATCH', body: JSON.stringify(body) });
-        if (!res.ok) return false;
-        if (isNew) task.googleTaskId = (await res.json()).id;
+        if (!res.ok) {
+          task.dirty = true;
+          saveTasksToStorage();
+          console.error('Google Task push failed:', res.status, await res.text());
+          showToast(`Google sync failed (HTTP ${res.status}) — tap Sync to retry ⚠️`);
+          return false;
+        }
+        const created = await res.json();
+        if (isNew && created && created.id) {
+          task.googleTaskId = created.id;
+          task.googleListId = listId;
+        }
         if ((task.rev || 0) === rev) task.dirty = false;
         saveTasksToStorage();
         return true;
       } catch (e) {
+        task.dirty = true;
+        saveTasksToStorage();
         console.error('Google Task push error:', e);
+        showToast('Network error syncing task — will retry on next Sync ⚠️');
         return false;
       }
     }
@@ -5868,6 +6048,15 @@
       if (nt && syncMeta.tombstones.includes('series_title:' + nt)) return true;
       if (candidate.seriesId && syncMeta.tombstones.includes('series_all:' + candidate.seriesId)) return true;
       return tombstoneKeysFor(candidate).some(k => syncMeta.tombstones.includes(k));
+    }
+
+    function clearTombstonesForTask(tObj) {
+      if (!Array.isArray(syncMeta.tombstones) || !tObj) return;
+      const freshKeys = new Set(tombstoneKeysFor(tObj));
+      const nt = normTombTitle(tObj.title);
+      if (nt) freshKeys.add('series_title:' + nt);
+      if (tObj.seriesId) freshKeys.add('series_all:' + tObj.seriesId);
+      syncMeta.tombstones = syncMeta.tombstones.filter(k => !freshKeys.has(k));
     }
 
     function loadNotesAndMeta() {
@@ -6738,7 +6927,7 @@
         const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || (e.target && e.target.isContentEditable);
 
         if (e.key === 'Escape') {
-          ['delete-modal', 'reminder-alert-modal', 'task-modal', 'note-modal', 'sync-modal', 'backup-modal', 'quick-add-modal'].forEach(id => {
+          ['followup-modal', 'delete-modal', 'reminder-alert-modal', 'task-modal', 'note-modal', 'sync-modal', 'backup-modal', 'quick-add-modal'].forEach(id => {
             const el = document.getElementById(id);
             if (el && !el.classList.contains('hidden')) { el.classList.add('hidden'); if (id === 'quick-add-modal') stopVoiceInput(); }
           });
