@@ -3298,8 +3298,7 @@
         extraNote,
         src.notes,
         `Follow-up from completed task (${prevDueLabel})`
-      ].filter(Boolean).join('
-');
+      ].filter(Boolean).join('\n');
 
       const followTask = {
         id: newId(),
@@ -5372,8 +5371,12 @@
       if (googleAccessToken) {
         syncWithGoogleTasks();
         syncGoogleCalendarAndContacts(false);
-      } else if (localStorage.getItem(GOOGLE_LINKED_KEY) && typeof google !== 'undefined') {
-        connectGoogleTasks();
+      } else if (localStorage.getItem(GOOGLE_LINKED_KEY)) {
+        if (typeof google !== 'undefined' && google.accounts && google.accounts.oauth2) {
+          connectGoogleTasks();
+        } else {
+          showToast('Google sign-in is loading — tap Sync again in 2 seconds ⏳');
+        }
       } else {
         openSyncModal();
       }
