@@ -1361,6 +1361,8 @@
       </div>
       <!-- One-tap quick filters (combine with text; no extra screens) -->
       <div id="search-chips" class="no-scrollbar flex items-center gap-1.5 overflow-x-auto mt-2 pb-1" role="group" aria-label="Quick filters">
+        <button type="button" id="btn-sort-alpha" onclick="toggleSortAlpha()" aria-pressed="false" title="Sort tasks A to Z" class="sf-chip">🔤 A–Z</button>
+        <span class="sf-sep"></span>
         <button type="button" data-sf="overdue" onclick="toggleSearchFilter('overdue')" class="sf-chip">⚠️ Overdue</button>
         <button type="button" data-sf="today" onclick="toggleSearchFilter('today')" class="sf-chip">☀️ Today</button>
         <button type="button" data-sf="tomorrow" onclick="toggleSearchFilter('tomorrow')" class="sf-chip">🌅 Tomorrow</button>
@@ -2223,6 +2225,25 @@
     </div>
   </div>
 
+  <!-- MOVE REPEATING TASK: this one only, or whole schedule -->
+  <div id="move-scope-modal" class="fixed inset-0 z-[75] hidden bg-ink/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="move-scope-title">
+    <div class="bg-cream w-full max-w-sm rounded-3xl p-6 space-y-3">
+      <div>
+        <h3 id="move-scope-title" class="text-lg font-bold text-ink">Move a repeating task</h3>
+        <p id="move-scope-sub" class="text-xs font-bold text-slate-500 mt-0.5"></p>
+      </div>
+      <button type="button" onclick="chooseMoveScope('one')" class="btn-bouncy w-full text-left px-4 py-3 rounded-2xl bg-white border-2 border-slate-200">
+        <span class="block text-sm font-extrabold text-ink">Only this occurrence</span>
+        <span id="move-scope-one-hint" class="block text-[11px] font-semibold text-slate-500">The rest of the schedule stays as planned.</span>
+      </button>
+      <button type="button" onclick="chooseMoveScope('series')" class="btn-bouncy w-full text-left px-4 py-3 rounded-2xl bg-plum text-white">
+        <span class="block text-sm font-extrabold">Whole schedule</span>
+        <span id="move-scope-series-hint" class="block text-[11px] font-semibold text-white/85">Future repeats follow the new date.</span>
+      </button>
+      <button type="button" onclick="closeMoveScope()" class="w-full py-2.5 rounded-2xl bg-slate-100 text-slate-600 text-sm font-extrabold">Cancel</button>
+    </div>
+  </div>
+
   <!-- DELETE CONFIRMATION -->
   <div id="delete-modal" class="fixed inset-0 z-[60] hidden bg-ink/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
     <div class="bg-cream w-full max-w-sm rounded-3xl p-6 space-y-4">
@@ -2970,7 +2991,7 @@
           (Array.isArray(syncMeta.tombstones) && syncMeta.tombstones.includes('series_all:' + seriesId))) {
         return null;
       }
-      const { googleTaskId, googleListId, googleListName, dirty, rev, spawned, ...base } = source;
+      const { googleTaskId, googleListId, googleListName, dirty, rev, spawned, anchorDate, ...base } = source;
       const next = {
         ...base,
         id: `${seriesId}@${dueDate}`,
@@ -2989,14 +3010,13 @@
     function spawnNext(task) {
       if (task.repeat === 'none' || !task.repeat || task.spawned || !task.dueDate) return null;
       task.seriesId = task.seriesId || task.id;
-      task.repeatDay = task.repeatDay || Number(task.dueDate.slice(8));
-      const nextDate = getNextOccurrenceDate(
-        task.dueDate,
-        task.repeat,
-        task.repeatDay,
-        task.repeatInterval,
-        task.repeatUnit
-      );
+      const base = task.anchorDate || task.dueDate;
+      task.repeatDay = task.repeatDay || Number(base.slice(8));
+      let nextDate = getNextOccurrenceDate(base, task.repeat, task.repeatDay, task.repeatInterval, task.repeatUnit);
+      // A single occurrence moved later keeps the original schedule: skip slots at/before its new date.
+      for (let i = 0; i < 400 && nextDate <= task.dueDate; i++) {
+        nextDate = getNextOccurrenceDate(nextDate, task.repeat, task.repeatDay, task.repeatInterval, task.repeatUnit);
+      }
       if (task.repeatUntil && nextDate > task.repeatUntil) {
         task.spawned = true;
         return null;
@@ -3012,13 +3032,13 @@
       tasks.filter(t => t.repeat && t.repeat !== 'none' && !t.spawned && t.dueDate && t.dueDate < today)
         .forEach(task => {
           task.seriesId = task.seriesId || task.id;
-          task.repeatDay = task.repeatDay || Number(task.dueDate.slice(8));
+          task.repeatDay = task.repeatDay || Number((task.anchorDate || task.dueDate).slice(8));
           const dates = [];
-          let date = task.dueDate;
+          let date = task.anchorDate || task.dueDate;
           while (true) {
             date = getNextOccurrenceDate(date, task.repeat, task.repeatDay, task.repeatInterval, task.repeatUnit);
             if (task.repeatUntil && date > task.repeatUntil) break;
-            dates.push(date);
+            if (date > task.dueDate) dates.push(date);
             if (date >= today) break;
           }
 
@@ -3109,8 +3129,36 @@
       }
 
       if (task.dueDate !== newDate) {
+        if (task.repeat && task.repeat !== 'none') {
+          askMoveScope(task, newDate, scope => applyQuickMove(task, newDate, scope));
+          return;
+        }
+        applyQuickMove(task, newDate, 'series');
+      }
+    }
+
+    // ---- Moving a repeating task: ask "only this one" vs "whole schedule" ----
+    let moveScopeCb = null;
+    function askMoveScope(task, newDate, cb) {
+      moveScopeCb = cb;
+      document.getElementById('move-scope-sub').textContent = `"${task.title}" → ${formatFriendlyDate(newDate)}`;
+      const nxt = getNextOccurrenceDate(task.dueDate, task.repeat, task.repeatDay || Number(String(task.dueDate).slice(8)), task.repeatInterval, task.repeatUnit);
+      document.getElementById('move-scope-one-hint').textContent = `Next repeat stays on its original schedule (${formatFriendlyDate(nxt)}).`;
+      document.getElementById('move-scope-series-hint').textContent = 'Future repeats are counted from the new date.';
+      document.getElementById('move-scope-modal').classList.remove('hidden');
+    }
+    function closeMoveScope() { moveScopeCb = null; document.getElementById('move-scope-modal').classList.add('hidden'); }
+    function chooseMoveScope(scope) {
+      const cb = moveScopeCb; moveScopeCb = null;
+      document.getElementById('move-scope-modal').classList.add('hidden');
+      if (cb) cb(scope);
+    }
+
+    function applyQuickMove(task, newDate, scope) {
+      if (task.dueDate !== newDate) {
         const oldDate = task.dueDate;
-        delete task.repeatDay;
+        if (scope === 'one') { task.anchorDate = task.anchorDate || oldDate; }
+        else { delete task.anchorDate; delete task.repeatDay; }
         task.dueDate = newDate;
         recordMove(task, oldDate, newDate);
         markChanged(task);
@@ -3118,7 +3166,7 @@
         saveTasksToStorage();
         pushTaskToGoogle(task);
         renderAllViews();
-        showToast(`Moved to ${formatFriendlyDate(newDate)} 📅`);
+        showToast(`Moved to ${formatFriendlyDate(newDate)} 📅` + (scope === 'one' ? ' · this one only' : (task.repeat && task.repeat !== 'none' ? ' · schedule updated' : '')));
       }
     }
 
@@ -3451,9 +3499,20 @@
       document.getElementById('task-modal').classList.add('hidden');
     }
 
+    let formMoveScope = null;
     function saveTaskFromModal(e) {
       e.preventDefault();
       const id = document.getElementById('task-id').value;
+      {
+        const ex = id ? tasks.find(t => t.id === id) : null;
+        const nd = document.getElementById('task-date').value;
+        if (ex && !formMoveScope && ex.repeat && ex.repeat !== 'none' && !document.getElementById('task-completed-checkbox').checked
+            && nd && ex.dueDate && nd !== ex.dueDate && document.getElementById('task-repeat').value === ex.repeat) {
+          askMoveScope(ex, nd, scope => { formMoveScope = scope; saveTaskFromModal({ preventDefault() {} }); });
+          return;
+        }
+      }
+      const moveScope = formMoveScope; formMoveScope = null;
       const rawTitle = document.getElementById('task-title').value.trim();
       if (!rawTitle) return;
 
@@ -3509,7 +3568,10 @@
           existing.spawned = false;
         }
         const prevDue = existing.dueDate;
-        if (existing.dueDate !== dueDate) delete existing.repeatDay;
+        if (existing.dueDate !== dueDate) {
+          if (moveScope === 'one') existing.anchorDate = existing.anchorDate || existing.dueDate;
+          else { delete existing.repeatDay; delete existing.anchorDate; }
+        }
         Object.assign(existing, {
           title,  subtasks: [...modalSubtasks], notes: notesText, dueDate, dueTime: primaryTime, repeat, repeatInterval, repeatUnit, repeatUntil, category, remindBefore,
           completed: isCompleted,
@@ -4187,11 +4249,25 @@
         const count=tasks.filter(t=>!t.completed&&t.dueDate===d).length; const chosen=d===selectedWeekDate;
         return `<button onclick="selectedWeekDate='${d}';renderWeek()" class="rounded-2xl p-2 border-2 ${chosen?'bg-plum text-white border-plum':'bg-white text-ink border-slate-200'}"><div class="text-[10px] font-black">${new Date(d+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'})}</div><div class="text-lg font-black">${Number(d.slice(8))}</div><div class="text-[11px] font-black" aria-label="${count} open task${count===1?'':'s'}">${count ? '●' + count : '–'}</div></button>`;
       }).join('');
-      const list=tasks.filter(t=>t.dueDate===selectedWeekDate).sort((a,b)=>(Number(!!b.starred)-Number(!!a.starred)) || (a.dueTime||'99:99').localeCompare(b.dueTime||'99:99'));
+      const list=tasks.filter(t=>t.dueDate===selectedWeekDate).sort(withAlpha((a,b)=>(Number(!!b.starred)-Number(!!a.starred)) || (a.dueTime||'99:99').localeCompare(b.dueTime||'99:99')));
       document.getElementById('week-task-list').innerHTML = `<div class="flex items-center justify-between"><h3 class="font-extrabold text-ink">${fmt(selectedWeekDate)} · ${new Date(selectedWeekDate+'T12:00:00').toLocaleDateString(undefined,{weekday:'long'})}</h3><button onclick="openTaskModal(null,{dueDate:'${selectedWeekDate}'})" class="text-xs font-extrabold text-plum">+ Add task</button></div>` + (list.length?list.map(t=>createTaskCardHTML(t,false)).join(''):'<div class="rounded-3xl border-2 border-dashed border-slate-300 p-6 text-center text-slate-500 font-bold">🌱 Nothing planned yet. Enjoy the breathing room or add a task!</div>');
     }
 
     const searchFilters = new Set();
+    // Alphabetical sort toggle (persisted). When on, titles A→Z take priority; the old order breaks ties.
+    const SORT_ALPHA_KEY = 'karmatask_sort_alpha_v1';
+    let sortAlpha = false;
+    try { sortAlpha = localStorage.getItem(SORT_ALPHA_KEY) === '1'; } catch (e) {}
+    function alphaCmp(a, b) {
+      return String(a.title || '').trim().localeCompare(String(b.title || '').trim(), undefined, { sensitivity: 'base', numeric: true });
+    }
+    function withAlpha(cmp) { return sortAlpha ? (a, b) => alphaCmp(a, b) || cmp(a, b) : cmp; }
+    function toggleSortAlpha() {
+      sortAlpha = !sortAlpha;
+      try { localStorage.setItem(SORT_ALPHA_KEY, sortAlpha ? '1' : '0'); } catch (e) {}
+      renderAllViews();
+      showToast(sortAlpha ? 'Sorted A → Z 🔤' : 'Back to date order 📅');
+    }
     const SF_GROUPS = { when: ['overdue', 'today', 'tomorrow', 'week'], cat: ['bill'] };
     function toggleSearchFilter(id) {
       if (searchFilters.has(id)) searchFilters.delete(id); else searchFilters.add(id);
@@ -4223,7 +4299,7 @@
       const hasFilters = searchFilters.size > 0;
       const searching = (!!query || hasFilters) && ['today', 'all'].includes(activeTab);
       document.querySelectorAll('#search-chips .sf-chip').forEach(c => {
-        const on = searchFilters.has(c.dataset.sf);
+        const on = c.id === 'btn-sort-alpha' ? sortAlpha : searchFilters.has(c.dataset.sf);
         c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on));
       });
       box.classList.toggle('hidden', !searching);
@@ -4240,7 +4316,7 @@
         const hay = [t.title, t.notes, t.category === 'bill' ? 'bill recharge' : t.category, t.starred ? 'star starred priority' : '', t.repeat === 'none' ? '' : t.repeat, t.dueDate, t.repeatUntil || '',
           formatFriendlyDate(t.dueDate), t.googleListName || '', t.completed ? 'completed done' : ''].join(' ').toLowerCase();
         return words.every(w => hay.includes(w));
-      }).sort((x, y) => (x.completed - y.completed) || (x.dueDate || '9999').localeCompare(y.dueDate || '9999'));
+      }).sort(withAlpha((x, y) => (x.completed - y.completed) || (x.dueDate || '9999').localeCompare(y.dueDate || '9999')));
 
       const dateScoped = ['overdue', 'today', 'tomorrow', 'week'].some(k => searchFilters.has(k));
       const found = dateScoped ? matched : collapseSeriesForSearch(matched);
@@ -4286,10 +4362,10 @@
       const audit = computeDailyAudit();
 
       const overdueAll = [...audit.overdueOpen]
-        .sort((a, b) => (a.dueDate + (a.dueTime || '')).localeCompare(b.dueDate + (b.dueTime || '')));
+        .sort(withAlpha((a, b) => (a.dueDate + (a.dueTime || '')).localeCompare(b.dueDate + (b.dueTime || ''))));
 
       const dueTodayAll = [...audit.dueTodayOpen]
-        .sort((a, b) => (a.dueTime || '99:99').localeCompare(b.dueTime || '99:99'));
+        .sort(withAlpha((a, b) => (a.dueTime || '99:99').localeCompare(b.dueTime || '99:99')));
 
       const combinedOpen = [...overdueAll, ...dueTodayAll];
       const totalAttention = combinedOpen.length;
@@ -4386,7 +4462,7 @@
       }
       document.getElementById('all-count').textContent = list.length;
 
-      list.sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
+      list.sort(withAlpha((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999')));
 
       const container = document.getElementById('all-tasks-list');
       if (list.length === 0) {
