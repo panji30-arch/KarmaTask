@@ -2284,9 +2284,9 @@
   <!-- AI-STYLE TASK ASSISTANT -->
   <div id="ai-assistant-modal" class="fixed inset-0 z-[70] hidden bg-ink/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="ai-assistant-title">
     <div class="bg-cream w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 space-y-4">
-      <div class="flex items-start justify-between gap-3"><div><p class="text-[10px] uppercase tracking-widest font-black text-plum">Task planning helper</p><h3 id="ai-assistant-title" class="text-xl font-extrabold text-ink">AI task assistant</h3><p class="text-xs text-slate-500 mt-1">Describe a task naturally, or ask for a quick plan of your day.</p></div><button onclick="closeAIAssistant()" class="text-slate-500 text-xl" aria-label="Close">✕</button></div>
-      <textarea id="ai-assistant-prompt" rows="3" class="w-full rounded-2xl border-2 border-slate-200 bg-white p-3 text-sm outline-none focus:border-plum" placeholder="e.g. Prepare for Monday's client presentation tomorrow at 10am"></textarea>
-      <div class="flex flex-wrap gap-2"><button onclick="setAIPrompt('Plan my day')" class="px-3 py-1.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">Plan my day</button><button onclick="setAIPrompt('Break down a work project due Friday')" class="px-3 py-1.5 rounded-full bg-sky-100 text-sky-800 text-xs font-bold">Break down a project</button><button onclick="setAIPrompt('Study for my exam tomorrow')" class="px-3 py-1.5 rounded-full bg-violet-100 text-violet-800 text-xs font-bold">Plan study</button></div>
+      <div class="flex items-start justify-between gap-3"><div><p class="text-[10px] uppercase tracking-widest font-black text-plum">Task planning helper</p><h3 id="ai-assistant-title" class="text-xl font-extrabold text-ink">AI task assistant</h3><p class="text-xs text-slate-500 mt-1">Add one or several tasks in plain words, or let it plan your day or week.</p></div><button onclick="closeAIAssistant()" class="text-slate-500 text-xl" aria-label="Close">✕</button></div>
+      <textarea id="ai-assistant-prompt" rows="3" class="w-full rounded-2xl border-2 border-slate-200 bg-white p-3 text-sm outline-none focus:border-plum" placeholder="e.g. Gym tomorrow 7am; call mom 6pm; prepare client presentation by Friday"></textarea>
+      <div class="flex flex-wrap gap-2"><button onclick="setAIPrompt('Plan my day',true)" class="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-ink text-xs font-bold">🗓️ Plan my day</button><button onclick="setAIPrompt('Plan my week',true)" class="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-ink text-xs font-bold">⚖️ Plan my week</button><button onclick="setAIPrompt('Prepare a work project due Friday')" class="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-ink text-xs font-bold">🗂️ Break down a project</button><button onclick="setAIPrompt('Study for my exam in 5 days')" class="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-ink text-xs font-bold">📚 Plan study</button><button onclick="setAIPrompt('Gym tomorrow 7am; call mom at 6pm; pay electricity bill on Friday')" class="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-ink text-xs font-bold">➕ Several tasks at once</button></div>
       <div id="ai-assistant-result" class="hidden rounded-2xl border border-slate-200 bg-white p-3 space-y-2"></div>
       <div class="flex gap-2"><button onclick="closeAIAssistant()" class="flex-1 py-3 rounded-2xl bg-slate-100 text-slate-600 text-sm font-extrabold">Close</button><button onclick="runAIAssistant()" class="flex-1 py-3 rounded-2xl bg-plum text-white text-sm font-extrabold">Create plan</button></div>
       <p class="text-[10px] text-slate-400">Runs locally in this app using rules and your saved tasks; it does not send your data to an AI service.</p>
@@ -6680,37 +6680,254 @@
       saveTasksToStorage(); renderAllViews(); closeSmartReschedule(); showToast(moved?`Rescheduled ${moved} task${moved===1?'':'s'} 📅`:'No tasks moved');
     }
 
-    // LOCAL AI-STYLE ASSISTANT: uses the app's natural-language parser, no external AI/API.
+    // LOCAL AI-STYLE ASSISTANT: rules + your saved tasks; no external AI/API, nothing leaves the device.
+    // Modes: plan my day (time-blocks), plan my week (balance load), multi-task entry, project breakdown
+    // (subtasks or spread over days), free-slot suggestions with clash warnings.
     let aiAssistantDraft = null;
-    function openAIAssistant(){ document.getElementById('ai-assistant-modal').classList.remove('hidden'); document.getElementById('ai-assistant-prompt').focus(); }
-    function closeAIAssistant(){ document.getElementById('ai-assistant-modal').classList.add('hidden'); aiAssistantDraft=null; }
-    function setAIPrompt(v){ document.getElementById('ai-assistant-prompt').value=v; }
-    function runAIAssistant(){
-      const raw=document.getElementById('ai-assistant-prompt').value.trim();
-      const out=document.getElementById('ai-assistant-result'); out.classList.remove('hidden');
-      if(!raw){out.innerHTML='<p class="text-sm text-rose-600 font-bold">Describe a task or choose an example first.</p>';return;}
-      if(/plan\s+my\s+day|organize\s+my\s+day|what\s+should\s+i\s+do/i.test(raw)){
-        const pending=tasks.filter(t=>!t.completed).sort((a,b)=>Number(!!b.starred)-Number(!!a.starred)||(a.dueDate||'9999').localeCompare(b.dueDate||'9999')).slice(0,8);
-        aiAssistantDraft={kind:'day',items:pending};
-        out.innerHTML='<p class="text-sm font-extrabold text-ink">Suggested priority order</p>'+(pending.length?pending.map((t,i)=>`<p class="text-xs text-slate-600">${i+1}. ${escapeHTML(t.title)}${t.dueDate?' · '+formatFriendlyDate(t.dueDate):''}</p>`).join(''):'<p class="text-xs text-slate-500">No open tasks found.</p>')+'<p class="text-[10px] text-slate-400 mt-2">Based on pinned status and due dates in your task list.</p>';
-        return;
+    const AI_DAY_START = 9 * 60, AI_DAY_END = 21 * 60;
+    const aiToMin = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
+    const aiFromMin = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    function aiEstimateMinutes(title) {
+      const l = String(title || '').toLowerCase();
+      if (/call|text|email|reply|pay|bill|recharge|book|order|buy|post/.test(l)) return 15;
+      if (/gym|workout|run|walk|yoga|exercise|swim|cycle/.test(l)) return 60;
+      if (/study|exam|revise|revision|project|presentation|report|write|prepare|assignment/.test(l)) return 90;
+      if (/meeting|class|lecture|appointment|visit/.test(l)) return 60;
+      return 30;
+    }
+    function aiBusy(dateISO, skipIds) {
+      return tasks.filter(t => !t.completed && t.dueDate === dateISO && t.dueTime && !(skipIds && skipIds.has(t.id)))
+        .map(t => ({ s: aiToMin(t.dueTime), e: aiToMin(t.dueTime) + aiEstimateMinutes(t.title), title: t.title }));
+    }
+    function aiNowMin(dateISO) {
+      if (dateISO !== getTodayISO()) return 0;
+      const n = new Date(); return n.getHours() * 60 + n.getMinutes();
+    }
+    function aiFindSlot(dateISO, dur, busy) {
+      let start = Math.ceil(Math.max(AI_DAY_START, aiNowMin(dateISO) + 5) / 15) * 15;
+      const sorted = busy.slice().sort((a, b) => a.s - b.s);
+      for (let g = 0; g < 200 && start + dur <= AI_DAY_END; g++) {
+        const clash = sorted.find(b => start < b.e && start + dur > b.s);
+        if (!clash) return start;
+        start = Math.ceil(clash.e / 15) * 15;
       }
-      const parsed=parseNaturalTaskText(raw);
-      const lower=raw.toLowerCase();
-      let steps=[];
-      if(/project|presentation|prepare|organize|launch|build|create/.test(lower)) steps=['Define the outcome and requirements','Gather the information or materials','Complete the main work','Review and make final changes'];
-      else if(/study|exam|learn|revision|revise/.test(lower)) steps=['Gather notes and study materials','Review the key topics','Practice with questions','Review anything you missed'];
-      else if(/clean|declutter|organize/.test(lower)) steps=['Gather supplies','Sort and prioritize the work','Complete the main task','Put things away and check the result'];
-      const priority=/urgent|high priority|important|asap/i.test(raw);
-      aiAssistantDraft={kind:'task',title:parsed.title,dueDate:parsed.dueDate||getTodayISO(),dueTime:parsed.dueTime||'',category:parsed.category||'personal',repeat:parsed.repeat||'none',repeatInterval:parsed.repeatInterval||1,repeatUnit:parsed.repeatUnit||'days',repeatUntil:parsed.repeatUntil||'',remindBefore:parsed.remindBefore||0,starred:priority,subtasks:steps};
-      out.innerHTML=`<p class="text-sm font-extrabold text-ink">Task preview</p><p class="text-sm">${escapeHTML(aiAssistantDraft.title)}</p><p class="text-xs text-slate-500">${formatFriendlyDate(aiAssistantDraft.dueDate)}${aiAssistantDraft.dueTime?' · '+aiAssistantDraft.dueTime:''} · ${aiAssistantDraft.category}${priority?' · High priority':''}</p>${steps.length?'<p class="text-xs font-bold text-slate-600 mt-2">Suggested steps</p>'+steps.map((x,i)=>`<p class="text-xs text-slate-500">${i+1}. ${escapeHTML(x)}</p>`).join(''):''}<button onclick="addAIAssistantTask()" class="w-full mt-2 py-2.5 rounded-xl bg-mint text-ink text-xs font-extrabold">Add this task</button>`;
+      return null;
     }
-    function addAIAssistantTask(){
-      const d=aiAssistantDraft; if(!d||d.kind!=='task')return;
-      const t={id:newId(),title:d.title,notes:'',subtasks:d.subtasks.map(text=>({text,done:false})),dueDate:d.dueDate,dueTime:d.dueTime,repeat:d.repeat,repeatInterval:d.repeatInterval,repeatUnit:d.repeatUnit,repeatUntil:d.repeatUntil,category:d.category,remindBefore:d.remindBefore,starred:d.starred,completed:false,completedAt:null,createdAt:new Date().toISOString()};
-      if(t.repeat!=='none')t.seriesId=t.id;
-      tasks.unshift(t); skipPastReminder(t); pushTaskToGoogle(t); saveTasksToStorage(); renderAllViews(); closeAIAssistant(); showToast('Task added from your plan ✨');
+    function aiClash(dateISO, time, title) {
+      if (!time) return null;
+      const s = aiToMin(time), e = s + aiEstimateMinutes(title);
+      return aiBusy(dateISO).find(b => s < b.e && e > b.s) || null;
     }
+    function openAIAssistant() { document.getElementById('ai-assistant-modal').classList.remove('hidden'); document.getElementById('ai-assistant-prompt').focus(); }
+    function closeAIAssistant() { document.getElementById('ai-assistant-modal').classList.add('hidden'); aiAssistantDraft = null; document.getElementById('ai-assistant-result').classList.add('hidden'); }
+    function setAIPrompt(v, run) { document.getElementById('ai-assistant-prompt').value = v; if (run) runAIAssistant(); }
+
+    function runAIAssistant() {
+      const raw = document.getElementById('ai-assistant-prompt').value.trim();
+      const out = document.getElementById('ai-assistant-result'); out.classList.remove('hidden');
+      if (!raw) { out.innerHTML = '<p class="text-sm text-rose-600 font-bold">Describe a task or choose an example first.</p>'; return; }
+      if (/plan\s+my\s+day|organi[sz]e\s+my\s+day|what\s+should\s+i\s+do|schedule\s+my\s+day/i.test(raw)) return aiBuildDay();
+      if (/plan\s+my\s+week|balance\s+(my\s+)?week|organi[sz]e\s+my\s+week/i.test(raw)) return aiBuildWeek();
+      aiBuildTasks(raw);
+    }
+
+    // ---- Plan my day: time-block today's open tasks around the ones that already have a time ----
+    function aiBuildDay() {
+      const today = getTodayISO();
+      const pool = tasks.filter(t => !t.completed && t.dueDate && t.dueDate <= today && (t.dueDate === today || t.repeat === 'none'));
+      const fixed = pool.filter(t => t.dueTime);
+      const flex = pool.filter(t => !t.dueTime).sort((a, b) =>
+        Number(!!b.starred) - Number(!!a.starred) || Number(b.category === 'bill') - Number(a.category === 'bill') ||
+        (a.dueDate || '').localeCompare(b.dueDate || ''));
+      const busy = aiBusy(today);
+      const rows = fixed.map(t => ({ id: t.id, title: t.title, time: t.dueTime, dur: aiEstimateMinutes(t.title), fixed: true, selected: false, overdue: false }));
+      const overflow = [], tomorrow = addDaysISO(today, 1), busyT = aiBusy(tomorrow);
+      flex.slice(0, 12).forEach(t => {
+        const dur = aiEstimateMinutes(t.title);
+        const slot = aiFindSlot(today, dur, busy);
+        if (slot === null) {
+          const s2 = aiFindSlot(tomorrow, dur, busyT);
+          if (s2 !== null && t.repeat === 'none') { busyT.push({ s: s2, e: s2 + dur }); overflow.push({ id: t.id, title: t.title, time: aiFromMin(s2), dur, selected: true }); }
+          return;
+        }
+        busy.push({ s: slot, e: slot + dur });
+        rows.push({ id: t.id, title: t.title, time: aiFromMin(slot), dur, fixed: false, selected: true, overdue: t.dueDate < today });
+      });
+      rows.sort((a, b) => a.time.localeCompare(b.time));
+      aiAssistantDraft = { kind: 'day', rows, overflow };
+      aiRender();
+    }
+
+    // ---- Plan my week: show load per day and propose moving easy tasks off crowded days ----
+    function aiBuildWeek() {
+      const today = getTodayISO(), LIMIT = 4;
+      const days = Array.from({ length: 7 }, (_, i) => addDaysISO(today, i));
+      const load = {}; days.forEach(d => load[d] = tasks.filter(t => !t.completed && t.dueDate === d).length);
+      const base = { ...load }, moves = [];
+      days.forEach(d => {
+        const movable = tasks.filter(t => !t.completed && t.dueDate === d && t.repeat === 'none' && !t.starred && t.category !== 'bill' && !t.dueTime);
+        while (load[d] > LIMIT && movable.length) {
+          const t = movable.pop();
+          const target = days.filter(x => x > d).sort((a, b) => load[a] - load[b] || a.localeCompare(b))[0];
+          if (!target || load[target] >= LIMIT) break;
+          load[d]--; load[target]++;
+          moves.push({ id: t.id, title: t.title, from: d, to: target, selected: true });
+        }
+      });
+      aiAssistantDraft = { kind: 'week', days, base, after: load, moves, limit: LIMIT };
+      aiRender();
+    }
+
+    // ---- Natural-language tasks: one or many, with time suggestions and optional project spread ----
+    function aiSteps(lower) {
+      if (/study|exam|learn|revision|revise/.test(lower)) return ['Gather notes and study materials', 'Review the key topics', 'Practice with questions', 'Review anything you missed'];
+      if (/clean|declutter/.test(lower)) return ['Gather supplies', 'Sort and prioritize the work', 'Complete the main task', 'Put things away and check the result'];
+      if (/project|presentation|prepare|organi[sz]e|launch|build|create|report/.test(lower)) return ['Define the outcome and requirements', 'Gather the information or materials', 'Complete the main work', 'Review and make final changes'];
+      return [];
+    }
+    // Extra date phrases the base parser doesn't know: weekdays, "in 5 days", "20 dec", "next week" (+ "by/due/on").
+    function aiExtractDate(text) {
+      const today = getTodayISO(), base = new Date(today + 'T12:00:00');
+      const WD = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+      const MO = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+      const lead = '(?:\\b(?:by|due|on|before|until)\\s+)?';
+      let m;
+      if ((m = text.match(new RegExp(lead + '\\bin\\s+(\\d{1,3})\\s*(day|week)s?\\b', 'i')))) {
+        return { date: addDaysISO(today, Number(m[1]) * (/week/i.test(m[2]) ? 7 : 1)), text: text.replace(m[0], ' ') };
+      }
+      if ((m = text.match(new RegExp(lead + '\\bnext\\s+week\\b', 'i')))) return { date: addDaysISO(today, 7), text: text.replace(m[0], ' ') };
+      if ((m = text.match(new RegExp(lead + '\\b(?:(next|this)\\s+)?(sun|mon|tue|wed|thu|fri|sat)[a-z]*\\b', 'i')))) {
+        const target = WD.indexOf(m[2].toLowerCase().slice(0, 3));
+        let diff = (target - base.getDay() + 7) % 7;
+        if (diff === 0 || (m[1] && m[1].toLowerCase() === 'next' && diff < 7 - 0 && diff <= 0)) diff = diff || 7;
+        if (m[1] && m[1].toLowerCase() === 'next' && diff < 7 && (target - base.getDay() + 7) % 7 !== 0) diff += 7;
+        return { date: addDaysISO(today, diff), text: text.replace(m[0], ' ') };
+      }
+      if ((m = text.match(new RegExp(lead + '\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\b', 'i'))) ||
+          (m = text.match(new RegExp(lead + '\\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b', 'i')))) {
+        const a = m[1], b2 = m[2], isDayFirst = /^\d/.test(a);
+        const day = Number(isDayFirst ? a : b2), mon = MO.indexOf((isDayFirst ? b2 : a).toLowerCase().slice(0, 3));
+        let y = base.getFullYear(), d = new Date(y, mon, day, 12);
+        if (d < base) d = new Date(y + 1, mon, day, 12);
+        return { date: isoOf(d), text: text.replace(m[0], ' ') };
+      }
+      return null;
+    }
+    function aiBuildTasks(raw) {
+      const today = getTodayISO();
+      const parts = raw.split(/\n+|;|\s+then\s+/i).map(s => s.trim()).filter(Boolean).slice(0, 8);
+      const taken = {}; // slots we hand out inside this batch
+      const items = parts.map(part => {
+        let p = parseNaturalTaskText(part), extra = null;
+        if (!p.dueDate) { extra = aiExtractDate(part); if (extra) { const q = parseNaturalTaskText(extra.text.replace(/\s+/g, ' ').trim()); q.dueDate = extra.date; p = q; } }
+        const title = p.title || part;
+        const date = p.dueDate || today;
+        const cat = p.category || 'personal';
+        const item = {
+          selected: true, title, dueDate: date, dueTime: p.dueTime || '', category: cat,
+          repeat: p.repeat || 'none', repeatInterval: p.repeatInterval || 1, repeatUnit: p.repeatUnit || 'days', repeatUntil: p.repeatUntil || '',
+          remindBefore: p.remindBefore || 0, starred: /urgent|high priority|important|asap/i.test(part),
+          subtasks: aiSteps(part.toLowerCase()), hint: '', explicit: !!p.dueDate
+        };
+        if (!item.dueTime && cat !== 'bill') {
+          const busy = aiBusy(date).concat(taken[date] || []);
+          const dur = aiEstimateMinutes(title), slot = aiFindSlot(date, dur, busy);
+          if (slot !== null) { item.dueTime = aiFromMin(slot); item.hint = 'Free slot picked'; (taken[date] = taken[date] || []).push({ s: slot, e: slot + dur, title }); }
+        } else if (item.dueTime) {
+          (taken[date] = taken[date] || []).push({ s: aiToMin(item.dueTime), e: aiToMin(item.dueTime) + aiEstimateMinutes(title), title });
+        }
+        return item;
+      });
+      const single = items.length === 1 ? items[0] : null;
+      const canSpread = !!single && single.subtasks.length > 0 && single.dueDate > today && single.repeat === 'none';
+      aiAssistantDraft = { kind: 'tasks', items, spread: canSpread, canSpread };
+      aiRender();
+    }
+    function aiSpreadDates(n, deadline) {
+      const today = getTodayISO();
+      const span = Math.max(0, Math.round((new Date(deadline + 'T12:00:00') - new Date(today + 'T12:00:00')) / 86400000));
+      return Array.from({ length: n }, (_, i) => addDaysISO(today, n === 1 ? span : Math.round(span * i / (n - 1))));
+    }
+
+    // ---- Rendering the preview (all rows are editable before anything is saved) ----
+    function aiRender() {
+      const out = document.getElementById('ai-assistant-result'), d = aiAssistantDraft; out.classList.remove('hidden');
+      const btn = (label) => `<button onclick="applyAIDraft()" class="w-full mt-2 py-2.5 rounded-2xl bg-mint text-white text-sm font-extrabold">${label}</button>`;
+      const hdr = (t, sub) => `<p class="text-sm font-extrabold text-ink">${t}</p>${sub ? `<p class="text-[11px] text-slate-500">${sub}</p>` : ''}`;
+      if (d.kind === 'day') {
+        const fmt = m => formatFriendlyTime(aiFromMin(m));
+        const body = d.rows.length ? d.rows.map((r, i) => {
+          const s = aiToMin(r.time);
+          return `<label class="flex items-start gap-2 rounded-xl bg-white border border-slate-200 p-2">${r.fixed ? '<span class="w-4 mt-0.5 text-xs">📌</span>' : `<input type="checkbox" class="mt-1 accent-mint" ${r.selected ? 'checked' : ''} onchange="aiAssistantDraft.rows[${i}].selected=this.checked">`}<span class="min-w-0 flex-1"><span class="block text-xs font-extrabold text-ink">${escapeHTML(r.title)}</span><span class="block text-[11px] text-slate-500">${fmt(s)} – ${fmt(s + r.dur)} · ~${r.dur} min${r.fixed ? ' · already timed' : ''}${r.overdue ? ' · overdue, moves to today' : ''}</span></span></label>`;
+        }).join('') : '<p class="text-xs text-slate-500">Nothing open for today. Enjoy the calm! 🌿</p>';
+        const over = d.overflow.length ? `<p class="text-xs font-extrabold text-amber-700 mt-3">Won't fit today, so planned for tomorrow</p><div class="space-y-1.5 mt-1">${d.overflow.map((o, i) => `<label class="flex items-start gap-2 rounded-xl bg-white border border-slate-200 p-2"><input type="checkbox" class="mt-1 accent-mint" ${o.selected ? 'checked' : ''} onchange="aiAssistantDraft.overflow[${i}].selected=this.checked"><span class="min-w-0 flex-1"><span class="block text-xs font-extrabold text-ink">${escapeHTML(o.title)}</span><span class="block text-[11px] text-slate-500">Tomorrow ${fmt(aiToMin(o.time))} · ~${o.dur} min</span></span></label>`).join('')}</div>` : '';
+        out.innerHTML = hdr('Your day, time-blocked', 'Between 9 AM and 9 PM, around tasks that already have a time.') + `<div class="space-y-1.5 mt-2">${body}</div>${over}` + ((d.rows.some(r => !r.fixed) || d.overflow.length) ? btn('Apply selected') : '');
+      } else if (d.kind === 'week') {
+        const fmtD = x => new Date(x + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' });
+        const bars = d.days.map(x => `<div class="flex items-center gap-2 text-[11px]"><span class="w-12 font-bold text-slate-600">${fmtD(x)}</span><span class="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden"><span class="block h-2 rounded-full ${d.base[x] > d.limit ? 'bg-coral' : 'bg-mint'}" style="width:${Math.min(100, d.base[x] * 100 / 6)}%"></span></span><span class="w-6 text-right font-extrabold text-ink">${d.base[x]}</span></div>`).join('');
+        const mv = d.moves.length ? d.moves.map((m, i) => `<label class="flex items-start gap-2 rounded-xl bg-white border border-slate-200 p-2"><input type="checkbox" class="mt-1 accent-mint" ${m.selected ? 'checked' : ''} onchange="aiAssistantDraft.moves[${i}].selected=this.checked"><span class="text-xs"><b class="text-ink">${escapeHTML(m.title)}</b><br><span class="text-slate-500">${fmtD(m.from)} → ${fmtD(m.to)}</span></span></label>`).join('') : '<p class="text-xs font-bold text-emerald-700">Your week is nicely balanced. No moves needed. ✅</p>';
+        out.innerHTML = hdr('Your week at a glance', `Days with more than ${d.limit} open tasks are red.`) + `<div class="space-y-1 mt-2">${bars}</div><p class="text-xs font-extrabold text-slate-600 mt-3">Suggested moves</p><div class="space-y-1.5 mt-1">${mv}</div>` + (d.moves.length ? btn('Move selected tasks') : '');
+      } else {
+        const multi = d.items.length > 1;
+        const rows = d.items.map((it, i) => {
+          const clash = aiClash(it.dueDate, it.dueTime, it.title);
+          const free = clash ? aiFindSlot(it.dueDate, aiEstimateMinutes(it.title), aiBusy(it.dueDate)) : null;
+          return `<div class="rounded-xl border border-slate-200 p-2.5 space-y-1.5"><label class="flex items-start gap-2">${multi ? `<input type="checkbox" class="mt-1 accent-mint" ${it.selected ? 'checked' : ''} onchange="aiAssistantDraft.items[${i}].selected=this.checked">` : ''}<input type="text" value="${escapeHTML(it.title)}" oninput="aiAssistantDraft.items[${i}].title=this.value" class="flex-1 min-w-0 text-sm font-extrabold text-ink bg-transparent outline-none border-b border-dashed border-slate-300"></label>
+            <div class="flex flex-wrap items-center gap-2"><input type="date" value="${it.dueDate}" onchange="aiAssistantDraft.items[${i}].dueDate=this.value;aiRender()" class="text-xs rounded-lg border border-slate-200 px-2 py-1 bg-white"><input type="time" value="${it.dueTime}" onchange="aiAssistantDraft.items[${i}].dueTime=this.value;aiAssistantDraft.items[${i}].hint='';aiRender()" class="text-xs rounded-lg border border-slate-200 px-2 py-1 bg-white"><span class="text-[11px] text-slate-500">${it.category}${it.starred ? ' · ⭐ High priority' : ''}${it.repeat !== 'none' ? ' · 🔁 ' + (REPEAT_LABELS[it.repeat] || it.repeat) : ''}${it.hint ? ' · ✨ ' + it.hint : ''}</span></div>
+            ${clash ? `<p class="text-[11px] font-bold text-amber-700">⚠️ Overlaps with “${escapeHTML(clash.title || 'another task')}”.${free !== null ? ` <button type="button" class="underline text-plum" onclick="aiAssistantDraft.items[${i}].dueTime='${aiFromMin(free)}';aiAssistantDraft.items[${i}].hint='Moved to a free slot';aiRender()">Use ${formatFriendlyTime(aiFromMin(free))} instead</button>` : ''}</p>` : ''}</div>`;
+        }).join('');
+        let steps = '';
+        if (!multi && d.items[0].subtasks.length) {
+          const it = d.items[0];
+          const dates = d.spread ? aiSpreadDates(it.subtasks.length, it.dueDate) : [];
+          steps = `<p class="text-xs font-bold text-slate-600 mt-2">Suggested steps</p>` + it.subtasks.map((x, i) => `<p class="text-xs text-slate-500">${i + 1}. ${escapeHTML(x)}${d.spread ? ' · <b>' + formatFriendlyDate(dates[i]) + '</b>' : ''}</p>`).join('') +
+            (d.canSpread ? `<label class="flex items-center gap-2 mt-2 text-xs font-bold text-ink"><input type="checkbox" class="accent-mint" ${d.spread ? 'checked' : ''} onchange="aiAssistantDraft.spread=this.checked;aiRender()"> Spread steps as separate tasks before the deadline</label>` : '');
+        }
+        out.innerHTML = hdr(multi ? `${d.items.length} tasks found` : 'Task preview', multi ? 'Tick the ones to add. Edit anything first.' : 'Edit anything before adding.') + `<div class="space-y-2 mt-2">${rows}</div>${steps}` + btn(d.spread ? 'Add step tasks' : (multi ? 'Add selected tasks' : 'Add task'));
+      }
+    }
+
+    // ---- Apply ----
+    function aiMakeTask(src, over) {
+      const t = Object.assign({ id: newId(), title: src.title, notes: '', subtasks: [], dueDate: src.dueDate, dueTime: src.dueTime || '', repeat: src.repeat, repeatInterval: src.repeatInterval, repeatUnit: src.repeatUnit, repeatUntil: src.repeatUntil, category: src.category, remindBefore: src.remindBefore, starred: !!src.starred, completed: false, completedAt: null, createdAt: new Date().toISOString() }, over || {});
+      if (t.repeat !== 'none') t.seriesId = t.id;
+      tasks.unshift(t); skipPastReminder(t); pushTaskToGoogle(t);
+      return t;
+    }
+    function aiMoveTask(t, date, time) {
+      const old = t.dueDate;
+      if (date && date !== old) { if (t.repeat && t.repeat !== 'none') return false; delete t.repeatDay; t.dueDate = date; recordMove(t, old, date); }
+      if (time) t.dueTime = time;
+      markChanged(t); skipPastReminder(t); pushTaskToGoogle(t);
+      return true;
+    }
+    function applyAIDraft() {
+      const d = aiAssistantDraft; if (!d) return;
+      let msg = '';
+      if (d.kind === 'day') {
+        const today = getTodayISO(); let n = 0;
+        d.rows.filter(r => !r.fixed && r.selected).forEach(r => { const t = tasks.find(x => x.id === r.id); if (t && !t.completed && aiMoveTask(t, today, r.time)) n++; });
+        const tmr = addDaysISO(today, 1);
+        d.overflow.filter(o => o.selected).forEach(o => { const t = tasks.find(x => x.id === o.id); if (t && !t.completed && aiMoveTask(t, tmr, o.time)) n++; });
+        msg = n ? `Scheduled ${n} task${n === 1 ? '' : 's'} 🗓️` : 'Nothing scheduled';
+      } else if (d.kind === 'week') {
+        let n = 0;
+        d.moves.filter(m => m.selected).forEach(m => { const t = tasks.find(x => x.id === m.id); if (t && !t.completed && aiMoveTask(t, m.to)) n++; });
+        msg = n ? `Balanced your week: moved ${n} task${n === 1 ? '' : 's'} ⚖️` : 'No tasks moved';
+      } else {
+        const items = d.items.filter(i => i.selected && i.title.trim());
+        if (d.spread && items.length === 1) {
+          const it = items[0], dates = aiSpreadDates(it.subtasks.length, it.dueDate);
+          it.subtasks.forEach((s, i) => aiMakeTask(it, { title: `${it.title} — ${s}`, dueDate: dates[i], dueTime: i === it.subtasks.length - 1 ? it.dueTime : '' }));
+          msg = `Added ${it.subtasks.length} step tasks 🗂️`;
+        } else {
+          items.forEach(it => aiMakeTask(it, { title: it.title.trim(), subtasks: it.subtasks.map(text => ({ text, done: false })) }));
+          msg = items.length ? `Added ${items.length} task${items.length === 1 ? '' : 's'} ✨` : 'No tasks selected';
+        }
+      }
+      saveTasksToStorage(); renderAllViews(); closeAIAssistant(); showToast(msg);
+    }
+    function addAIAssistantTask() { applyAIDraft(); }
 
   </script>
 </body>
