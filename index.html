@@ -1297,6 +1297,18 @@
     .kt-card-moved-shake {
       animation: ktCardWobble 0.45s ease-in-out;
     }
+
+    /* ---- Sync status dot, red out-of-sync glow, keep-awake ---- */
+    .mobile-sync-dot { transition: background-color .3s; }
+    html[data-sync="synced"] .mobile-sync-dot { background:#34d399 !important; }
+    html[data-sync="local"] .mobile-sync-dot { background:#fbbf24 !important; }
+    html[data-sync="pending"] .mobile-sync-dot, html[data-sync="error"] .mobile-sync-dot { background:#ef4444 !important; }
+    #sync-alert { position:fixed; inset:0; z-index:45; pointer-events:none; opacity:0; transition:opacity .6s ease; box-shadow: inset 0 0 38px 6px rgba(239,68,68,.55); }
+    html[data-sync="pending"] #sync-alert, html[data-sync="error"] #sync-alert { opacity:1; animation: syncGlow 2.4s ease-in-out infinite; }
+    .sync-alert-strip { position:absolute; top:0; left:0; right:0; height:3px; background: linear-gradient(90deg,#ef4444,#fecaca,#ef4444,#fecaca,#ef4444); background-size:200% 100%; animation: syncFlow 1.6s linear infinite; }
+    @keyframes syncFlow { from { background-position:0 0; } to { background-position:-200% 0; } }
+    @keyframes syncGlow { 0%,100% { box-shadow: inset 0 0 26px 3px rgba(239,68,68,.35); } 50% { box-shadow: inset 0 0 52px 10px rgba(239,68,68,.65); } }
+    @media (prefers-reduced-motion: reduce) { html[data-sync="pending"] #sync-alert, html[data-sync="error"] #sync-alert, .sync-alert-strip { animation:none; } }
   </style>
 </head>
 <body class="bg-dots min-h-screen pb-28 sm:pb-12">
@@ -1322,11 +1334,6 @@
 
       <!-- Mobile Primary Sync + Settings (always visible at top-right on mobile) -->
       <div class="flex sm:hidden items-center gap-1.5 shrink-0">
-        <button onclick="onSyncButton()" title="Sync Now with Google"
-          class="btn-bouncy flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-ink">
-          <span class="mobile-sync-dot w-2 h-2 rounded-full bg-amber-400"></span>
-          <i class="ph-bold ph-arrows-clockwise text-sky text-base mobile-sync-spin"></i>
-        </button>
         <button type="button" onclick="openSyncModal()" title="Google Sync Settings" aria-label="Google Sync Settings"
           class="btn-bouncy w-9 h-9 rounded-xl bg-white border border-slate-200 text-ink flex items-center justify-center text-base font-black">
           ⚙
@@ -1956,6 +1963,15 @@
       </div>
     </div>
   </div>
+
+  <!-- Floating Sync (mobile) sits above the + button -->
+  <button type="button" id="fab-sync" onclick="onSyncButton()" title="Sync Now with Google" aria-label="Sync now with Google"
+    class="btn-bouncy sm:hidden fixed right-4 bottom-[164px] z-40 w-11 h-11 rounded-full bg-white/90 backdrop-blur text-ink shadow-lg border border-slate-200 flex items-center justify-center">
+    <i class="ph-bold ph-arrows-clockwise text-sky text-xl mobile-sync-spin"></i>
+    <span class="mobile-sync-dot absolute top-0.5 right-0.5 w-3 h-3 rounded-full border-2 border-white bg-amber-400"></span>
+  </button>
+  <!-- Out-of-sync red glow (never blocks taps) -->
+  <div id="sync-alert" aria-hidden="true"><div class="sync-alert-strip"></div></div>
 
   <button type="button" onclick="openAddTaskHubAndFocus()" title="Add New Task (N)" aria-label="Add New Task" aria-haspopup="dialog"
     class="btn-bouncy fixed right-4 bottom-24 sm:bottom-6 z-40 w-13 h-13 w-14 h-14 rounded-full bg-plum text-white shadow-xl flex items-center justify-center border-2 border-white/25 hover:scale-105 transition-transform">
@@ -2963,6 +2979,7 @@
 
     function saveTasksToStorage() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      if (typeof refreshSyncStatus === 'function') refreshSyncStatus();
     }
 
     // =========================================================================
@@ -4528,7 +4545,9 @@
       sortAlpha = !sortAlpha;
       try { localStorage.setItem(SORT_ALPHA_KEY, sortAlpha ? '1' : '0'); } catch (e) {}
       renderAllViews();
-      showToast(sortAlpha ? 'Sorted A → Z 🔤' : 'Back to date order 📅');
+      showToast(sortAlpha
+        ? (todayFilter === 'timed' && activeTab === 'today' ? 'A → Z on (Timed stays in time order) 🔤' : 'Sorted A → Z 🔤')
+        : 'Back to date order 📅');
     }
     const SF_GROUPS = { when: ['overdue', 'today', 'tomorrow', 'week'], cat: ['bill'] };
     function toggleSearchFilter(id) {
@@ -4623,11 +4642,13 @@
     function renderTodayAndOverdueTab() {
       const audit = computeDailyAudit();
 
+      // Timed filter always orders strictly by time and overrides the A-Z toggle; A-Z still applies to every other filter.
+      const sortFor = cmp => (todayFilter === 'timed' ? cmp : withAlpha(cmp));
       const overdueAll = [...audit.overdueOpen]
-        .sort(withAlpha((a, b) => (a.dueDate + (a.dueTime || '')).localeCompare(b.dueDate + (b.dueTime || ''))));
+        .sort(sortFor((a, b) => (a.dueDate + (a.dueTime || '')).localeCompare(b.dueDate + (b.dueTime || ''))));
 
       const dueTodayAll = [...audit.dueTodayOpen]
-        .sort(withAlpha((a, b) => (a.dueTime || '99:99').localeCompare(b.dueTime || '99:99')));
+        .sort(sortFor((a, b) => (a.dueTime || '99:99').localeCompare(b.dueTime || '99:99')));
 
       const combinedOpen = [...overdueAll, ...dueTodayAll];
       const totalAttention = combinedOpen.length;
@@ -5548,6 +5569,8 @@
     }
 
     function updateSyncUIState(connected) {
+      if (connected) lastSyncFailed = false;
+      setTimeout(refreshSyncStatus, 0);
       const indicator = document.getElementById('sync-indicator');
       const label = document.getElementById('sync-label');
       const modalStatus = document.getElementById('modal-sync-status-text');
@@ -5577,6 +5600,29 @@
         disconnectBtn.classList.add('hidden');
       }
     }
+
+
+    // ---- Sync status (local / synced / pending / error) drives dot + red glow ----
+    let lastSyncFailed = false;
+    function computeSyncState() {
+      const linked = !!localStorage.getItem(GOOGLE_LINKED_KEY);
+      if (!linked && !googleAccessToken) return 'local';
+      if (!googleAccessToken) return 'error';
+      if (lastSyncFailed) return 'error';
+      const pending = tasks.some(t => !t.googleTaskId || t.dirty) || (syncMeta.deleted && syncMeta.deleted.length > 0);
+      if (pending && !isSyncing) return 'pending';
+      return 'synced';
+    }
+    function refreshSyncStatus() {
+      let st = computeSyncState();
+      if (st === 'synced' && !navigator.onLine) st = 'synced';
+      document.documentElement.dataset.sync = st;
+    }
+    setInterval(refreshSyncStatus, 2000);
+    window.addEventListener('online', refreshSyncStatus);
+    window.addEventListener('offline', refreshSyncStatus);
+
+    window.addEventListener('load', refreshSyncStatus);
 
     const TASKS_API = 'https://tasks.googleapis.com/tasks/v1';
     const CALENDAR_API = 'https://www.googleapis.com/calendar/v3';
@@ -6014,16 +6060,19 @@
         saveTasksToStorage();
         renderAllViews();
         lastSyncAt = Date.now();
+        lastSyncFailed = failed > 0;
         showToast(failed
           ? `Synced, but ${failed} task(s) did not upload. Sync again later.`
           : `Synced ${received} Google task(s) from ${lists.length} list(s)${removed ? `, removed ${removed} deleted in Google` : ''} ☁️`);
       } catch (err) {
         console.error(err);
+        lastSyncFailed = true;
         saveTasksToStorage();
         renderAllViews();
         showToast('Sync error — check sign-in and API permissions');
       } finally {
         isSyncing = false;
+        refreshSyncStatus();
         const elapsed = Date.now() - spinStartedAt;
         const remaining = Math.max(0, 650 - elapsed);
         setTimeout(() => { if (!isSyncing) setSyncIconsSpinning(false); }, remaining);
@@ -6171,7 +6220,7 @@
     }
 
     function saveNotes() { localStorage.setItem(NOTES_KEY, JSON.stringify(notes)); }
-    function saveSyncMeta() { localStorage.setItem(SYNC_META_KEY, JSON.stringify(syncMeta)); }
+    function saveSyncMeta() { localStorage.setItem(SYNC_META_KEY, JSON.stringify(syncMeta)); if (typeof refreshSyncStatus === 'function') refreshSyncStatus(); }
 
     function toggleNotePin(id, event) {
       if (event) event.stopPropagation();
