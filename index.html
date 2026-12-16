@@ -6091,7 +6091,8 @@
           return false;
         }
         Object.assign(task, link);
-        if (!task.dirty) {
+        const editedDuringPull = !!(task._editAt && task._editAt >= pullStartedAt && pullStartedAt);
+        if (!task.dirty && !editedDuringPull) {
           const hadLocalRepeat = task.repeat && task.repeat !== 'none';
           const hasRemoteRepeat = extra.repeat && extra.repeat !== 'none';
           const preservedTime = extra.dueTime || task.dueTime || '';
@@ -6164,6 +6165,8 @@
       return gone.length;
     }
 
+    // Edits made after a pull began must not be overwritten by that pull's (older) copy of the task.
+    let pullStartedAt = 0;
     async function syncWithGoogleTasks() {
       if (!googleAccessToken || isSyncing) return;
       isSyncing = true;
@@ -6183,6 +6186,7 @@
 
         await flushGoogleDeletes();
 
+        pullStartedAt = Date.now();
         const lists = await fetchAllPages(`${TASKS_API}/users/@me/lists`);
         let received = 0;
         const seenIds = new Set();
@@ -6275,6 +6279,7 @@
     }
 
     function pushTaskToGoogle(task) {
+      task._editAt = Date.now();
       if (task.sample) return Promise.resolve(true);
       if (!task.googleTaskId) task.dirty = true;
       if (!googleAccessToken) return Promise.resolve(false);
