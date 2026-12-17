@@ -488,6 +488,11 @@
     #today-hero h2 { font-family: 'Fraunces', 'Outfit', Georgia, serif; font-size: 24px; line-height: 1.12; font-weight: 700; color: var(--nb-ink); margin: 0 0 6px; }
     #today-hero #today-audit-caption { font-size: 12px; font-weight: 600; color: var(--nb-mute); margin: 0; line-height: 1.4; }
     #today-hero #today-progress { display: none; }
+    #today-hero .hero-top { display: none !important; }
+    html body #today-hero .hero-stats { margin-top: 10px !important; gap: 6px !important; }
+    html body #today-hero .hero-stats > div { padding: 5px 2px !important; border-radius: 14px !important; }
+    html body #today-hero .hero-stats .n { font-size: 17px !important; }
+    html body #today-hero .hero-stats .l { font-size: 11px !important; margin-top: 0 !important; }
     #today-hero .hero-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 18px; }
     #today-hero .hero-stats > div { border-radius: 18px; padding: 10px 4px; text-align: center; background: rgba(109,91,255,.09); border: 1px solid var(--nb-line); }
     #today-hero .hero-stats .n { font-family: 'Outfit', sans-serif; font-size: 21px; font-weight: 700; line-height: 1.1; color: var(--nb-ink); }
@@ -1510,47 +1515,12 @@
         </div>
       </button>
 
-      <div id="area-filter-bar" class="flex items-center gap-1.5" role="group" aria-label="Show Personal or Work tasks">
-        <button type="button" data-area-filter="all" onclick="setAreaFilter('all')" class="area-filter-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold border-2 border-slate-200 bg-white text-slate-600">All areas</button>
-        <button type="button" data-area-filter="personal" onclick="setAreaFilter('personal')" class="area-filter-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold border-2 border-slate-200 bg-white text-slate-600">🏠 Personal <span id="area-count-personal">0</span></button>
-        <button type="button" data-area-filter="work" onclick="setAreaFilter('work')" class="area-filter-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold border-2 border-slate-200 bg-white text-slate-600">💼 Work <span id="area-count-work">0</span></button>
-      </div>
-
-      <!-- Quick Category & Due Filter Bar on Today (Single Row: Icon + Text + Count) -->
-      <div id="today-filter-bar" role="tablist" aria-label="Filter today and overdue tasks">
-        <button type="button" role="tab" aria-selected="true" onclick="setTodayFilter('all')" data-today-filter="all" class="today-filter-btn is-selected">
-          <span class="filter-icon">✨</span>
-          <span class="filter-label">All</span>
-          <span id="filter-count-all" class="filter-count">0</span>
-        </button>
-        <button type="button" role="tab" aria-selected="false" onclick="setTodayFilter('timed')" data-today-filter="timed" class="today-filter-btn text-slate-600">
-          <span class="filter-icon">⏰</span>
-          <span class="filter-label">Timed</span>
-          <span id="filter-count-timed" class="filter-count">0</span>
-        </button>
-        <button type="button" role="tab" aria-selected="false" onclick="setTodayFilter('bill')" data-today-filter="bill" class="today-filter-btn text-slate-600">
-          <span class="filter-icon">🔌</span>
-          <span class="filter-label">Recharge/Bill</span>
-          <span id="filter-count-bill" class="filter-count">0</span>
-        </button>
+      <!-- Slim controls row: filters pop-up + attention pill + view toggle -->
+      <div id="today-controls" class="flex items-center gap-2 flex-wrap">
+        <button type="button" id="btn-open-filters" onclick="openTodayFilters()" aria-haspopup="dialog" class="btn-bouncy px-3 py-1.5 rounded-xl bg-white border-2 border-slate-200 text-[11px] font-extrabold text-ink">🎚 Filters<span id="today-filters-badge" class="hidden ml-1.5 px-1.5 rounded-full bg-plum text-white"></span></button>
+        <span id="today-filters-summary" class="min-w-0 truncate text-[11px] font-bold text-slate-500"></span>
+        <button type="button" id="attention-pill" onclick="openAttention()" aria-haspopup="dialog" class="hidden btn-bouncy px-3 py-1.5 rounded-xl bg-amber-100 border-2 border-amber-200 text-[11px] font-extrabold text-amber-800">🔔 <span id="attention-count">0</span> to look at</button>
         <button type="button" id="btn-view-inline" onclick="toggleTaskViewMode()" aria-label="Switch between swipe cards and list" class="view-inline-btn ml-auto shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-extrabold text-plum"><span id="view-inline-label">☰ List</span></button>
-      </div>
-      <p id="timed-order-hint" class="hidden text-[11px] font-bold text-slate-500 px-1 -mt-3">⏰ Timed tasks are always shown in time order (A–Z does not apply here).</p>
-      <div id="sample-banner" class="hidden rounded-2xl border border-amber-200 bg-amber-100 px-3 py-2 text-[11px] font-bold text-amber-800 flex items-center justify-between gap-2">
-        <span>👋 These are sample tasks. They stay on this phone and are never sent to Google.</span>
-        <button type="button" onclick="removeSampleTasks()" class="shrink-0 px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-ink font-extrabold">Remove samples</button>
-      </div>
-      <div id="stuck-banner" class="hidden rounded-2xl border border-rose-200 bg-rose-100 px-3 py-2 text-[11px] font-bold text-ink flex items-center justify-between gap-2">
-        <span id="stuck-banner-text"></span>
-        <button type="button" onclick="openStuckReview()" class="shrink-0 px-2.5 py-1 rounded-xl bg-white border border-slate-200 font-extrabold text-ink">Review</button>
-      </div>
-      <div id="weekly-banner" class="hidden rounded-2xl border border-sky-200 bg-sky-100 px-3 py-2 text-[11px] font-bold text-sky-700 flex items-center justify-between gap-2">
-        <span>📋 Your weekly review is ready.</span>
-        <span class="shrink-0 flex gap-1.5"><button type="button" onclick="openWeeklyReview()" class="px-2.5 py-1 rounded-xl bg-white border border-slate-200 font-extrabold text-ink">Open</button><button type="button" onclick="dismissWeeklyBanner()" aria-label="Dismiss weekly review reminder" class="px-2 py-1 rounded-xl bg-white border border-slate-200 font-extrabold text-ink">✕</button></span>
-      </div>
-      <div id="backup-banner" class="hidden rounded-2xl border border-amber-200 bg-amber-100 px-3 py-2 text-[11px] font-bold text-amber-800 flex items-center justify-between gap-2">
-        <span id="backup-banner-text">💾 Back up your tasks.</span>
-        <span class="shrink-0 flex gap-1.5"><button type="button" onclick="backupFromBanner()" class="px-2.5 py-1 rounded-xl bg-white border border-slate-200 font-extrabold text-ink">Back up now</button><button type="button" onclick="snoozeBackupBanner()" class="px-2.5 py-1 rounded-xl bg-white border border-slate-200 font-extrabold text-ink">Later</button></span>
       </div>
 
       <!-- Overdue Tasks Block -->
@@ -2037,6 +2007,68 @@
       <button type="button" id="sync-sheet-primary" onclick="syncSheetAction()" class="btn-bouncy w-full py-3 rounded-2xl bg-plum text-white font-extrabold">Sync now</button>
       <button type="button" onclick="closeSyncSheet();openSyncModal()" class="w-full py-2.5 rounded-2xl bg-white border-2 border-slate-200 text-sm font-extrabold text-ink">Google settings</button>
       <button type="button" onclick="closeSyncSheet()" class="w-full py-2 rounded-2xl bg-slate-100 text-slate-600 text-sm font-extrabold">Close</button>
+    </div>
+  </div>
+
+  <!-- Today filters pop-up -->
+  <div id="today-filters-sheet" class="fixed inset-0 z-[64] hidden bg-ink/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="filters-sheet-title" onclick="if(event.target===this)closeTodayFilters()">
+    <div class="bg-cream w-full max-w-md rounded-3xl p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between"><h3 id="filters-sheet-title" class="text-lg font-bold text-ink">Filter tasks</h3>
+        <button type="button" onclick="resetTodayFilters()" class="text-[11px] font-extrabold text-plum">Reset</button></div>
+      <div id="area-filter-bar" class="flex items-center gap-1.5" role="group" aria-label="Show Personal or Work tasks">
+        <button type="button" data-area-filter="all" onclick="setAreaFilter('all')" class="area-filter-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold border-2 border-slate-200 bg-white text-slate-600">All areas</button>
+        <button type="button" data-area-filter="personal" onclick="setAreaFilter('personal')" class="area-filter-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold border-2 border-slate-200 bg-white text-slate-600">🏠 Personal <span id="area-count-personal">0</span></button>
+        <button type="button" data-area-filter="work" onclick="setAreaFilter('work')" class="area-filter-btn px-3 py-1.5 rounded-xl text-[11px] font-extrabold border-2 border-slate-200 bg-white text-slate-600">💼 Work <span id="area-count-work">0</span></button>
+      </div>
+
+      <!-- Quick Category & Due Filter Bar on Today (Single Row: Icon + Text + Count) -->
+      <div id="today-filter-bar" role="tablist" aria-label="Filter today and overdue tasks">
+        <button type="button" role="tab" aria-selected="true" onclick="setTodayFilter('all')" data-today-filter="all" class="today-filter-btn is-selected">
+          <span class="filter-icon">✨</span>
+          <span class="filter-label">All</span>
+          <span id="filter-count-all" class="filter-count">0</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" onclick="setTodayFilter('timed')" data-today-filter="timed" class="today-filter-btn text-slate-600">
+          <span class="filter-icon">⏰</span>
+          <span class="filter-label">Timed</span>
+          <span id="filter-count-timed" class="filter-count">0</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" onclick="setTodayFilter('bill')" data-today-filter="bill" class="today-filter-btn text-slate-600">
+          <span class="filter-icon">🔌</span>
+          <span class="filter-label">Recharge/Bill</span>
+          <span id="filter-count-bill" class="filter-count">0</span>
+        </button>
+      </div>
+      <p id="timed-order-hint" class="hidden text-[11px] font-bold text-slate-500 px-1 -mt-3">⏰ Timed tasks are always shown in time order (A–Z does not apply here).</p>
+
+      <button type="button" onclick="closeTodayFilters()" class="w-full py-2.5 rounded-2xl bg-plum text-white text-sm font-extrabold">Done</button>
+    </div>
+  </div>
+
+  <!-- Needs attention pop-up (banners live here) -->
+  <div id="attention-sheet" class="fixed inset-0 z-[64] hidden bg-ink/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="attention-title" onclick="if(event.target===this)closeAttention()">
+    <div class="bg-cream w-full max-w-md rounded-3xl p-5 space-y-3 max-h-[85vh] overflow-y-auto" onclick="if(event.target.closest('button'))setTimeout(closeAttention,0)">
+      <h3 id="attention-title" class="text-lg font-bold text-ink">Needs your attention</h3>
+      <div id="sample-banner" class="hidden rounded-2xl border border-amber-200 bg-amber-100 px-3 py-2 text-[11px] font-bold text-amber-800 flex items-center justify-between gap-2">
+        <span>👋 These are sample tasks. They stay on this phone and are never sent to Google.</span>
+        <button type="button" onclick="removeSampleTasks()" class="shrink-0 px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-ink font-extrabold">Remove samples</button>
+      </div>
+      <div id="stuck-banner" class="hidden rounded-2xl border border-rose-200 bg-rose-100 px-3 py-2 text-[11px] font-bold text-ink flex items-center justify-between gap-2">
+        <span id="stuck-banner-text"></span>
+        <button type="button" onclick="openStuckReview()" class="shrink-0 px-2.5 py-1 rounded-xl bg-white border border-slate-200 font-extrabold text-ink">Review</button>
+      </div>
+      <div id="weekly-banner" class="hidden rounded-2xl border border-sky-200 bg-sky-100 px-3 py-2 text-[11px] font-bold text-sky-700 flex items-center justify-between gap-2">
+        <span>📋 Your weekly review is ready.</span>
+        <span class="shrink-0 flex gap-1.5"><button type="button" onclick="openWeeklyReview()" class="px-2.5 py-1 rounded-xl bg-white border border-slate-200 font-extrabold text-ink">Open</button><button type="button" onclick="dismissWeeklyBanner()" aria-label="Dismiss weekly review reminder" class="px-2 py-1 rounded-xl bg-white border border-slate-200 font-extrabold text-ink">✕</button></span>
+      </div>
+      <div id="backup-banner" class="hidden rounded-2xl border border-amber-200 bg-amber-100 px-3 py-2 text-[11px] font-bold text-amber-800 flex items-center justify-between gap-2">
+        <span id="backup-banner-text">💾 Back up your tasks.</span>
+        <span class="shrink-0 flex gap-1.5"><button type="button" onclick="backupFromBanner()" class="px-2.5 py-1 rounded-xl bg-white border border-slate-200 font-extrabold text-ink">Back up now</button><button type="button" onclick="snoozeBackupBanner()" class="px-2.5 py-1 rounded-xl bg-white border border-slate-200 font-extrabold text-ink">Later</button></span>
+      </div>
+
+
+      <p id="attention-empty" class="hidden text-sm font-bold text-slate-600">All clear. 🎉</p>
+      <button type="button" onclick="closeAttention()" class="w-full py-2 rounded-2xl bg-slate-100 text-slate-600 text-sm font-extrabold">Close</button>
     </div>
   </div>
 
@@ -6084,6 +6116,28 @@
       renderSmartBanners(); showToast('OK, I will remind you in a week 💾');
     }
 
+
+    // ---- Today: filters pop-up and attention pop-up ----
+    function openTodayFilters() { document.getElementById('today-filters-sheet').classList.remove('hidden'); }
+    function closeTodayFilters() { document.getElementById('today-filters-sheet').classList.add('hidden'); updateTodayControls(); }
+    function resetTodayFilters() { setAreaFilter('all'); setTodayFilter('all'); updateTodayControls(); }
+    function openAttention() { renderSmartBanners(); document.getElementById('attention-sheet').classList.remove('hidden'); }
+    function closeAttention() { document.getElementById('attention-sheet').classList.add('hidden'); }
+    function updateTodayControls() {
+      const names = { timed: '⏰ Timed', bill: '🔌 Recharge/Bill' };
+      const parts = [];
+      if (areaFilter !== 'all') parts.push(areaFilter === 'work' ? '💼 Work' : '🏠 Personal');
+      if (todayFilter !== 'all') parts.push(names[todayFilter] || todayFilter);
+      const badge = document.getElementById('today-filters-badge'), sum = document.getElementById('today-filters-summary');
+      if (badge) { badge.textContent = parts.length; badge.classList.toggle('hidden', !parts.length); }
+      if (sum) sum.textContent = parts.join(' · ');
+      const ids = ['sample-banner', 'stuck-banner', 'weekly-banner', 'backup-banner'];
+      const n = ids.filter(i => { const e = document.getElementById(i); return e && !e.classList.contains('hidden'); }).length;
+      const pill = document.getElementById('attention-pill'); if (pill) { pill.classList.toggle('hidden', n === 0); document.getElementById('attention-count').textContent = n; }
+      const empty = document.getElementById('attention-empty'); if (empty) empty.classList.toggle('hidden', n !== 0);
+      if (n === 0) closeAttention();
+    }
+
     function renderSmartBanners() {
       const show = (id, on) => { const el = document.getElementById(id); if (el) el.classList.toggle('hidden', !on); };
       const stuck = stuckTasks().length;
@@ -6093,6 +6147,7 @@
       const b = backupReminderInfo(); show('backup-banner', b.due);
       const bt = document.getElementById('backup-banner-text');
       if (bt && b.due) bt.textContent = b.never ? '💾 Your tasks are only on this phone and have never been backed up.' : `💾 Last backup was ${b.days} days ago. Your tasks are only on this phone.`;
+      updateTodayControls();
     }
 
     const TASKS_API = 'https://tasks.googleapis.com/tasks/v1';
