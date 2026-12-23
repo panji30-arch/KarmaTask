@@ -1322,8 +1322,8 @@
       html.dark-mode #header-tools.tools-open { background:#1f2237; border-color:#4A4D75; }
       input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select:not(#sort-select) { font-size:16px !important; }
     }
-    #fab-sync { transition: opacity .25s ease, transform .25s ease; }
-    #fab-sync.fab-hidden { opacity:0; pointer-events:none; transform: translateY(8px); }
+    #fab-sync, #fab-top { transition: opacity .25s ease, transform .25s ease; }
+    #fab-sync.fab-hidden, #fab-top.fab-hidden { visibility:hidden; opacity:0; pointer-events:none; transform: translateY(8px); }
     .view-inline-btn { background: transparent; }
     button:focus-visible, a:focus-visible, select:focus-visible, summary:focus-visible { outline:3px solid #6D5BFF !important; outline-offset:2px; }
 
@@ -2020,6 +2020,9 @@
     <i class="ph-bold ph-arrows-clockwise text-sky text-lg mobile-sync-spin"></i>
     <span class="mobile-sync-dot absolute top-0 right-0 w-3 h-3 rounded-full border-2 border-white bg-amber-400"></span>
   </button>
+  <!-- Back to top (mobile): borrows the Sync button's spot once you are a screen down -->
+  <button type="button" id="fab-top" onclick="scrollToTop()" title="Back to top" aria-label="Back to top"
+    class="btn-bouncy sm:hidden fab-hidden fixed right-4 bottom-[164px] z-40 w-9 h-9 rounded-full bg-white/90 backdrop-blur text-ink shadow-lg border border-slate-200 flex items-center justify-center font-black text-lg">↑</button>
   <!-- Sync status sheet -->
   <div id="sync-sheet" class="fixed inset-0 z-[65] hidden bg-ink/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="sync-sheet-title" onclick="if(event.target===this)closeSyncSheet()">
     <div class="bg-cream w-full max-w-sm rounded-3xl p-5 space-y-3">
@@ -5917,16 +5920,26 @@
     function closeSyncSheet() { const el = document.getElementById('sync-sheet'); if (el) el.classList.add('hidden'); }
     function syncSheetAction() { closeSyncSheet(); onSyncButton(); }
 
-    // Floating sync button fades while scrolling down (always visible when something is wrong)
+    function scrollToTop() {
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+    }
+    // One floating spot above +: Sync near the top (fades while scrolling down), Top once a screen down.
+    // A pending or failed sync always wins the spot.
     (function () {
-      let lastY = window.scrollY;
-      window.addEventListener('scroll', () => {
-        const fab = document.getElementById('fab-sync'); if (!fab) return;
+      let lastY = window.scrollY, fading = false;
+      function update() {
+        const sync = document.getElementById('fab-sync'), top = document.getElementById('fab-top'); if (!sync || !top) return;
         const y = window.scrollY, bad = ['pending', 'error'].includes(document.documentElement.dataset.sync);
-        if (y > lastY + 4 && y > 120 && !bad) fab.classList.add('fab-hidden');
-        else if (y < lastY - 4 || bad) fab.classList.remove('fab-hidden');
+        if (y > lastY + 4 && y > 120) fading = true;
+        else if (y < lastY - 4) fading = false;
         lastY = y;
-      }, { passive: true });
+        const showTop = !bad && y > window.innerHeight;
+        top.classList.toggle('fab-hidden', !showTop);
+        sync.classList.toggle('fab-hidden', showTop || (fading && !bad));
+      }
+      window.addEventListener('scroll', update, { passive: true });
+      new MutationObserver(update).observe(document.documentElement, { attributes: true, attributeFilter: ['data-sync'] });
     })();
 
     // Sort menu + collapsible filters
