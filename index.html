@@ -493,11 +493,11 @@
     html body #today-hero .hero-stats > div { padding: 5px 2px !important; border-radius: 14px !important; }
     html body #today-hero .hero-stats .n { font-size: 17px !important; }
     html body #today-hero .hero-stats .l { font-size: 11px !important; margin-top: 0 !important; }
-    #today-hero .hero-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 18px; }
+    #today-hero .hero-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 18px; }
     #today-hero .hero-stats > div { border-radius: 18px; padding: 10px 4px; text-align: center; background: rgba(109,91,255,.09); border: 1px solid var(--nb-line); }
     #today-hero .hero-stats .n { font-family: 'Outfit', sans-serif; font-size: 21px; font-weight: 700; line-height: 1.1; color: var(--nb-ink); }
     #today-hero .hero-stats .l { font-size: 11px; font-weight: 800; color: var(--nb-mute); margin-top: 2px; letter-spacing: .02em; }
-    #today-hero .hero-stats .done .n { color: var(--nb-ok); } #today-hero .hero-stats .pend .n { color: var(--nb-gold); } #today-hero .hero-stats .fire .n { color: var(--nb-s); }
+    #today-hero .hero-stats .done .n { color: var(--nb-ok); } #today-hero .hero-stats .fire .n { color: var(--nb-s); }
     @media (max-width: 380px) { #today-hero .au-ring-wrap { width: 92px; height: 92px; } #today-hero h2 { font-size: 20px; } #today-hero #today-percent { font-size: 22px; } }
 
     html body main .task-card, html body main .task-card.border-2, html.dark-mode body main .task-card.border-2 {
@@ -1333,7 +1333,20 @@
     html body.list-view-mode .task-card { touch-action: pan-y; }
     .task-card[data-swipe="right"] { box-shadow: 0 0 0 3px #34d399 !important; }
     .task-card[data-swipe="left"] { box-shadow: 0 0 0 3px #fbbf24 !important; }
-  </style>
+  
+    /* ===== Today: count tiles ===== */
+    #day-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    #day-tiles .day-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 12px 14px; text-align: left;
+      border-radius: 20px; background: var(--nb-card); border: 2px solid var(--nb-line); color: var(--nb-ink); }
+    #day-tiles .day-tile-n { font-family: 'Outfit', sans-serif; font-size: 34px; font-weight: 700; line-height: 1.05; }
+    #day-tiles .day-tile-l { font-size: 13px; font-weight: 800; }
+    #day-tiles .day-tile-hint { font-size: 11px; font-weight: 700; color: var(--nb-mute); }
+    #day-tiles .day-tile-overdue .day-tile-n { color: #E5566D; }
+    #day-tiles .day-tile-today .day-tile-n { color: var(--nb-gold); }
+    #day-tiles .day-tile[aria-expanded="true"] { border-color: var(--nb-v); background: rgba(109,91,255,.10); }
+    #day-tiles .day-tile:disabled { opacity: .5; cursor: default; }
+    #day-tiles .day-tile:disabled .day-tile-hint { visibility: hidden; }
+</style>
 </head>
 <body class="bg-dots min-h-screen pb-28 sm:pb-12">
   <div id="top-scroll-progress" aria-hidden="true"></div>
@@ -1508,8 +1521,6 @@
           </div>
         </div>
         <div class="hero-stats">
-          <div title="Due today + overdue carried over + finished today"><div id="today-planned" class="n">0</div><div class="l">📋 Planned</div></div>
-          <div class="pend"><div id="today-pending" class="n">0</div><div class="l">⏳ Pending</div></div>
           <div class="done"><div id="today-done" class="n">0</div><div class="l">✅ Done</div></div>
           <div class="fire"><div id="home-streak" class="n">0d</div><div class="l">🔥 Streak</div></div>
         </div>
@@ -1523,15 +1534,29 @@
         <button type="button" id="btn-view-inline" onclick="toggleTaskViewMode()" aria-label="Switch between swipe cards and list" class="view-inline-btn ml-auto shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-extrabold text-plum"><span id="view-inline-label">☰ List</span></button>
       </div>
 
+      <!-- Count tiles: tap to open a list -->
+      <div id="day-tiles">
+        <button type="button" id="toggle-overdue" onclick="toggleSection('overdue')" aria-expanded="false" class="day-tile day-tile-overdue">
+          <span class="day-tile-n" id="tile-overdue-n">0</span>
+          <span class="day-tile-l">⚠️ Overdue</span>
+          <span class="day-tile-hint"><span id="tile-overdue-hint">Show list</span> <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i></span>
+        </button>
+        <button type="button" id="toggle-today" onclick="toggleSection('today')" aria-expanded="false" class="day-tile day-tile-today">
+          <span class="day-tile-n" id="tile-today-n">0</span>
+          <span class="day-tile-l">☀️ Due today</span>
+          <span class="day-tile-hint"><span id="tile-today-hint">Show list</span> <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i></span>
+        </button>
+      </div>
+
       <!-- Overdue Tasks Block -->
       <div id="overdue-container" class="hidden space-y-3">
         <div class="flex items-center justify-between px-1">
           <h3 class="text-base font-bold text-coral">
-            <button type="button" id="toggle-overdue" onclick="toggleSection('overdue')" aria-expanded="true" aria-controls="overdue-list" class="flex items-center gap-2 text-left">
+            <button type="button" onclick="toggleSection('overdue')" title="Close list" class="flex items-center gap-2 text-left">
               <i class="ph-fill ph-warning-circle text-xl"></i>
               <span>Overdue Tasks</span>
               <span id="overdue-count" class="px-2 py-0.5 rounded-full bg-coral text-white text-xs font-black">0</span>
-              <i class="ph-bold ph-caret-down section-caret text-base"></i>
+              <i class="ph-bold ph-x text-base opacity-60"></i>
             </button>
           </h3>
           <div class="flex flex-wrap justify-end items-center gap-1.5 shrink-0">
@@ -1547,14 +1572,14 @@
       </div>
 
       <!-- Today's Tasks Block -->
-      <div id="today-tasks-container" class="space-y-3">
+      <div id="today-tasks-container" class="hidden space-y-3">
         <div class="flex items-center justify-between px-1">
           <h3 class="text-base font-bold text-ink">
-            <button type="button" id="toggle-today" onclick="toggleSection('today')" aria-expanded="true" aria-controls="today-list" class="flex items-center gap-2 text-left">
+            <button type="button" onclick="toggleSection('today')" title="Close list" class="flex items-center gap-2 text-left">
               <i class="ph-fill ph-sun text-xl text-amber-500"></i>
               <span>Today's Tasks</span>
               <span id="today-count" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-black">0</span>
-              <i class="ph-bold ph-caret-down section-caret text-base"></i>
+              <i class="ph-bold ph-x text-base opacity-60"></i>
             </button>
           </h3>
           <div class="flex items-center gap-1.5">
@@ -4821,23 +4846,21 @@
       renderSearch();
     }
 
-    const COLLAPSE_KEY = 'karmatask_collapsed_v1';
-    function readCollapsed() {
-      try { const v = JSON.parse(localStorage.getItem(COLLAPSE_KEY)); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; }
-    }
+    // Today shows two counts; one list opens at a time. Not saved, so each visit starts on the counts.
+    let openDayList = null;
     function applySections() {
-      const state = readCollapsed();
       ['overdue', 'today'].forEach(name => {
-        const collapsed = !!state[name];
-        document.getElementById(`${name}-list`).classList.toggle('hidden', collapsed);
-        document.getElementById(`toggle-${name}`).setAttribute('aria-expanded', String(!collapsed));
+        const open = openDayList === name;
+        const box = document.getElementById(name === 'today' ? 'today-tasks-container' : 'overdue-container');
+        box.classList.toggle('hidden', !open);
+        document.getElementById(`toggle-${name}`).setAttribute('aria-expanded', String(open));
+        document.getElementById(`tile-${name}-hint`).textContent = open ? 'Hide list' : 'Show list';
       });
     }
     function toggleSection(name) {
-      const state = readCollapsed();
-      state[name] = !state[name];
-      try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify(state)); } catch (e) {}
+      openDayList = openDayList === name ? null : name;
       applySections();
+      if (openDayList) document.getElementById('day-tiles').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
 
     function matchesTodayFilter(task) {
@@ -4887,8 +4910,6 @@
       document.getElementById('today-audit-caption').textContent =
         `${audit.plannedTotal} planned (${audit.dueTodayTotal} today + ${audit.overdueCarryTotal} overdue${movedNote}) · ${audit.doneCount} completed (${audit.completionPct}%)`;
       document.getElementById('today-title-pill').textContent = buildDailyTitle().title;
-      document.getElementById('today-planned').textContent = audit.plannedTotal;
-      document.getElementById('today-pending').textContent = audit.pendingTotal;
       document.getElementById('today-done').textContent = audit.doneCount;
       document.getElementById('today-percent').textContent = `${audit.completionPct}%`;
       document.getElementById('today-progress-fill').style.width = `${audit.completionPct}%`;
@@ -4898,20 +4919,16 @@
       const overdue = overdueAll.filter(matchesTodayFilter);
       const dueToday = todayFilter === 'overdue' ? [] : dueTodayAll.filter(matchesTodayFilter);
 
-      const overdueContainer = document.getElementById('overdue-container');
       const overdueList = document.getElementById('overdue-list');
-      if (overdue.length > 0) {
-        overdueContainer.classList.remove('hidden');
-        document.getElementById('overdue-count').textContent = overdue.length;
-        overdueList.innerHTML = overdue.map(t => createTaskCardHTML(t, true)).join('');
-      } else {
-        overdueContainer.classList.add('hidden');
-        overdueList.innerHTML = '';
-      }
-
-      const todaySection = document.getElementById('today-tasks-container');
-      todaySection.classList.toggle('hidden', todayFilter === 'overdue' && overdue.length > 0);
+      document.getElementById('overdue-count').textContent = overdue.length;
+      overdueList.innerHTML = overdue.map(t => createTaskCardHTML(t, true)).join('');
       document.getElementById('today-count').textContent = dueToday.length;
+      document.getElementById('tile-overdue-n').textContent = overdue.length;
+      document.getElementById('tile-today-n').textContent = dueToday.length;
+      document.getElementById('toggle-overdue').disabled = overdue.length === 0;
+      document.getElementById('toggle-today').disabled = todayFilter === 'overdue';
+      if (openDayList === 'overdue' && !overdue.length) openDayList = null;
+      if (todayFilter === 'overdue') openDayList = overdue.length ? 'overdue' : null;
       const todayList = document.getElementById('today-list');
       if (dueToday.length === 0) {
         const emptyMsg = todayFilter === 'all'
