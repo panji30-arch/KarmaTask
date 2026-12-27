@@ -8372,7 +8372,7 @@
       </div>`;
     const row = x => `<div class="km-row" data-id="${x.id}">
         <button type="button" class="km-check" aria-label="Mark done" onclick="toggleTaskComplete('${x.id}', event)"><i></i></button>
-        <button type="button" class="km-main" onclick="flChoose('${x.id}')"><span class="km-title">${x.starred ? '★ ' : ''}${escapeHTML(x.title)}</span><span class="km-meta ${late(x) ? 'fl-late' : ''}">${flMeta(x)}</span></button>
+        <button type="button" class="km-main" onclick="openTaskModal('${x.id}')"><span class="km-title">${x.starred ? '★ ' : ''}${escapeHTML(x.title)}</span><span class="km-meta ${late(x) ? 'fl-late' : ''}">${flMeta(x)}</span></button>
       </div>`;
     const rest = queue.slice(1);
     const rows = fx.type === 'all' ? fxGroups(rest, row) : rest.map(row).join('');
@@ -8388,6 +8388,13 @@
     kmEl('badge-today-desktop').textContent = all.length;
     const mb = kmEl('badge-today-mobile'); mb.textContent = all.length; mb.classList.toggle('hidden', !all.length);
   };
+  // Swipe a queued row right to work on it now (swipe left still reschedules)
+  let flStartX = null;
+  document.addEventListener('pointerdown', e => { const r = e.target.closest('#focus-view > .km-row'); flStartX = r ? { id: r.dataset.id, x: e.clientX, y: e.clientY } : null; });
+  document.addEventListener('pointerup', e => {
+    if (flStartX && e.clientX - flStartX.x > 70 && Math.abs(e.clientY - flStartX.y) < 40) { kmSwiped = Date.now(); flChoose(flStartX.id); }
+    flStartX = null;
+  });
   // Keep the order current as timed tasks come due
   setInterval(() => { if (document.visibilityState === 'visible' && activeTab === 'today') renderTodayAndOverdueTab(); }, 60000);
 </script>
@@ -8458,6 +8465,33 @@
     const nav = kmEl('mobile-bottom-nav');
     if (nav && !nav.querySelector('[data-tab="stats"]')) nav.insertAdjacentHTML('beforeend',
       '<button onclick="switchTab(\'stats\')" data-tab="stats" class="nav-tab-btn-mobile flex-1 flex flex-col items-center gap-0.5 py-1 rounded-xl text-[11px] font-extrabold"><i class="ph-bold ph-chart-polar text-xl"></i><span>Stats</span></button>');
+  })();
+</script>
+<!-- ===== Large success banner when a task is completed ===== -->
+<style>
+  #toast-box.km-win:not(.hidden) { display: flex !important; position: fixed !important; top: max(16px, env(safe-area-inset-top)) !important; bottom: auto !important;
+    left: 12px !important; right: 12px !important; transform: none !important; margin: 0 auto !important; max-width: 460px !important; z-index: 60 !important;
+    align-items: center; gap: 12px; padding: 16px !important; border-radius: 18px !important; border: 2px solid #fff !important;
+    background: #0F7A4F !important; color: #fff !important; box-shadow: 0 14px 40px rgba(0,0,0,.45) !important; animation: km-win .35s ease; }
+  #toast-box.km-win::before { content: "✓"; flex: none; width: 44px; height: 44px; border-radius: 50%; background: #fff; color: #0F7A4F; display: grid; place-items: center; font: 900 26px sans-serif; }
+  #toast-box.km-win > :not(#toast-msg):not(#toast-undo) { display: none !important; }
+  #toast-box.km-win #toast-msg { flex: 1; min-width: 0; color: #fff !important; font-size: 17px !important; font-weight: 800; line-height: 1.35; }
+  #toast-box.km-win #toast-undo:not(.hidden) { flex: none; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 2px solid #fff; background: transparent !important; color: #fff !important; font-size: 14px; font-weight: 800; }
+  @keyframes km-win { from { opacity: 0; transform: translateY(-20px) scale(.96); } }
+  @media (prefers-reduced-motion: reduce) { #toast-box.km-win:not(.hidden) { animation: none; } }
+</style>
+<script>
+  (function () {
+    let winMsg = null;
+    const message = completionMessage, toast = showToast;
+    completionMessage = task => (winMsg = message(task));
+    showToast = function (msg, ms, canUndo) {
+      const win = msg === winMsg; winMsg = null;
+      const box = document.getElementById('toast-box');
+      box.setAttribute('role', 'status');
+      box.classList.toggle('km-win', win);
+      toast(msg, ms, canUndo);
+    };
   })();
 </script>
 </body>
