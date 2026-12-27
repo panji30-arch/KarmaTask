@@ -8111,6 +8111,7 @@
   <h3 id="km-move-title">Reschedule</h3><div id="km-move-list"></div>
   <button type="button" class="km-close" onclick="kmClose('km-move')">Cancel</button></div></div>
 <div id="km-menu" class="km-sheet" hidden><div class="km-panel" role="dialog" aria-modal="true" aria-label="Menu">
+  <button type="button" class="km-opt" onclick="kmGo('stats')">📊 Stats</button>
   <button type="button" class="km-opt" onclick="kmGo('birthdays')">🎂 Birthdays <span id="km-bday"></span></button>
   <button type="button" class="km-opt" onclick="kmGo('geeta')">📖 Daily Geeta</button>
   <button type="button" class="km-opt" onclick="kmClose('km-menu');requestNotificationPermission()">🔔 Turn on reminders</button>
@@ -8400,7 +8401,6 @@
 </script>
 <!-- ===== Filters, sorting and Stats, shared by Today and All ===== -->
 <style>
-  .nav-tab-btn.nav-tab-btn[data-tab="stats"][data-tab], .nav-tab-btn-mobile.nav-tab-btn-mobile[data-tab="stats"][data-tab] { display: flex !important; }
   .fx-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 4px 12px; }
   .fx-tools label { flex: 1; min-width: 96px; font-size: 11px; font-weight: 800; color: var(--nb-mute); }
   .fx-tools select { display: block; width: 100%; min-height: 40px; margin-top: 3px; padding: 0 8px; border-radius: 12px; border: 1px solid var(--nb-line);
@@ -8460,12 +8460,6 @@
     box.innerHTML = fxTools() + (body || (fxOn() ? fxNone : '<div class="km-empty">No tasks yet. Tap + to add one.</div>'));
   };
 
-  // Stats is back as a third tab
-  (function () {
-    const nav = kmEl('mobile-bottom-nav');
-    if (nav && !nav.querySelector('[data-tab="stats"]')) nav.insertAdjacentHTML('beforeend',
-      '<button onclick="switchTab(\'stats\')" data-tab="stats" class="nav-tab-btn-mobile flex-1 flex flex-col items-center gap-0.5 py-1 rounded-xl text-[11px] font-extrabold"><i class="ph-bold ph-chart-polar text-xl"></i><span>Stats</span></button>');
-  })();
 </script>
 <!-- ===== Large success banner when a task is completed ===== -->
 <style>
