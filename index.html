@@ -8302,7 +8302,7 @@
 </style>
 <script>
   const FL_KEY = 'karmatask_pass_v1';
-  let flPick = null, flTimer = null, flShown = null;
+  let flPick = null, flShown = null;
   function flLoad() {
     let s = null; try { s = JSON.parse(localStorage.getItem(FL_KEY)); } catch (e) {}
     s = s || { day: '', order: [], count: {} };
@@ -8328,27 +8328,12 @@
     if ((t.subtasks || []).length) bits.push(`${t.subtasks.filter(x => x.done).length}/${t.subtasks.length} steps`);
     return bits.join(' · ');
   }
-  function flStopTimer() { if (flTimer) clearInterval(flTimer.tick); flTimer = null; }
-  function flTimerLabel() {
-    if (!flTimer) return 'Start 10 min';
-    const left = Math.max(0, Math.ceil((flTimer.end - Date.now()) / 1000));
-    return `Stop · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-  }
-  function flStart(id) {
-    if (flTimer) { flStopTimer(); renderAllViews(); return; }
-    flTimer = { id, end: Date.now() + 600000 };
-    flTimer.tick = setInterval(() => {
-      if (flTimer && Date.now() >= flTimer.end) { flStopTimer(); showToast('10 minutes up. Keep going or mark it done.', 6500); renderAllViews(); return; }
-      const b = kmEl('fl-timer'); if (b) b.textContent = flTimerLabel();
-    }, 1000);
-    renderAllViews();
-  }
   function flNotNow(id) {
     const s = flLoad(); if (flPick === id) flPick = null;
     s.order = s.order.filter(x => x !== id); s.order.push(id);
     s.count[id] = (s.count[id] || 0) + 1;
     const stuck = s.count[id] >= 3; if (stuck) s.count[id] = 0;
-    flSave(s); flStopTimer(); renderAllViews();
+    flSave(s); renderAllViews();
     if (stuck) {
       const t = tasks.find(x => x.id === id); if (!t) return;
       kmMoveMenu(id);
@@ -8365,9 +8350,11 @@
 
   renderTodayAndOverdueTab = function () {
     const a = computeDailyAudit(), today = a.today;
-    const queue = flQueue([...a.overdueOpen, ...a.dueTodayOpen]), done = a.completedToday;
+    const all = [...a.overdueOpen, ...a.dueTodayOpen];
+    const queue = fxSort(all.filter(fxMatch), flQueue), done = a.completedToday.filter(fxMatch);
+    // Picked and "Not now" still apply under any sort
+    if (fx.sort !== 'smart') { const order = flLoad().order, pos = x => x.id === flPick ? -1 : order.indexOf(x.id); queue.sort((x, y) => pos(x) - pos(y)); }
     const t = queue[0], total = done.length + queue.length;
-    if (flTimer && (!t || flTimer.id !== t.id)) flStopTimer();
     let box = kmEl('focus-view');
     if (!box) { box = document.createElement('div'); box.id = 'focus-view'; kmEl('tab-today').appendChild(box); }
     const bdayBadge = kmEl('badge-bday-mobile');
@@ -8375,33 +8362,103 @@
     const fresh = t && flShown !== t.id; flShown = t ? t.id : null;
     const late = x => x.dueDate < today;
 
-    const card = !t ? `<div class="km-empty">${done.length ? 'Day complete. Nothing left for today.' : 'Nothing due today. Tap + to add a task.'}</div>` : `
+    const card = !t ? (fxOn() && all.length ? fxNone : `<div class="km-empty">${done.length ? 'Day complete. Nothing left for today.' : 'Nothing due today. Tap + to add a task.'}</div>`) : `
       <div class="fl-now" ${fresh ? '' : 'style="animation:none"'} data-id="${t.id}">
         <div class="fl-why ${late(t) ? 'late' : ''}"><span>Now${flMeta(t) ? ' · ' + flMeta(t) : ''}</span>
           <span><button type="button" aria-label="Focus task" aria-pressed="${!!t.starred}" onclick="kmFocus('${t.id}')">${t.starred ? '★' : '☆'}</button><button type="button" aria-label="Reschedule" onclick="kmMoveMenu('${t.id}')">↷</button></span></div>
         <button type="button" class="fl-title" onclick="openTaskModal('${t.id}')">${escapeHTML(t.title)}</button>
         <button type="button" class="fl-done" onclick="toggleTaskComplete('${t.id}', event)">Done</button>
-        <div class="fl-pair"><button type="button" id="fl-timer" onclick="flStart('${t.id}')">${flTimerLabel()}</button>
-          <button type="button" onclick="flNotNow('${t.id}')" ${queue.length < 2 ? 'title="Only task left"' : ''}>Not now</button></div>
+        <div class="fl-pair"><button type="button" onclick="flNotNow('${t.id}')" ${queue.length < 2 ? 'title="Only task left"' : ''}>Not now</button></div>
       </div>`;
-    const rows = queue.slice(1).map(x => `<div class="km-row" data-id="${x.id}">
+    const row = x => `<div class="km-row" data-id="${x.id}">
         <button type="button" class="km-check" aria-label="Mark done" onclick="toggleTaskComplete('${x.id}', event)"><i></i></button>
         <button type="button" class="km-main" onclick="flChoose('${x.id}')"><span class="km-title">${x.starred ? '★ ' : ''}${escapeHTML(x.title)}</span><span class="km-meta ${late(x) ? 'fl-late' : ''}">${flMeta(x)}</span></button>
-      </div>`).join('');
+      </div>`;
+    const rest = queue.slice(1);
+    const rows = fx.type === 'all' ? fxGroups(rest, row) : rest.map(row).join('');
     const backup = backupReminderInfo();
 
     box.innerHTML = `<div class="km-head"><h2>${t || !done.length ? 'Today' : 'Well done'}</h2><span>${done.length} of ${total} done</span></div>
       <div class="fl-bar"><div style="width:${total ? Math.round(done.length / total * 100) : 0}%"></div></div>
-      ${card}${rows}
+      ${fxTools()}${card}${rows}
       ${done.length ? `<button type="button" class="km-toggle" aria-expanded="${kmShowDone}" onclick="kmShowDone=!kmShowDone;renderAllViews()">Done (${done.length}) ${kmShowDone ? '▴' : '▾'}</button>${kmShowDone ? done.map(kmRow).join('') : ''}` : ''}
       ${bday ? `<button type="button" class="km-note" onclick="switchTab('birthdays')"><span>🎂 Birthday reminder</span><span>View ›</span></button>` : ''}
       ${backup.due ? `<button type="button" class="km-note" onclick="openBackupModal()"><span>💾 Your tasks need a backup</span><span>Back up ›</span></button>` : ''}`;
 
-    kmEl('badge-today-desktop').textContent = queue.length;
-    const mb = kmEl('badge-today-mobile'); mb.textContent = queue.length; mb.classList.toggle('hidden', !queue.length);
+    kmEl('badge-today-desktop').textContent = all.length;
+    const mb = kmEl('badge-today-mobile'); mb.textContent = all.length; mb.classList.toggle('hidden', !all.length);
   };
   // Keep the order current as timed tasks come due
-  setInterval(() => { if (document.visibilityState === 'visible' && activeTab === 'today' && !flTimer) renderTodayAndOverdueTab(); }, 60000);
+  setInterval(() => { if (document.visibilityState === 'visible' && activeTab === 'today') renderTodayAndOverdueTab(); }, 60000);
+</script>
+<!-- ===== Filters, sorting and Stats, shared by Today and All ===== -->
+<style>
+  .nav-tab-btn.nav-tab-btn[data-tab="stats"][data-tab], .nav-tab-btn-mobile.nav-tab-btn-mobile[data-tab="stats"][data-tab] { display: flex !important; }
+  .fx-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 4px 12px; }
+  .fx-tools label { flex: 1; min-width: 96px; font-size: 11px; font-weight: 800; color: var(--nb-mute); }
+  .fx-tools select { display: block; width: 100%; min-height: 40px; margin-top: 3px; padding: 0 8px; border-radius: 12px; border: 1px solid var(--nb-line);
+    background: transparent; color: var(--nb-ink); font: 700 13px inherit; }
+  .fx-tools select option { color: #111; background: #fff; }
+  .fx-tools select.on { border-color: var(--nb-ok); }
+  .fx-clear { background: none; border: 0; color: var(--nb-v); font-weight: 800; cursor: pointer; }
+</style>
+<script>
+  const FX_KEY = 'karmatask_filters_v1';
+  const fx = { area: 'all', type: 'all', sort: 'smart' };
+  try { Object.assign(fx, JSON.parse(localStorage.getItem(FX_KEY)) || {}); } catch (e) {}
+  function fxSet(k, v) { fx[k] = v; try { localStorage.setItem(FX_KEY, JSON.stringify(fx)); } catch (e) {} flPick = null; renderAllViews(); }
+  function fxClear() { fx.area = 'all'; fxSet('type', 'all'); }
+  const fxOn = () => fx.area !== 'all' || fx.type !== 'all';
+  const fxMatch = t => (fx.area === 'all' || (t.area === 'work' ? 'work' : 'personal') === fx.area) &&
+    (fx.type === 'all' || !!t.dueTime === (fx.type === 'timed'));
+  const FX_SORTS = {
+    time: kmByTime,
+    name: (a, b) => a.title.localeCompare(b.title),
+    newest: (a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')
+  };
+  function fxSort(list, smart) {
+    const by = FX_SORTS[fx.sort];
+    return by ? [...list].sort(by) : smart(list);
+  }
+  function fxTools() {
+    const sel = (key, label, opts) => `<label>${label}<select class="${key !== 'sort' && fx[key] !== 'all' ? 'on' : ''}" onchange="fxSet('${key}', this.value)">
+      ${opts.map(o => `<option value="${o[0]}" ${fx[key] === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></label>`;
+    return `<div class="fx-tools">
+      ${sel('area', 'Area', [['all', 'All'], ['work', 'Work'], ['personal', 'Personal']])}
+      ${sel('type', 'Timing', [['all', 'All'], ['timed', 'Timed'], ['untimed', 'Untimed']])}
+      ${sel('sort', 'Sort', [['smart', 'Smart'], ['time', 'Date and time'], ['name', 'Name A–Z'], ['newest', 'Newest']])}</div>`;
+  }
+  const fxNone = '<div class="km-empty">No tasks match these filters. <button type="button" class="fx-clear" onclick="fxClear()">Clear</button></div>';
+  // Rows grouped under Timed and Untimed headings
+  function fxGroups(list, row) {
+    return [['TIMED', list.filter(t => t.dueTime)], ['UNTIMED', list.filter(t => !t.dueTime)]]
+      .map(g => g[1].length ? `<div class="km-sec">${g[0]} (${g[1].length})</div>${g[1].map(row).join('')}` : '').join('');
+  }
+
+  renderAllTasksTab = function () {
+    const today = getTodayISO();
+    const open = tasks.filter(t => !t.completed && fxMatch(t));
+    const order = list => fxSort(list, l => [...l].sort(kmByTime));
+    const late = order(open.filter(t => t.dueDate && t.dueDate < today));
+    const now = order(open.filter(t => t.dueDate === today));
+    const next = order(collapseSeriesForSearch(open.filter(t => t.dueDate > today).sort(kmByTime)));
+    const some = order(open.filter(t => !t.dueDate));
+    const done = tasks.filter(t => t.completed && fxMatch(t)).sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || ''));
+    let box = kmEl('all-view');
+    if (!box) { box = document.createElement('div'); box.id = 'all-view'; kmEl('tab-all').appendChild(box); }
+    const sec = (name, list) => list.length ? `<div class="km-sec">${name} (${list.length})</div>${list.map(kmRow).join('')}` : '';
+    const body = sec('LATE', late) + sec('TODAY', now) + sec('UPCOMING', next) + sec('SOMEDAY', some) +
+      (done.length ? `<div class="km-sec">DONE (${done.length})</div>${done.slice(0, kmAllDone).map(kmRow).join('')}` : '') +
+      (done.length > kmAllDone ? '<button type="button" class="km-toggle" onclick="kmAllDone+=20;renderAllViews()">Show more</button>' : '');
+    box.innerHTML = fxTools() + (body || (fxOn() ? fxNone : '<div class="km-empty">No tasks yet. Tap + to add one.</div>'));
+  };
+
+  // Stats is back as a third tab
+  (function () {
+    const nav = kmEl('mobile-bottom-nav');
+    if (nav && !nav.querySelector('[data-tab="stats"]')) nav.insertAdjacentHTML('beforeend',
+      '<button onclick="switchTab(\'stats\')" data-tab="stats" class="nav-tab-btn-mobile flex-1 flex flex-col items-center gap-0.5 py-1 rounded-xl text-[11px] font-extrabold"><i class="ph-bold ph-chart-polar text-xl"></i><span>Stats</span></button>');
+  })();
 </script>
 </body>
 </html>
