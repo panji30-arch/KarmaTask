@@ -1440,7 +1440,7 @@
       </button>
       <button onclick="switchTab('all')" data-tab="all" class="nav-tab-btn flex-1 flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-2xl font-extrabold text-sm transition-all">
         <i class="ph-bold ph-list-checks text-lg"></i>
-        <span>All Tasks</span>
+        <span>All</span>
       </button>
       <button onclick="switchTab('notes')" data-tab="notes" class="nav-tab-btn flex-1 flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-2xl font-extrabold text-sm transition-all">
         <i class="ph-bold ph-note-pencil text-lg"></i>
@@ -1532,20 +1532,6 @@
         <span id="today-filters-summary" class="min-w-0 truncate text-[11px] font-bold text-slate-500"></span>
         <button type="button" id="attention-pill" onclick="openAttention()" aria-haspopup="dialog" class="hidden btn-bouncy px-3 py-1.5 rounded-xl bg-amber-100 border-2 border-amber-200 text-[11px] font-extrabold text-amber-800">🔔 <span id="attention-count">0</span> to look at</button>
         <button type="button" id="btn-view-inline" onclick="toggleTaskViewMode()" aria-label="Switch between swipe cards and list" class="view-inline-btn ml-auto shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-extrabold text-plum"><span id="view-inline-label">☰ List</span></button>
-      </div>
-
-      <!-- Count tiles: tap to open a list -->
-      <div id="day-tiles">
-        <button type="button" id="toggle-overdue" onclick="toggleSection('overdue')" aria-expanded="false" class="day-tile day-tile-overdue">
-          <span class="day-tile-n" id="tile-overdue-n">0</span>
-          <span class="day-tile-l">⚠️ Overdue</span>
-          <span class="day-tile-hint"><span id="tile-overdue-hint">Show list</span> <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i></span>
-        </button>
-        <button type="button" id="toggle-today" onclick="toggleSection('today')" aria-expanded="false" class="day-tile day-tile-today">
-          <span class="day-tile-n" id="tile-today-n">0</span>
-          <span class="day-tile-l">☀️ Due today</span>
-          <span class="day-tile-hint"><span id="tile-today-hint">Show list</span> <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i></span>
-        </button>
       </div>
 
       <!-- Overdue Tasks Block -->
@@ -2141,9 +2127,9 @@
     <button role="menuitem" onclick="openWeeklyReview();toggleMobileMore(false)" class="relative flex flex-col items-center justify-center gap-1 py-3 rounded-2xl bg-slate-100 hover:bg-amber-100 text-[11px] font-extrabold text-ink"><i class="ph-bold ph-clipboard-text text-2xl text-sky"></i><span>Weekly review</span></button>
   </div>
   <nav id="mobile-bottom-nav" class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-amber-100 px-2 pt-1.5 pb-[max(6px,env(safe-area-inset-bottom))] flex items-center justify-around shadow-lg" aria-label="Main navigation">
-    <button onclick="switchTab('today')" data-tab="today" class="nav-tab-btn-mobile flex-1 flex flex-col items-center gap-0.5 py-1 rounded-xl text-[11px] font-extrabold relative"><i class="ph-bold ph-house text-xl"></i><span>Home</span><span id="badge-today-mobile" class="hidden absolute top-0 right-1/4 px-1 text-[11px] rounded-full bg-coral text-white font-black">0</span></button>
+    <button onclick="switchTab('today')" data-tab="today" class="nav-tab-btn-mobile flex-1 flex flex-col items-center gap-0.5 py-1 rounded-xl text-[11px] font-extrabold relative"><i class="ph-bold ph-house text-xl"></i><span>Today</span><span id="badge-today-mobile" class="hidden absolute top-0 right-1/4 px-1 text-[11px] rounded-full bg-coral text-white font-black">0</span></button>
     <button onclick="switchTab('week')" data-tab="week" class="nav-tab-btn-mobile flex-1 flex flex-col items-center gap-0.5 py-1 rounded-xl text-[11px] font-extrabold"><i class="ph-bold ph-calendar-dots text-xl"></i><span>Week</span></button>
-    <button onclick="switchTab('all')" data-tab="all" class="nav-tab-btn-mobile flex-1 flex flex-col items-center gap-0.5 py-1 rounded-xl text-[11px] font-extrabold"><i class="ph-bold ph-list-checks text-xl"></i><span>Tasks</span></button>
+    <button onclick="switchTab('all')" data-tab="all" class="nav-tab-btn-mobile flex-1 flex flex-col items-center gap-0.5 py-1 rounded-xl text-[11px] font-extrabold"><i class="ph-bold ph-list-checks text-xl"></i><span>All</span></button>
     <button onclick="switchTab('notes')" data-tab="notes" class="nav-tab-btn-mobile flex-1 flex flex-col items-center gap-0.5 py-1 rounded-xl text-[11px] font-extrabold"><i class="ph-bold ph-note-pencil text-xl"></i><span>Notes</span></button>
     <button onclick="toggleMobileMore()" id="mobile-more-trigger" class="flex-1 flex flex-col items-center gap-0.5 py-1 rounded-xl text-[11px] font-extrabold text-slate-500" aria-haspopup="menu" aria-expanded="false"><i class="ph-bold ph-squares-four text-xl"></i><span>More</span></button>
   </nav>
@@ -6664,6 +6650,7 @@
         status: task.completed ? 'completed' : 'needsAction'
       };
       if (task.dueDate) body.due = `${task.dueDate}T00:00:00.000Z`;
+      else if (task.googleTaskId) body.due = null;
       else if (!isNew) body.due = null;
       if (!isNew && !task.completed) body.completed = null;
 
@@ -8070,5 +8057,351 @@
     function addAIAssistantTask() { applyAIDraft(); }
 
   </script>
+<!-- ===== KarmaTask minimal layer: Today / All, late-task planning ===== -->
+<style>
+  #tab-today > :not(#focus-view), #tab-all > :not(#all-view) { display: none !important; }
+  body.v-today #search-section, #btn-filters-toggle, #search-chips, #sort-select, label[for="sort-select"] { display: none !important; }
+  #header-tools, #mobile-more-menu, #mobile-more-trigger, #fab-sync, #qa-bill-toggle, [onclick^="openAIAssistant"],
+  .nav-tab-btn:not([data-tab="today"]):not([data-tab="all"]), .nav-tab-btn-mobile:not([data-tab="today"]):not([data-tab="all"]) { display: none !important; }
+  header #btn-header-tools { display: flex; position: relative; }
+  header div:has(> #btn-header-tools) { display: flex !important; }
+  html[data-sync="pending"] #btn-header-tools::after, html[data-sync="error"] #btn-header-tools::after {
+    content: ""; position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: #ef4444; }
+
+  .km-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 2px 4px 10px; }
+  .km-head h2 { font-size: 20px; font-weight: 800; color: var(--nb-ink); margin: 0; }
+  .km-head span { font-size: 13px; font-weight: 700; color: var(--nb-mute); }
+  .km-note { display: flex; width: 100%; justify-content: space-between; gap: 10px; text-align: left; margin-bottom: 8px; padding: 12px 14px;
+    border-radius: 14px; border: 1px solid var(--nb-line); color: var(--nb-ink); font-size: 14px; font-weight: 700; }
+  .km-note.late { border-color: #E5566D; color: #E5566D; }
+  .km-sec { font-size: 12px; font-weight: 800; color: var(--nb-mute); margin: 16px 4px 2px; }
+  .km-row { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-bottom: 1px solid var(--nb-line); touch-action: pan-y; width: 100%; }
+  .km-row button { background: none; border: 0; color: inherit; cursor: pointer; }
+  .km-check { flex: none; width: 36px; height: 36px; display: grid; place-items: center; }
+  .km-check i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--nb-mute); font-style: normal; font-size: 13px; }
+  .km-done .km-check i { background: var(--nb-ok); border-color: var(--nb-ok); color: #fff; }
+  .km-row .km-main { flex: 1; min-width: 0; text-align: left; color: var(--nb-ink); }
+  .km-title { display: block; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+  .km-done .km-title { text-decoration: line-through; color: var(--nb-mute); }
+  .km-meta { display: block; font-size: 12px; font-weight: 600; color: var(--nb-mute); }
+  .km-meta .red { color: #E5566D; }
+  .km-row .km-act { flex: none; min-width: 36px; height: 36px; font-size: 18px; color: var(--nb-mute); }
+  .km-row .km-act.on { color: var(--nb-gold); }
+  .km-row .km-link { flex: none; font-size: 12px; font-weight: 800; color: var(--nb-v); }
+  .km-empty { padding: 28px 8px; text-align: center; font-weight: 700; color: var(--nb-mute); }
+  .km-toggle { background: none; border: 0; padding: 14px 4px 4px; font-size: 13px; font-weight: 800; color: var(--nb-mute); }
+
+  .km-sheet { position: fixed; inset: 0; z-index: 45; display: flex; align-items: flex-end; justify-content: center; background: rgba(10,12,20,.55); }
+  .km-sheet[hidden] { display: none; }
+  #km-move { z-index: 46; }
+  .km-panel { --bg: #fff; background: var(--bg); color: var(--nb-ink); width: 100%; max-width: 480px; max-height: 82vh; overflow-y: auto;
+    border-radius: 22px 22px 0 0; padding: 18px 16px max(18px, env(safe-area-inset-bottom)); }
+  html.dark-mode .km-panel { --bg: #1d2421; }
+  .km-panel h3 { font-size: 17px; font-weight: 800; margin: 0 0 10px; }
+  .km-opt { display: block; width: 100%; text-align: left; padding: 13px 8px; border: 0; border-bottom: 1px solid var(--nb-line); background: none; color: inherit; font-size: 15px; font-weight: 700; }
+  .km-late { padding: 10px 0; border-bottom: 1px solid var(--nb-line); }
+  .km-btns { display: flex; gap: 8px; margin-top: 8px; }
+  .km-btns button, .km-close { flex: 1; padding: 9px; border-radius: 12px; border: 1px solid var(--nb-line); background: none; color: inherit; font-size: 13px; font-weight: 800; }
+  .km-close { width: 100%; margin-top: 12px; }
+</style>
+<div id="km-plan" class="km-sheet" hidden><div class="km-panel" role="dialog" aria-modal="true" aria-labelledby="km-plan-title">
+  <h3 id="km-plan-title">Late tasks: decide now</h3><div id="km-plan-list"></div>
+  <button type="button" class="km-close" onclick="kmClose('km-plan')">Not now</button></div></div>
+<div id="km-move" class="km-sheet" hidden><div class="km-panel" role="dialog" aria-modal="true" aria-labelledby="km-move-title">
+  <h3 id="km-move-title">Reschedule</h3><div id="km-move-list"></div>
+  <button type="button" class="km-close" onclick="kmClose('km-move')">Cancel</button></div></div>
+<div id="km-menu" class="km-sheet" hidden><div class="km-panel" role="dialog" aria-modal="true" aria-label="Menu">
+  <button type="button" class="km-opt" onclick="kmGo('birthdays')">🎂 Birthdays <span id="km-bday"></span></button>
+  <button type="button" class="km-opt" onclick="kmGo('geeta')">📖 Daily Geeta</button>
+  <button type="button" class="km-opt" onclick="kmClose('km-menu');requestNotificationPermission()">🔔 Turn on reminders</button>
+  <button type="button" class="km-opt" onclick="kmClose('km-menu');openSyncSheet()">🔄 Sync status</button>
+  <button type="button" class="km-opt" onclick="kmClose('km-menu');openSyncModal()">☁️ Google setup</button>
+  <button type="button" class="km-opt" onclick="kmClose('km-menu');openBackupModal()">💾 Backup and restore</button>
+  <button type="button" class="km-opt" id="km-notes" onclick="kmExportNotes()">📝 Save my old notes to a file</button>
+  <button type="button" class="km-close" onclick="kmClose('km-menu')">Close</button></div></div>
+<script>
+  const KM_PLAN_KEY = 'karmatask_planned_day';
+  const KM_FOCUS_MAX = 3;
+  let kmShowDone = false, kmAllDone = 20;
+  const kmEl = id => document.getElementById(id);
+  const kmClose = id => { kmEl(id).hidden = true; };
+  const kmRepeats = t => !!t.repeat && t.repeat !== 'none';
+  const kmByTime = (a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999') || (a.dueTime || '99:99').localeCompare(b.dueTime || '99:99');
+
+  function kmRow(t) {
+    const today = getTodayISO(), late = !t.completed && t.dueDate && t.dueDate < today;
+    const meta = [];
+    if (t.dueDate && t.dueDate !== today) meta.push(late ? `<span class="red">${formatFriendlyDate(t.dueDate)}</span>` : formatFriendlyDate(t.dueDate));
+    if (t.dueTime) meta.push(formatFriendlyTime(t.dueTime));
+    if (kmRepeats(t)) meta.push('Repeats');
+    if ((t.subtasks || []).length) meta.push(`${t.subtasks.filter(s => s.done).length}/${t.subtasks.length} steps`);
+    const stuck = !t.completed && moveCountOf(t) - (t.stuckAck || 0) >= STUCK_MIN;
+    const actions = t.completed
+      ? `<button type="button" class="km-link" onclick="openFollowUpModal('${t.id}', event)">Follow up</button>`
+      : `${stuck ? '<button type="button" class="km-link" onclick="openStuckReview(event)">Stuck?</button>' : ''}
+         ${t.dueDate === today ? `<button type="button" class="km-act ${t.starred ? 'on' : ''}" aria-pressed="${!!t.starred}" aria-label="Focus task" onclick="kmFocus('${t.id}')">${t.starred ? '★' : '☆'}</button>` : ''}
+         <button type="button" class="km-act" aria-label="Reschedule" onclick="kmMoveMenu('${t.id}')">↷</button>`;
+    return `<div class="km-row ${t.completed ? 'km-done' : ''}" data-id="${t.id}">
+      <button type="button" class="km-check" aria-label="${t.completed ? 'Mark not done' : 'Mark done'}" onclick="toggleTaskComplete('${t.id}', event)"><i>${t.completed ? '✓' : ''}</i></button>
+      <button type="button" class="km-main" onclick="openTaskModal('${t.id}')"><span class="km-title">${escapeHTML(t.title)}</span><span class="km-meta">${meta.join(' · ')}</span></button>
+      ${actions}</div>`;
+  }
+  createTaskCardHTML = task => kmRow(task);
+  // Quiet feedback: no pop-ups on finishing or moving a task
+  triggerCelebration = () => {};
+  triggerMoveFeedback = () => {};
+
+  function kmFocus(id) {
+    const t = tasks.find(x => x.id === id); if (!t) return;
+    if (!t.starred && tasks.filter(x => !x.completed && x.starred && x.dueDate === getTodayISO()).length >= KM_FOCUS_MAX) {
+      showToast(`You already have ${KM_FOCUS_MAX} focus tasks. Unstar one first.`); return;
+    }
+    t.starred = !t.starred; markChanged(t); saveTasksToStorage(); pushTaskToGoogle(t); renderAllViews();
+  }
+
+  // One reschedule menu for every row
+  function kmMoveTo(id, date) {
+    kmClose('km-move');
+    const t = tasks.find(x => x.id === id); if (!t || t.completed || t.dueDate === date) return;
+    if (!date) {
+      const before = JSON.parse(JSON.stringify(t));
+      t.dueDate = ''; t.dueTime = ''; markChanged(t); saveTasksToStorage(); pushTaskToGoogle(t); renderAllViews();
+      lastUndoAction = { type: 'task-update', id: t.id, before, label: 'Move undone.' };
+      showToast('Moved to Someday', 6500, true);
+    } else if (kmRepeats(t)) askMoveScope(t, date, scope => applyQuickMove(t, date, scope));
+    else applyQuickMove(t, date, 'series');
+  }
+  function kmMoveMenu(id) {
+    const t = tasks.find(x => x.id === id); if (!t) return;
+    const today = getTodayISO();
+    const opts = [['Today', today], ['Tomorrow', getTomorrowISO()], ['Next week', addDaysISO(today, 7)]].filter(o => o[1] !== t.dueDate);
+    if (!kmRepeats(t) && t.dueDate) opts.push(['Someday', '']);
+    kmEl('km-move-title').textContent = t.title;
+    kmEl('km-move-list').innerHTML = opts.map(o => `<button type="button" class="km-opt" onclick="kmMoveTo('${t.id}','${o[1]}')">${o[0]}</button>`).join('') +
+      `<label class="km-opt">Pick a date <input type="date" min="${today}" onchange="if(this.value)kmMoveTo('${t.id}',this.value)"></label>`;
+    kmEl('km-move').hidden = false;
+  }
+
+  // Late-task planning
+  async function kmDrop(id) {
+    const t = tasks.find(x => x.id === id); if (!t) return;
+    deleteTargetId = id;
+    await performDelete(kmRepeats(t) ? 'one' : 'all');
+    renderAllViews();
+  }
+  function kmRenderPlan(late) {
+    kmEl('km-plan-list').innerHTML = late.map(t => `<div class="km-late"><span class="km-title">${escapeHTML(t.title)}</span>
+      <span class="km-meta">Was due ${formatFriendlyDate(t.dueDate)}</span>
+      <div class="km-btns"><button type="button" onclick="kmMoveTo('${t.id}', getTodayISO())">Today</button>
+      <button type="button" onclick="kmMoveMenu('${t.id}')">Later</button>
+      <button type="button" onclick="kmDrop('${t.id}')">Drop</button></div></div>`).join('');
+    if (!late.length) kmClose('km-plan');
+  }
+  function kmOpenPlan() { kmEl('km-plan').hidden = false; }
+
+  renderTodayAndOverdueTab = function () {
+    const a = computeDailyAudit(), today = a.today;
+    const late = [...a.overdueOpen].sort(kmByTime);
+    const due = a.dueTodayOpen;
+    const timed = due.filter(t => t.dueTime).sort(kmByTime);
+    const focus = due.filter(t => !t.dueTime && t.starred);
+    const rest = due.filter(t => !t.dueTime && !t.starred);
+    const done = a.completedToday;
+
+    let box = kmEl('focus-view');
+    if (!box) { box = document.createElement('div'); box.id = 'focus-view'; kmEl('tab-today').appendChild(box); }
+    const sec = (name, list) => list.length ? `<div class="km-sec">${name}</div>${list.map(kmRow).join('')}` : '';
+    const bdayBadge = kmEl('badge-bday-mobile');
+    const bdays = bdayBadge && !bdayBadge.classList.contains('hidden') ? Number(bdayBadge.textContent) || 0 : 0;
+    const backup = backupReminderInfo();
+    box.innerHTML = `<div class="km-head"><h2>Today</h2><span>${done.length} of ${done.length + late.length + due.length} done</span></div>
+      ${late.length ? `<button type="button" class="km-note late" onclick="kmOpenPlan()"><span>${late.length} late</span><span>Decide now ›</span></button>` : ''}
+      ${bdays ? `<button type="button" class="km-note" onclick="switchTab('birthdays')"><span>🎂 Birthday reminder</span><span>View ›</span></button>` : ''}
+      ${backup.due ? `<button type="button" class="km-note" onclick="openBackupModal()"><span>💾 Your tasks need a backup</span><span>Back up ›</span></button>` : ''}
+      ${sec('TIMED', timed)}${sec('FOCUS', focus)}${sec(timed.length || focus.length ? 'ALSO TODAY' : 'TO DO', rest)}
+      ${due.length ? '' : `<div class="km-empty">${late.length ? 'Nothing else due today.' : 'All clear for today.'}</div>`}
+      ${done.length ? `<button type="button" class="km-toggle" aria-expanded="${kmShowDone}" onclick="kmShowDone=!kmShowDone;renderAllViews()">Done (${done.length}) ${kmShowDone ? '▴' : '▾'}</button>${kmShowDone ? done.map(kmRow).join('') : ''}` : ''}`;
+    kmRenderPlan(late);
+
+    const open = late.length + due.length;
+    kmEl('badge-today-desktop').textContent = open;
+    const mb = kmEl('badge-today-mobile'); mb.textContent = open; mb.classList.toggle('hidden', !open);
+
+    // Ask once a day, the first time late tasks exist
+    let asked = ''; try { asked = localStorage.getItem(KM_PLAN_KEY); } catch (e) {}
+    if (late.length && asked !== today && document.visibilityState === 'visible') {
+      try { localStorage.setItem(KM_PLAN_KEY, today); } catch (e) {}
+      kmOpenPlan();
+    }
+  };
+
+  renderAllTasksTab = function () {
+    const today = getTodayISO();
+    const open = tasks.filter(t => !t.completed);
+    const late = open.filter(t => t.dueDate && t.dueDate < today).sort(kmByTime);
+    const now = open.filter(t => t.dueDate === today).sort(kmByTime);
+    const next = collapseSeriesForSearch(open.filter(t => t.dueDate > today).sort(kmByTime));
+    const some = open.filter(t => !t.dueDate);
+    const done = tasks.filter(t => t.completed).sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || ''));
+    let box = kmEl('all-view');
+    if (!box) { box = document.createElement('div'); box.id = 'all-view'; kmEl('tab-all').appendChild(box); }
+    const sec = (name, list) => list.length ? `<div class="km-sec">${name} (${list.length})</div>${list.map(kmRow).join('')}` : '';
+    box.innerHTML = sec('LATE', late) + sec('TODAY', now) + sec('UPCOMING', next) + sec('SOMEDAY', some) +
+      (done.length ? `<div class="km-sec">DONE (${done.length})</div>${done.slice(0, kmAllDone).map(kmRow).join('')}` : '') +
+      (done.length > kmAllDone ? '<button type="button" class="km-toggle" onclick="kmAllDone+=20;renderAllViews()">Show more</button>' : '') +
+      (tasks.length ? '' : '<div class="km-empty">No tasks yet. Tap + to add one.</div>');
+  };
+
+  // Menu, navigation, notes export
+  toggleHeaderTools = function (e) {
+    if (e) e.stopPropagation();
+    const b = kmEl('badge-bday-mobile');
+    kmEl('km-bday').textContent = b && !b.classList.contains('hidden') ? `(${b.textContent})` : '';
+    kmEl('km-notes').hidden = !notes.length;
+    kmEl('km-menu').hidden = false;
+  };
+  function kmGo(tab) { kmClose('km-menu'); switchTab(tab); }
+  const kmSwitch = switchTab;
+  switchTab = function (tab) { document.body.classList.toggle('v-today', tab === 'today'); kmSwitch(tab); };
+  document.body.classList.add('v-today');
+  function kmExportNotes() {
+    const text = notes.map(n => n.isChecklist
+      ? n.body.split('\n').map((l, i) => `[${n.checkedLines.includes(i) ? 'x' : ' '}] ${l}`).join('\n') : n.body).join('\n\n---\n\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+    a.download = `KarmaTask notes ${getTodayISO()}.txt`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  // Swipe a row left to reschedule
+  let kmStart = null;
+  document.addEventListener('pointerdown', e => { const r = e.target.closest('.km-row:not(.km-done)'); kmStart = r ? { id: r.dataset.id, x: e.clientX, y: e.clientY } : null; });
+  document.addEventListener('pointerup', e => {
+    if (kmStart && kmStart.x - e.clientX > 70 && Math.abs(e.clientY - kmStart.y) < 40) { kmSwiped = Date.now(); kmMoveMenu(kmStart.id); }
+    kmStart = null;
+  });
+  // The click that follows a swipe must not also open the editor
+  let kmSwiped = 0;
+  document.addEventListener('click', e => { if (Date.now() - kmSwiped < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+</script>
+<!-- ===== Flow view: one task at a time on Today ===== -->
+<style>
+  .fl-bar { height: 6px; border-radius: 3px; background: var(--nb-line); overflow: hidden; margin: 0 4px 14px; }
+  .fl-bar div { height: 100%; background: var(--nb-ok); transition: width .5s; }
+  .fl-now { border: 1px solid var(--nb-line); border-radius: 22px; padding: 18px; margin-bottom: 8px; animation: fl-rise .3s ease; }
+  .fl-now button { cursor: pointer; font-family: inherit; color: inherit; background: none; border: 0; }
+  .fl-why { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; color: var(--nb-ok); }
+  .fl-why.late, .fl-late { color: #E59A3A !important; }
+  .fl-why span:last-child button { min-width: 40px; min-height: 40px; font-size: 19px; }
+  .fl-now .fl-title { display: block; width: 100%; text-align: left; font-size: 24px; font-weight: 800; line-height: 1.25; padding: 4px 0 14px; color: var(--nb-ink); overflow-wrap: anywhere; }
+  .fl-now .fl-done { width: 100%; min-height: 52px; border-radius: 15px; background: var(--nb-ok); color: #06241A; font-size: 16px; font-weight: 800; }
+  .fl-pair { display: flex; gap: 8px; margin-top: 8px; }
+  .fl-pair button { flex: 1; min-height: 44px; border: 1px solid var(--nb-line); border-radius: 13px; font-size: 14px; font-weight: 800; color: var(--nb-ink); }
+  @keyframes fl-rise { from { opacity: 0; transform: translateY(10px); } }
+  @media (prefers-reduced-motion: reduce) { .fl-now { animation: none; } .fl-bar div { transition: none; } }
+</style>
+<script>
+  const FL_KEY = 'karmatask_pass_v1';
+  let flPick = null, flTimer = null, flShown = null;
+  function flLoad() {
+    let s = null; try { s = JSON.parse(localStorage.getItem(FL_KEY)); } catch (e) {}
+    s = s || { day: '', order: [], count: {} };
+    if (s.day !== getTodayISO()) { s.day = getTodayISO(); s.order = []; }   // queue order resets daily, pass counts stay
+    return s;
+  }
+  function flSave(s) { try { localStorage.setItem(FL_KEY, JSON.stringify(s)); } catch (e) {} }
+
+  // Picked task, then timed within the hour, then starred, then oldest late, then the rest. "Not now" goes last.
+  function flQueue(list) {
+    const today = getTodayISO(), s = flLoad(), now = new Date();
+    const soon = new Date(now.getTime() + 3600000);
+    const hm = soon.getDate() !== now.getDate() ? '23:59' : soon.toTimeString().slice(0, 5);
+    const rank = t => t.id === flPick ? 0 : t.dueDate === today && t.dueTime && t.dueTime <= hm ? 1 : t.starred ? 2 : t.dueDate < today ? 3 : t.dueTime ? 4 : 5;
+    const passed = t => t.id === flPick ? -1 : s.order.indexOf(t.id);
+    return [...list].sort((a, b) => passed(a) - passed(b) || rank(a) - rank(b) || kmByTime(a, b));
+  }
+  function flMeta(t) {
+    const today = getTodayISO(), bits = [];
+    if (t.dueDate < today) { const n = -daysFromToday(t.dueDate); bits.push(`${n} day${n === 1 ? '' : 's'} late`); }
+    if (t.dueTime) bits.push(formatFriendlyTime(t.dueTime));
+    if (kmRepeats(t)) bits.push('Repeats');
+    if ((t.subtasks || []).length) bits.push(`${t.subtasks.filter(x => x.done).length}/${t.subtasks.length} steps`);
+    return bits.join(' · ');
+  }
+  function flStopTimer() { if (flTimer) clearInterval(flTimer.tick); flTimer = null; }
+  function flTimerLabel() {
+    if (!flTimer) return 'Start 10 min';
+    const left = Math.max(0, Math.ceil((flTimer.end - Date.now()) / 1000));
+    return `Stop · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  }
+  function flStart(id) {
+    if (flTimer) { flStopTimer(); renderAllViews(); return; }
+    flTimer = { id, end: Date.now() + 600000 };
+    flTimer.tick = setInterval(() => {
+      if (flTimer && Date.now() >= flTimer.end) { flStopTimer(); showToast('10 minutes up. Keep going or mark it done.', 6500); renderAllViews(); return; }
+      const b = kmEl('fl-timer'); if (b) b.textContent = flTimerLabel();
+    }, 1000);
+    renderAllViews();
+  }
+  function flNotNow(id) {
+    const s = flLoad(); if (flPick === id) flPick = null;
+    s.order = s.order.filter(x => x !== id); s.order.push(id);
+    s.count[id] = (s.count[id] || 0) + 1;
+    const stuck = s.count[id] >= 3; if (stuck) s.count[id] = 0;
+    flSave(s); flStopTimer(); renderAllViews();
+    if (stuck) {
+      const t = tasks.find(x => x.id === id); if (!t) return;
+      kmMoveMenu(id);
+      kmEl('km-move-title').textContent = `Passed 3 times: ${t.title}`;
+      kmEl('km-move-list').insertAdjacentHTML('beforeend',
+        `<button type="button" class="km-opt" onclick="kmClose('km-move');openTaskModal('${id}')">Split into steps</button>
+         <button type="button" class="km-opt" onclick="kmClose('km-move');kmDrop('${id}')">Drop it</button>`);
+    }
+  }
+  function flChoose(id) {
+    flPick = id; const s = flLoad(); s.order = s.order.filter(x => x !== id); flSave(s);
+    renderAllViews(); window.scrollTo(0, 0);
+  }
+
+  renderTodayAndOverdueTab = function () {
+    const a = computeDailyAudit(), today = a.today;
+    const queue = flQueue([...a.overdueOpen, ...a.dueTodayOpen]), done = a.completedToday;
+    const t = queue[0], total = done.length + queue.length;
+    if (flTimer && (!t || flTimer.id !== t.id)) flStopTimer();
+    let box = kmEl('focus-view');
+    if (!box) { box = document.createElement('div'); box.id = 'focus-view'; kmEl('tab-today').appendChild(box); }
+    const bdayBadge = kmEl('badge-bday-mobile');
+    const bday = bdayBadge && !bdayBadge.classList.contains('hidden') && Number(bdayBadge.textContent) > 0;
+    const fresh = t && flShown !== t.id; flShown = t ? t.id : null;
+    const late = x => x.dueDate < today;
+
+    const card = !t ? `<div class="km-empty">${done.length ? 'Day complete. Nothing left for today.' : 'Nothing due today. Tap + to add a task.'}</div>` : `
+      <div class="fl-now" ${fresh ? '' : 'style="animation:none"'} data-id="${t.id}">
+        <div class="fl-why ${late(t) ? 'late' : ''}"><span>Now${flMeta(t) ? ' · ' + flMeta(t) : ''}</span>
+          <span><button type="button" aria-label="Focus task" aria-pressed="${!!t.starred}" onclick="kmFocus('${t.id}')">${t.starred ? '★' : '☆'}</button><button type="button" aria-label="Reschedule" onclick="kmMoveMenu('${t.id}')">↷</button></span></div>
+        <button type="button" class="fl-title" onclick="openTaskModal('${t.id}')">${escapeHTML(t.title)}</button>
+        <button type="button" class="fl-done" onclick="toggleTaskComplete('${t.id}', event)">Done</button>
+        <div class="fl-pair"><button type="button" id="fl-timer" onclick="flStart('${t.id}')">${flTimerLabel()}</button>
+          <button type="button" onclick="flNotNow('${t.id}')" ${queue.length < 2 ? 'title="Only task left"' : ''}>Not now</button></div>
+      </div>`;
+    const rows = queue.slice(1).map(x => `<div class="km-row" data-id="${x.id}">
+        <button type="button" class="km-check" aria-label="Mark done" onclick="toggleTaskComplete('${x.id}', event)"><i></i></button>
+        <button type="button" class="km-main" onclick="flChoose('${x.id}')"><span class="km-title">${x.starred ? '★ ' : ''}${escapeHTML(x.title)}</span><span class="km-meta ${late(x) ? 'fl-late' : ''}">${flMeta(x)}</span></button>
+      </div>`).join('');
+    const backup = backupReminderInfo();
+
+    box.innerHTML = `<div class="km-head"><h2>${t || !done.length ? 'Today' : 'Well done'}</h2><span>${done.length} of ${total} done</span></div>
+      <div class="fl-bar"><div style="width:${total ? Math.round(done.length / total * 100) : 0}%"></div></div>
+      ${card}${rows}
+      ${done.length ? `<button type="button" class="km-toggle" aria-expanded="${kmShowDone}" onclick="kmShowDone=!kmShowDone;renderAllViews()">Done (${done.length}) ${kmShowDone ? '▴' : '▾'}</button>${kmShowDone ? done.map(kmRow).join('') : ''}` : ''}
+      ${bday ? `<button type="button" class="km-note" onclick="switchTab('birthdays')"><span>🎂 Birthday reminder</span><span>View ›</span></button>` : ''}
+      ${backup.due ? `<button type="button" class="km-note" onclick="openBackupModal()"><span>💾 Your tasks need a backup</span><span>Back up ›</span></button>` : ''}`;
+
+    kmEl('badge-today-desktop').textContent = queue.length;
+    const mb = kmEl('badge-today-mobile'); mb.textContent = queue.length; mb.classList.toggle('hidden', !queue.length);
+  };
+  // Keep the order current as timed tasks come due
+  setInterval(() => { if (document.visibilityState === 'visible' && activeTab === 'today' && !flTimer) renderTodayAndOverdueTab(); }, 60000);
+</script>
 </body>
 </html>
