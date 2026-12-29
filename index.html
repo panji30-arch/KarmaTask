@@ -8118,7 +8118,7 @@
   <button type="button" class="km-opt" onclick="kmClose('km-menu');openSyncSheet()">🔄 Sync status</button>
   <button type="button" class="km-opt" onclick="kmClose('km-menu');openSyncModal()">☁️ Google setup</button>
   <button type="button" class="km-opt" onclick="kmClose('km-menu');openBackupModal()">💾 Backup and restore</button>
-  <button type="button" class="km-opt" id="km-notes" onclick="kmExportNotes()">📝 Save my old notes to a file</button>
+  <button type="button" class="km-opt" id="km-notes" onclick="kmExportNotes()">📤 Export notes to a file</button>
   <button type="button" class="km-close" onclick="kmClose('km-menu')">Close</button></div></div>
 <script>
   const KM_PLAN_KEY = 'karmatask_planned_day';
@@ -8285,120 +8285,6 @@
   let kmSwiped = 0;
   document.addEventListener('click', e => { if (Date.now() - kmSwiped < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
 </script>
-<!-- ===== Flow view: one task at a time on Today ===== -->
-<style>
-  .fl-bar { height: 6px; border-radius: 3px; background: var(--nb-line); overflow: hidden; margin: 0 4px 14px; }
-  .fl-bar div { height: 100%; background: var(--nb-ok); transition: width .5s; }
-  .fl-now { border: 1px solid var(--nb-line); border-radius: 22px; padding: 18px; margin-bottom: 8px; animation: fl-rise .3s ease; }
-  .fl-now button { cursor: pointer; font-family: inherit; color: inherit; background: none; border: 0; }
-  .fl-why { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 800; color: var(--nb-ok); }
-  .fl-why.late, .fl-late { color: #E59A3A !important; }
-  .fl-why span:last-child button { min-width: 40px; min-height: 40px; font-size: 19px; }
-  .fl-now .fl-title { display: block; width: 100%; text-align: left; font-size: 24px; font-weight: 800; line-height: 1.25; padding: 4px 0 14px; color: var(--nb-ink); overflow-wrap: anywhere; }
-  .fl-now .fl-done { width: 100%; min-height: 52px; border-radius: 15px; background: var(--nb-ok); color: #06241A; font-size: 16px; font-weight: 800; }
-  .fl-pair { display: flex; gap: 8px; margin-top: 8px; }
-  .fl-pair button { flex: 1; min-height: 44px; border: 1px solid var(--nb-line); border-radius: 13px; font-size: 14px; font-weight: 800; color: var(--nb-ink); }
-  @keyframes fl-rise { from { opacity: 0; transform: translateY(10px); } }
-  @media (prefers-reduced-motion: reduce) { .fl-now { animation: none; } .fl-bar div { transition: none; } }
-</style>
-<script>
-  const FL_KEY = 'karmatask_pass_v1';
-  let flPick = null, flShown = null;
-  function flLoad() {
-    let s = null; try { s = JSON.parse(localStorage.getItem(FL_KEY)); } catch (e) {}
-    s = s || { day: '', order: [], count: {} };
-    if (s.day !== getTodayISO()) { s.day = getTodayISO(); s.order = []; }   // queue order resets daily, pass counts stay
-    return s;
-  }
-  function flSave(s) { try { localStorage.setItem(FL_KEY, JSON.stringify(s)); } catch (e) {} }
-
-  // Picked task, then timed within the hour, then starred, then oldest late, then the rest. "Not now" goes last.
-  function flQueue(list) {
-    const today = getTodayISO(), s = flLoad(), now = new Date();
-    const soon = new Date(now.getTime() + 3600000);
-    const hm = soon.getDate() !== now.getDate() ? '23:59' : soon.toTimeString().slice(0, 5);
-    const rank = t => t.id === flPick ? 0 : t.dueDate === today && t.dueTime && t.dueTime <= hm ? 1 : t.starred ? 2 : t.dueDate < today ? 3 : t.dueTime ? 4 : 5;
-    const passed = t => t.id === flPick ? -1 : s.order.indexOf(t.id);
-    return [...list].sort((a, b) => passed(a) - passed(b) || rank(a) - rank(b) || kmByTime(a, b));
-  }
-  function flMeta(t) {
-    const today = getTodayISO(), bits = [];
-    if (t.dueDate < today) { const n = -daysFromToday(t.dueDate); bits.push(`${n} day${n === 1 ? '' : 's'} late`); }
-    if (t.dueTime) bits.push(formatFriendlyTime(t.dueTime));
-    if (kmRepeats(t)) bits.push('Repeats');
-    if ((t.subtasks || []).length) bits.push(`${t.subtasks.filter(x => x.done).length}/${t.subtasks.length} steps`);
-    return bits.join(' · ');
-  }
-  function flNotNow(id) {
-    const s = flLoad(); if (flPick === id) flPick = null;
-    s.order = s.order.filter(x => x !== id); s.order.push(id);
-    s.count[id] = (s.count[id] || 0) + 1;
-    const stuck = s.count[id] >= 3; if (stuck) s.count[id] = 0;
-    flSave(s); renderAllViews();
-    if (stuck) {
-      const t = tasks.find(x => x.id === id); if (!t) return;
-      kmMoveMenu(id);
-      kmEl('km-move-title').textContent = `Passed 3 times: ${t.title}`;
-      kmEl('km-move-list').insertAdjacentHTML('beforeend',
-        `<button type="button" class="km-opt" onclick="kmClose('km-move');openTaskModal('${id}')">Split into steps</button>
-         <button type="button" class="km-opt" onclick="kmClose('km-move');kmDrop('${id}')">Drop it</button>`);
-    }
-  }
-  function flChoose(id) {
-    flPick = id; const s = flLoad(); s.order = s.order.filter(x => x !== id); flSave(s);
-    renderAllViews(); window.scrollTo(0, 0);
-  }
-
-  renderTodayAndOverdueTab = function () {
-    const a = computeDailyAudit(), today = a.today;
-    const all = [...a.overdueOpen, ...a.dueTodayOpen];
-    const queue = fxSort(all.filter(fxMatch), flQueue), done = a.completedToday.filter(fxMatch);
-    // Picked and "Not now" still apply under any sort
-    if (fx.sort !== 'smart') { const order = flLoad().order, pos = x => x.id === flPick ? -1 : order.indexOf(x.id); queue.sort((x, y) => pos(x) - pos(y)); }
-    const t = queue[0], total = done.length + queue.length;
-    let box = kmEl('focus-view');
-    if (!box) { box = document.createElement('div'); box.id = 'focus-view'; kmEl('tab-today').appendChild(box); }
-    const bdayBadge = kmEl('badge-bday-mobile');
-    const bday = bdayBadge && !bdayBadge.classList.contains('hidden') && Number(bdayBadge.textContent) > 0;
-    const fresh = t && flShown !== t.id; flShown = t ? t.id : null;
-    const late = x => x.dueDate < today;
-
-    const card = !t ? (fxOn() && all.length ? fxNone : `<div class="km-empty">${done.length ? 'Day complete. Nothing left for today.' : 'Nothing due today. Tap + to add a task.'}</div>`) : `
-      <div class="fl-now" ${fresh ? '' : 'style="animation:none"'} data-id="${t.id}">
-        <div class="fl-why ${late(t) ? 'late' : ''}"><span>Now${flMeta(t) ? ' · ' + flMeta(t) : ''}</span>
-          <span><button type="button" aria-label="Focus task" aria-pressed="${!!t.starred}" onclick="kmFocus('${t.id}')">${t.starred ? '★' : '☆'}</button><button type="button" aria-label="Reschedule" onclick="kmMoveMenu('${t.id}')">↷</button></span></div>
-        <button type="button" class="fl-title" onclick="openTaskModal('${t.id}')">${escapeHTML(t.title)}</button>
-        <button type="button" class="fl-done" onclick="toggleTaskComplete('${t.id}', event)">Done</button>
-        <div class="fl-pair"><button type="button" onclick="flNotNow('${t.id}')" ${queue.length < 2 ? 'title="Only task left"' : ''}>Not now</button></div>
-      </div>`;
-    const row = x => `<div class="km-row" data-id="${x.id}">
-        <button type="button" class="km-check" aria-label="Mark done" onclick="toggleTaskComplete('${x.id}', event)"><i></i></button>
-        <button type="button" class="km-main" onclick="openTaskModal('${x.id}')"><span class="km-title">${x.starred ? '★ ' : ''}${escapeHTML(x.title)}</span><span class="km-meta ${late(x) ? 'fl-late' : ''}">${flMeta(x)}</span></button>
-      </div>`;
-    const rest = queue.slice(1);
-    const rows = fx.type === 'all' ? fxGroups(rest, row) : rest.map(row).join('');
-    const backup = backupReminderInfo();
-
-    box.innerHTML = `<div class="km-head"><h2>${t || !done.length ? 'Today' : 'Well done'}</h2><span>${done.length} of ${total} done</span></div>
-      <div class="fl-bar"><div style="width:${total ? Math.round(done.length / total * 100) : 0}%"></div></div>
-      ${fxTools()}${card}${rows}
-      ${done.length ? `<button type="button" class="km-toggle" aria-expanded="${kmShowDone}" onclick="kmShowDone=!kmShowDone;renderAllViews()">Done (${done.length}) ${kmShowDone ? '▴' : '▾'}</button>${kmShowDone ? done.map(kmRow).join('') : ''}` : ''}
-      ${bday ? `<button type="button" class="km-note" onclick="switchTab('birthdays')"><span>🎂 Birthday reminder</span><span>View ›</span></button>` : ''}
-      ${backup.due ? `<button type="button" class="km-note" onclick="openBackupModal()"><span>💾 Your tasks need a backup</span><span>Back up ›</span></button>` : ''}`;
-
-    kmEl('badge-today-desktop').textContent = all.length;
-    const mb = kmEl('badge-today-mobile'); mb.textContent = all.length; mb.classList.toggle('hidden', !all.length);
-  };
-  // Swipe a queued row right to work on it now (swipe left still reschedules)
-  let flStartX = null;
-  document.addEventListener('pointerdown', e => { const r = e.target.closest('#focus-view > .km-row'); flStartX = r ? { id: r.dataset.id, x: e.clientX, y: e.clientY } : null; });
-  document.addEventListener('pointerup', e => {
-    if (flStartX && e.clientX - flStartX.x > 70 && Math.abs(e.clientY - flStartX.y) < 40) { kmSwiped = Date.now(); flChoose(flStartX.id); }
-    flStartX = null;
-  });
-  // Keep the order current as timed tasks come due
-  setInterval(() => { if (document.visibilityState === 'visible' && activeTab === 'today') renderTodayAndOverdueTab(); }, 60000);
-</script>
 <!-- ===== Filters, sorting and Stats, shared by Today and All ===== -->
 <style>
   .fx-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 4px 12px; }
@@ -8413,7 +8299,7 @@
   const FX_KEY = 'karmatask_filters_v1';
   const fx = { area: 'all', type: 'all', sort: 'smart' };
   try { Object.assign(fx, JSON.parse(localStorage.getItem(FX_KEY)) || {}); } catch (e) {}
-  function fxSet(k, v) { fx[k] = v; try { localStorage.setItem(FX_KEY, JSON.stringify(fx)); } catch (e) {} flPick = null; renderAllViews(); }
+  function fxSet(k, v) { fx[k] = v; try { localStorage.setItem(FX_KEY, JSON.stringify(fx)); } catch (e) {} renderAllViews(); }
   function fxClear() { fx.area = 'all'; fxSet('type', 'all'); }
   const fxOn = () => fx.area !== 'all' || fx.type !== 'all';
   const fxMatch = t => (fx.area === 'all' || (t.area === 'work' ? 'work' : 'personal') === fx.area) &&
@@ -8448,7 +8334,7 @@
     const order = list => fxSort(list, l => [...l].sort(kmByTime));
     const late = order(open.filter(t => t.dueDate && t.dueDate < today));
     const now = order(open.filter(t => t.dueDate === today));
-    const next = order(collapseSeriesForSearch(open.filter(t => t.dueDate > today).sort(kmByTime)));
+    const next = order(open.filter(t => t.dueDate > today));
     const some = order(open.filter(t => !t.dueDate));
     const done = tasks.filter(t => t.completed && fxMatch(t)).sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || ''));
     let box = kmEl('all-view');
@@ -8474,18 +8360,251 @@
   @keyframes km-win { from { opacity: 0; transform: translateY(-20px) scale(.96); } }
   @media (prefers-reduced-motion: reduce) { #toast-box.km-win:not(.hidden) { animation: none; } }
 </style>
+<!-- ===== Today: day plan by time of day ===== -->
+<style>
+  .dp-sum { display: flex; align-items: center; gap: 14px; margin: 0 4px 12px; }
+  .dp-ring { flex: none; width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; }
+  .dp-ring span { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; background: var(--dp-hole, #f8f7f2); color: var(--nb-ink); }
+  html.dark-mode .dp-ring span { --dp-hole: #171d1b; }
+  .dp-sum h2 { margin: 0; font-size: 20px; font-weight: 800; color: var(--nb-ink); }
+  .dp-sum p { margin: 2px 0 0; font-size: 13px; font-weight: 700; color: var(--nb-mute); }
+  .dp-sum p b { color: #E5484D; }
+  .dp-sec { margin-top: 10px; border: 1px solid var(--nb-line); border-radius: 18px; padding: 2px 10px; }
+  .dp-sec > .km-row:last-child { border-bottom: 0; }
+  .dp-head { display: flex; justify-content: space-between; align-items: center; min-height: 36px; font-size: 13px; font-weight: 800; color: var(--nb-mute); }
+  .dp-head button { background: none; border: 0; min-height: 36px; font-size: 12px; font-weight: 800; color: inherit; cursor: pointer; text-decoration: underline; }
+  .dp-sec.over { border-color: #E5484D; background: rgba(229,72,77,.08); }
+  .dp-sec.over .dp-head, .km-row.km-over .km-title, .km-row.km-over .km-meta, .km-row .km-meta .red { color: #E5484D; }
+  .km-row.km-over .km-check i { border-color: #E5484D; }
+  #all-view .km-row.km-over, #search-results .km-row.km-over { background: rgba(229,72,77,.08); border-left: 3px solid #E5484D; }
+</style>
 <script>
+  let flShown = null;
+  renderTodayAndOverdueTab = function () {
+    const a = computeDailyAudit();
+    const all = [...a.overdueOpen, ...a.dueTodayOpen];
+    const list = fxSort(all.filter(fxMatch), l => [...l].sort((x, y) => kmByTime(x, y) || (!!y.starred - !!x.starred)));
+    const done = a.completedToday.filter(fxMatch), total = done.length + list.length;
+    const over = list.filter(t => t.dueDate < a.today), due = list.filter(t => t.dueDate === a.today);
+    const hour = t => Number(t.dueTime.slice(0, 2));
+    const groups = [
+      ['Morning', due.filter(t => t.dueTime && hour(t) < 12)],
+      ['Afternoon', due.filter(t => t.dueTime && hour(t) >= 12 && hour(t) < 17)],
+      ['Evening', due.filter(t => t.dueTime && hour(t) >= 17)],
+      ['Anytime (no time set)', due.filter(t => !t.dueTime)]
+    ];
+    let box = kmEl('focus-view');
+    if (!box) { box = document.createElement('div'); box.id = 'focus-view'; kmEl('tab-today').appendChild(box); }
+    const pct = total ? Math.round(done.length / total * 100) : 0;
+    const sec = (name, rows, cls, action) => rows.length ? `<div class="dp-sec ${cls || ''}"><div class="dp-head"><span>${name} · ${rows.length}</span>${action || ''}</div>${rows.map(kmRow).join('')}</div>` : '';
+    const bdayBadge = kmEl('badge-bday-mobile');
+    const bday = bdayBadge && !bdayBadge.classList.contains('hidden') && Number(bdayBadge.textContent) > 0;
+    const backup = backupReminderInfo();
+    box.innerHTML = `<div class="dp-sum">
+        <div class="dp-ring" style="background:conic-gradient(var(--nb-ok) ${pct}%, var(--nb-line) 0)" role="img" aria-label="${pct}% done"><span>${pct}%</span></div>
+        <div><h2>${total && !list.length ? 'All done today' : 'Today'}</h2>
+          <p>${list.length} left · ${done.length} done${over.length ? ` · <b>${over.length} overdue</b>` : ''}</p></div></div>
+      ${fxTools()}
+      ${sec('Overdue', over, 'over', fxOn() ? '' : '<button type="button" onclick="rescheduleAllOverdueToToday()">Move all to today</button>')}
+      ${groups.map(g => sec(g[0], g[1])).join('')}
+      ${list.length ? '' : fxOn() && all.length ? fxNone : `<div class="km-empty">${done.length ? 'Nothing left for today.' : 'Nothing due today. Tap + to add a task.'}</div>`}
+      ${done.length ? `<button type="button" class="km-toggle" aria-expanded="${kmShowDone}" onclick="kmShowDone=!kmShowDone;renderAllViews()">Done (${done.length}) ${kmShowDone ? '▴' : '▾'}</button>${kmShowDone ? done.map(kmRow).join('') : ''}` : ''}
+      ${bday ? `<button type="button" class="km-note" onclick="switchTab('birthdays')"><span>🎂 Birthday reminder</span><span>View ›</span></button>` : ''}
+      ${backup.due ? `<button type="button" class="km-note" onclick="openBackupModal()"><span>💾 Your tasks need a backup</span><span>Back up ›</span></button>` : ''}`;
+    kmEl('badge-today-desktop').textContent = all.length;
+    const mb = kmEl('badge-today-mobile'); mb.textContent = all.length; mb.classList.toggle('hidden', !all.length);
+  };
+  setInterval(() => { if (document.visibilityState === 'visible' && activeTab === 'today') renderTodayAndOverdueTab(); }, 60000);
+
+  // Overdue rows are red, including a timed task whose time has passed today
+  const dpRow = kmRow;
+  kmRow = function (t) {
+    const today = getTodayISO(), now = new Date().toTimeString().slice(0, 5);
+    const over = !t.completed && t.dueDate && (t.dueDate < today || (t.dueDate === today && t.dueTime && t.dueTime < now));
+    return over ? dpRow(t).replace('class="km-row ', 'class="km-row km-over ') : dpRow(t);
+  };
+</script>
+<!-- ===== Short banners, search, task form ===== -->
+<style>
+  #toast-box.km-win:not(.hidden) { padding: 8px 10px !important; gap: 10px; border-width: 1px !important; border-radius: 14px !important; max-width: 420px !important; }
+  #toast-box.km-win::before { width: 28px; height: 28px; font-size: 17px; }
+  #toast-box.km-win #toast-msg { font-size: 14px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #toast-box.km-win #toast-undo:not(.hidden) { min-height: 34px; padding: 0 10px; }
+  #toast-box.km-win.km-moved { background: #2457C5 !important; }
+  #toast-box.km-win.km-moved::before { content: "→"; color: #2457C5; }
+  body.v-today #search-section { display: block !important; }
+  .tf-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
+  .tf-chips button { min-height: 38px; padding: 0 12px; border-radius: 11px; border: 1px solid var(--nb-line); background: transparent; color: var(--nb-ink); font-size: 13px; font-weight: 800; cursor: pointer; }
+  .tf-chips button[aria-pressed="true"] { background: #2F7D5B; border-color: #2F7D5B; color: #fff; }
+  #task-form .tf-when { grid-template-columns: minmax(0, 1fr) !important; }
+  #task-title { font-size: 18px; }
+  #tf-summary { margin: 0; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--nb-line); font-size: 13px; font-weight: 800; color: var(--nb-ink); }
+</style>
+<script>
+  // Banners: one short line, gone in 3 seconds. Green for done, blue for moved.
   (function () {
-    let winMsg = null;
-    const message = completionMessage, toast = showToast;
-    completionMessage = task => (winMsg = message(task));
-    showToast = function (msg, ms, canUndo) {
-      const win = msg === winMsg; winMsg = null;
-      const box = document.getElementById('toast-box');
-      box.setAttribute('role', 'status');
-      box.classList.toggle('km-win', win);
-      toast(msg, ms, canUndo);
+    const toast = showToast;
+    const plain = m => m.replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').replace(/\s+/g, ' ').trim();
+    let doneMsg = null;
+    completionMessage = task => {
+      const next = task.repeat && task.repeat !== 'none' ? nextRepeatInfo(task) : null;
+      return (doneMsg = next ? `Done · next ${formatFriendlyDate(next)}` : 'Task completed');
     };
+    showToast = function (msg, ms, canUndo) {
+      const done = msg === doneMsg, moved = !done && /\bMoved\b/.test(msg) && !/Moved to (Work|Personal)/.test(msg);
+      doneMsg = null;
+      const box = kmEl('toast-box');
+      box.classList.toggle('km-win', done || moved);
+      box.classList.toggle('km-moved', moved);
+      toast(done || moved ? plain(msg) : msg, done || moved ? 3000 : ms, canUndo);
+    };
+    // A date changed in the edit form gets the same "moved" banner
+    const save = saveTaskFromModal;
+    saveTaskFromModal = function (e) {
+      const id = kmEl('task-id').value, t = tasks.find(x => x.id === id), from = t && t.dueDate, wasDone = t && t.completed;
+      return Promise.resolve(save.apply(this, arguments)).then(r => {
+        const now = tasks.find(x => x.id === id);
+        if (now && !wasDone && !now.completed && now.dueDate !== from) showToast(now.dueDate ? `Moved to ${formatFriendlyDate(now.dueDate)}` : 'Moved to Someday', 3000, false);
+        return r;
+      });
+    };
+  })();
+
+  // Search: every match is listed (no repeat entries folded away), on both tabs, ignoring Area and Timing
+  let srDone = 20, srQuery = '';
+  renderSearch = function () {
+    const input = kmEl('task-search'), box = kmEl('search-results');
+    const query = input.value.trim().toLowerCase(), searching = !!query && ['today', 'all'].includes(activeTab);
+    if (query !== srQuery) { srQuery = query; srDone = 20; }
+    box.classList.toggle('hidden', !searching);
+    kmEl('btn-search-clear').classList.toggle('hidden', !query);
+    const view = kmEl(`tab-${activeTab}`); if (view) view.classList.toggle('hidden', searching);
+    if (!searching) { box.innerHTML = ''; return; }
+    const today = getTodayISO(), words = query.split(/\s+/);
+    const found = tasks.filter(t => {
+      const hay = [t.title, t.notes, (t.subtasks || []).map(s => s.text).join(' '), t.category === 'bill' ? 'bill recharge' : '', t.area === 'work' ? 'work office' : 'personal home',
+        t.repeat === 'none' ? '' : 'repeats ' + t.repeat, t.dueDate, t.dueDate ? formatFriendlyDate(t.dueDate) + ' ' + formatLongDate(t.dueDate) : 'someday',
+        t.dueTime ? formatFriendlyTime(t.dueTime) : '', t.googleListName, t.completed ? 'completed done' : (t.dueDate && t.dueDate < today ? 'overdue late' : '')].join(' ').toLowerCase();
+      return words.every(w => hay.includes(w));
+    });
+    const open = found.filter(t => !t.completed).sort(kmByTime);
+    const done = found.filter(t => t.completed).sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || ''));
+    const sec = (name, list) => list.length ? `<div class="km-sec">${name} (${list.length})</div>${list.map(kmRow).join('')}` : '';
+    box.innerHTML = `<div class="km-sec">${found.length} found</div>` +
+      sec('OVERDUE', open.filter(t => t.dueDate && t.dueDate < today)) + sec('TODAY', open.filter(t => t.dueDate === today)) +
+      sec('UPCOMING', open.filter(t => t.dueDate > today)) + sec('SOMEDAY', open.filter(t => !t.dueDate)) +
+      (done.length ? `<div class="km-sec">DONE (${done.length})</div>${done.slice(0, srDone).map(kmRow).join('')}` : '') +
+      (done.length > srDone ? '<button type="button" class="km-toggle" onclick="srDone+=50;renderSearch()">Show more done</button>' : '') +
+      (found.length ? '' : '<div class="km-empty">No matching tasks. Try a shorter word.</div>');
+  };
+
+  // Task form: same fields and saving, arranged as When, Time, Area, Repeat
+  (function () {
+    const $ = kmEl, form = $('task-form'), title = $('task-title'), date = $('task-date'), time = $('task-time'), repeat = $('task-repeat');
+    title.placeholder = 'What needs doing?';
+    const hint = title.parentElement.querySelector('p'); if (hint) hint.remove();
+    const when = date.closest('.grid'); when.classList.add('tf-when');
+    [...date.parentElement.querySelectorAll('button')].forEach(b => b.parentElement.remove());
+    date.parentElement.querySelector('label').textContent = 'When';
+    const chips = (id, list) => `<div class="tf-chips" id="${id}">${list.map(c => `<button type="button" data-v="${c[0]}" aria-pressed="false">${c[1]}</button>`).join('')}</div>`;
+    date.insertAdjacentHTML('beforebegin', chips('tf-date', [['0', 'Today'], ['1', 'Tomorrow'], ['7', 'Next week']]));
+    time.parentElement.insertAdjacentHTML('beforebegin', chips('tf-time', [['', 'Any time'], ['09:00', 'Morning'], ['13:00', 'Afternoon'], ['18:00', 'Evening']]));
+    const area = form.querySelector('input[name="task-area"]').closest('fieldset');
+    when.insertAdjacentElement('afterend', area);
+    area.insertAdjacentHTML('afterend', `<div><span class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Repeat</span>${
+      chips('tf-repeat', [['none', 'No'], ['daily', 'Daily'], ['weekdays', 'Weekdays'], ['weekly', 'Weekly'], ['monthly', 'Monthly'], ['custom', 'Custom']])}</div>`);
+    $('task-advanced-options').querySelector('summary').textContent = 'More · notes, steps, end date';
+    form.querySelector('[type="submit"]').insertAdjacentHTML('beforebegin', '<p id="tf-summary" aria-live="polite"></p>');
+
+    const dayOf = n => addDaysISO(getTodayISO(), Number(n));
+    function refresh() {
+      const press = (id, test) => $(id).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(test(b.dataset.v))));
+      press('tf-date', v => date.value === dayOf(v)); press('tf-time', v => time.value === v); press('tf-repeat', v => repeat.value === v);
+      const isWork = form.querySelector('input[name="task-area"]:checked').value === 'work';
+      const day = !date.value ? 'no date' : date.value === dayOf(0) ? 'today' : date.value === dayOf(1) ? 'tomorrow' : 'on ' + formatFriendlyDate(date.value);
+      const passed = date.value === dayOf(0) && time.value && time.value < new Date().toTimeString().slice(0, 5);
+      $('tf-summary').textContent = `${isWork ? 'Work' : 'Personal'} task, ${day}${time.value ? ' at ' + formatFriendlyTime(time.value) : ''}${
+        repeat.value !== 'none' ? ', repeats ' + repeat.options[repeat.selectedIndex].text.replace('…', '').toLowerCase() : ''}.${passed ? ' That time has already passed.' : ''}`;
+    }
+    form.addEventListener('click', e => {
+      const b = e.target.closest('.tf-chips button');
+      if (b) {
+        const id = b.parentElement.id, v = b.dataset.v;
+        if (id === 'tf-date') pickDate(dayOf(v));
+        if (id === 'tf-time') time.value = v;
+        if (id === 'tf-repeat') {
+          repeat.value = v; toggleCustomRepeatOptions(); updateRepeatPreview();
+          if (v === 'custom') $('task-advanced-options').open = true;
+        }
+      }
+      setTimeout(refresh, 0);
+    });
+    form.addEventListener('input', refresh);
+    form.addEventListener('change', refresh);
+    const open = openTaskModal;
+    openTaskModal = function () { open.apply(this, arguments); refresh(); };
+
+    // Quick add: plainer words, same parsing and voice
+    const qa = $('quick-add-modal');
+    qa.querySelector('#quick-add-title').lastChild.textContent = ' New task';
+    $('quick-task-input').placeholder = "Type it: 'Pay rent Friday 6pm'";
+    qa.querySelectorAll('button span').forEach(s => {
+      const map = { 'Schedule': 'Add', '⚡ Smart Today': 'Today…', '📅 Tomorrow': 'Tomorrow…', 'Full Schedule Options…': 'All options' };
+      if (map[s.textContent.trim()]) s.textContent = map[s.textContent.trim()];
+    });
+  })();
+</script>
+<!-- ===== Notes: header icon and quick panel ===== -->
+<style>
+  #btn-notes { position: relative; }
+  #btn-notes span { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; border-radius: 9px; background: #2F7D5B; color: #fff; font-size: 11px; font-weight: 800; display: grid; place-items: center; padding: 0 4px; }
+  #km-notes-sheet textarea { width: 100%; box-sizing: border-box; border-radius: 14px; border: 1px solid var(--nb-line); background: transparent; color: inherit; padding: 12px; font: 600 15px inherit; }
+  .nt-add { width: 100%; min-height: 44px; margin: 8px 0 6px; border: 0; border-radius: 13px; background: #2F7D5B; color: #fff; font-weight: 800; cursor: pointer; }
+  .nt-item { display: flex; align-items: flex-start; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--nb-line); }
+  .nt-item button { background: none; border: 0; color: inherit; cursor: pointer; font-family: inherit; }
+  .nt-body { flex: 1; min-width: 0; text-align: left; font-size: 14px; font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }
+  .nt-line { display: block; width: 100%; text-align: left; min-height: 30px; font-size: 14px; font-weight: 600; }
+  .nt-item .nt-small { flex: none; min-height: 36px; font-size: 12px; font-weight: 800; color: var(--nb-v); }
+</style>
+<div id="km-notes-sheet" class="km-sheet" hidden onclick="if(event.target===this) kmClose('km-notes-sheet')"><div class="km-panel" role="dialog" aria-modal="true" aria-labelledby="nt-title">
+  <h3 id="nt-title">📝 Notes</h3>
+  <textarea id="nt-input" rows="2" aria-label="New note" placeholder="Jot something down"></textarea>
+  <button type="button" class="nt-add" onclick="ntAdd()">Save note</button>
+  <div id="nt-list"></div>
+  <button type="button" class="km-close" onclick="kmClose('km-notes-sheet')">Close</button></div></div>
+<script>
+  function ntRender() {
+    const badge = kmEl('nt-count'); if (badge) { badge.textContent = notes.length; badge.hidden = !notes.length; }
+    const list = [...notes].sort((a, b) => (!!b.important - !!a.important) || (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+    kmEl('nt-list').innerHTML = list.map(n => {
+      const body = n.isChecklist
+        ? `<div class="nt-body">${n.body.split('\n').map((l, i) => { const on = (n.checkedLines || []).includes(i);
+            return `<button type="button" class="nt-line" aria-pressed="${on}" onclick="toggleNoteCheckLine('${n.id}', ${i}, event)">${on ? '☑' : '☐'} ${escapeHTML(l)}</button>`; }).join('')}</div>`
+        : `<button type="button" class="nt-body" onclick="openNoteModal('${n.id}')">${escapeHTML(n.body)}</button>`;
+      return `<div class="nt-item">${n.important ? '<span aria-label="Pinned">📌</span>' : ''}${body}
+        ${n.isChecklist ? `<button type="button" class="nt-small" onclick="openNoteModal('${n.id}')">Edit</button>` : ''}
+        <button type="button" class="nt-small" onclick="ntToTask('${n.id}')">Make task</button></div>`;
+    }).join('') || '<div class="km-empty">No notes yet.</div>';
+  }
+  function ntOpen() { ntRender(); kmEl('km-notes-sheet').hidden = false; }
+  function ntAdd() {
+    const body = kmEl('nt-input').value.trim(); if (!body) return;
+    notes.push({ id: newId('note'), body, important: false, isChecklist: false, checkedLines: [], updatedAt: new Date().toISOString() });
+    saveNotes(); renderNotes(); kmEl('nt-input').value = '';
+  }
+  // Opens the task form filled in; the note itself is kept
+  function ntToTask(id) {
+    const n = notes.find(x => x.id === id); if (!n) return;
+    const lines = n.body.split('\n');
+    kmClose('km-notes-sheet');
+    openTaskModal(null, { title: lines[0].slice(0, 120), notes: lines.length > 1 || lines[0].length > 120 ? n.body : '', _detail: true });
+  }
+  (function () {
+    kmEl('btn-header-tools').insertAdjacentHTML('beforebegin',
+      '<button type="button" id="btn-notes" onclick="ntOpen()" aria-label="Notes" class="btn-bouncy w-10 h-10 rounded-xl bg-white border border-slate-200 text-ink flex items-center justify-center text-lg">📝<span id="nt-count" hidden></span></button>');
+    const render = renderNotes;
+    renderNotes = function () { render.apply(this, arguments); ntRender(); };
+    document.addEventListener('DOMContentLoaded', () => setTimeout(ntRender, 0));
   })();
 </script>
 </body>
