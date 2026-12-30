@@ -8140,7 +8140,6 @@
     const actions = t.completed
       ? `<button type="button" class="km-link" onclick="openFollowUpModal('${t.id}', event)">Follow up</button>`
       : `${stuck ? '<button type="button" class="km-link" onclick="openStuckReview(event)">Stuck?</button>' : ''}
-         ${t.dueDate === today ? `<button type="button" class="km-act ${t.starred ? 'on' : ''}" aria-pressed="${!!t.starred}" aria-label="Focus task" onclick="kmFocus('${t.id}')">${t.starred ? '★' : '☆'}</button>` : ''}
          <button type="button" class="km-act" aria-label="Reschedule" onclick="kmMoveMenu('${t.id}')">↷</button>`;
     return `<div class="km-row ${t.completed ? 'km-done' : ''}" data-id="${t.id}">
       <button type="button" class="km-check" aria-label="${t.completed ? 'Mark not done' : 'Mark done'}" onclick="toggleTaskComplete('${t.id}', event)"><i>${t.completed ? '✓' : ''}</i></button>
@@ -8383,7 +8382,7 @@
   renderTodayAndOverdueTab = function () {
     const a = computeDailyAudit();
     const all = [...a.overdueOpen, ...a.dueTodayOpen];
-    const list = fxSort(all.filter(fxMatch), l => [...l].sort((x, y) => kmByTime(x, y) || (!!y.starred - !!x.starred)));
+    const list = fxSort(all.filter(fxMatch), l => [...l].sort((x, y) => kmByTime(x, y)));
     const done = a.completedToday.filter(fxMatch), total = done.length + list.length;
     const over = list.filter(t => t.dueDate < a.today), due = list.filter(t => t.dueDate === a.today);
     const hour = t => Number(t.dueTime.slice(0, 2));
@@ -8605,6 +8604,237 @@
     const render = renderNotes;
     renderNotes = function () { render.apply(this, arguments); ntRender(); };
     document.addEventListener('DOMContentLoaded', () => setTimeout(ntRender, 0));
+  })();
+</script>
+<!-- ===== Cricket edition: your day is an innings ===== -->
+<style>
+  html.km-cric { --nb-ink:#14261c; --nb-mute:#5b6b60; --nb-line:#d9d2bd; --nb-card:#fffdf5; --nb-ok:#1d7a45; --nb-v:#1d7a45; --nb-gold:#b7791f; --dp-hole:#f4efdf; }
+  html.km-cric.dark-mode { --nb-ink:#f1eeda; --nb-mute:#9fb3a5; --nb-line:#2b4738; --nb-card:#14301f; --nb-ok:#3fbf72; --nb-v:#6fd598; --nb-gold:#f4c04e; --dp-hole:#0c1f14; }
+  html.km-cric body { background: #f4efdf !important; color: var(--nb-ink); }
+  html.km-cric.dark-mode body { background: #0c1f14 !important; }
+  html.km-cric header { position: sticky; top: 0; z-index: 30; background: #0f3d26 !important; border: 0 !important; padding: 10px 14px !important; }
+  html.km-cric header > div { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  html.km-cric header h1, html.km-cric header h1 span { margin: 0; color: #fff8e1 !important; font-size: 20px; }
+  html.km-cric header h1 span { color: #f4c04e !important; }
+  html.km-cric #header-date-sub { margin: 2px 0 0; color: #b9d3c2 !important; font-size: 12px; }
+  html.km-cric header .wiggle { width: 34px; height: 34px; border-radius: 50% !important; background: radial-gradient(circle at 35% 30%, #e5646e, #8f1d27 70%) !important; position: relative; animation: none; flex: none; }
+  html.km-cric header .wiggle > * { display: none; }
+  html.km-cric header .wiggle::after { content: ""; position: absolute; left: 12px; top: 1px; bottom: 1px; width: 6px; border-left: 2px dashed #ffe9c7; border-right: 2px dashed #ffe9c7; transform: rotate(18deg); }
+  html.km-cric header div:has(> .wiggle) { display: flex; align-items: center; gap: 9px; }
+  html.km-cric header div:has(> #btn-header-tools) { display: flex !important; gap: 8px; }
+  html.km-cric #btn-notes, html.km-cric header #btn-header-tools { width: 40px; height: 40px; border-radius: 12px; border: 1px solid #3c6b50 !important; background: #174c31 !important; color: #fff8e1 !important; font-size: 18px; }
+  html.km-cric main { display: block; max-width: 620px; margin: 0 auto; padding: 12px 12px 110px; }
+  html.km-cric #search-section input { width: 100%; box-sizing: border-box; min-height: 42px; margin: 0 0 10px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--nb-line) !important; background: var(--nb-card) !important; color: var(--nb-ink); font-size: 15px; }
+  html.km-cric #search-section, html.km-cric #search-section > div:first-child { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+  html.km-cric #search-section i, html.km-cric #search-section span[aria-hidden] { display: none; }
+  html.km-cric #mobile-bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; display: flex; gap: 8px; background: #0f3d26 !important; border: 0 !important; padding: 8px 12px max(8px, env(safe-area-inset-bottom)) !important; }
+  html.km-cric #mobile-bottom-nav button[data-tab="today"], html.km-cric #mobile-bottom-nav button[data-tab="all"] { flex: 1; display: flex; flex-direction: column; align-items: center; border: 0; border-radius: 12px; padding: 6px; background: transparent !important; color: #b9d3c2 !important; font-weight: 800; font-size: 12px; }
+  html.km-cric #mobile-bottom-nav button.is-active { background: #f4c04e !important; color: #14261c !important; }
+  html.km-cric button[aria-label="Add New Task"] { position: fixed !important; right: 16px !important; bottom: 84px !important; z-index: 35; width: 58px; height: 58px; border-radius: 50% !important; border: 3px solid #fff8e1 !important; background: #b3242f !important; color: #fff !important; font-size: 28px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+
+  #btn-notes span[hidden] { display: none; }
+  .cr-board { border-radius: 20px; padding: 14px 16px 10px; margin-bottom: 12px; color: #fff8e1; background: repeating-linear-gradient(90deg, #12482d 0 44px, #154f32 44px 88px); }
+  .cr-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+  .cr-score { font: 800 46px/1 ui-monospace, Menlo, monospace; color: #f4c04e; }
+  .cr-score small { font-size: 20px; color: #fff8e1; }
+  .cr-label { font-size: 12px; font-weight: 800; color: #cfe3d6; }
+  .cr-need { text-align: right; font-size: 13px; font-weight: 800; max-width: 58%; }
+  .cr-pitch { position: relative; height: 34px; margin: 10px 0 6px; border-radius: 6px; background: #d8bf8a; }
+  .cr-fill { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: rgba(29,122,69,.35); transition: width .6s; }
+  .cr-ball { position: absolute; top: 9px; width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e5646e, #8f1d27 70%); transition: left .6s; }
+  .cr-stumps { position: absolute; right: 8px; bottom: 4px; width: 22px; height: 30px; }
+  .cr-over { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 11px; font-weight: 800; color: #cfe3d6; }
+  .cr-b { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; border: 1px solid rgba(255,248,225,.45); color: #fff8e1; }
+  .cr-b.four { background: #2563c9; border-color: #2563c9; } .cr-b.six { background: #f4c04e; border-color: #f4c04e; color: #14261c; }
+  .cr-form { display: flex; align-items: flex-end; gap: 8px; margin: 14px 0 4px; padding: 12px; border: 1px solid var(--nb-line); border-radius: 18px; background: var(--nb-card); }
+  .cr-form h3 { margin: 0; align-self: center; width: 76px; font-size: 13px; font-weight: 800; color: var(--nb-ink); }
+  .cr-day { flex: 1; text-align: center; font-size: 11px; font-weight: 800; color: var(--nb-mute); }
+  .cr-day i { display: block; width: 100%; max-width: 22px; margin: 2px auto; border-radius: 4px 4px 0 0; background: var(--nb-ok); }
+  html.km-cric #focus-view .dp-sec { background: var(--nb-card); }
+  html.km-cric #focus-view .dp-sec.over { background: rgba(229,72,77,.1); }
+  html.km-cric .km-check i { width: 22px; height: 22px; }
+  html.km-cric .km-done .km-check i { background: radial-gradient(circle at 35% 30%, #e5646e, #8f1d27 70%); border-color: #8f1d27; }
+  .cr-fly { position: fixed; z-index: 70; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e5646e, #8f1d27 70%); pointer-events: none; }
+  html.km-cric #toast-box.km-win:not(.km-moved) { background: #0f5c37 !important; border-color: #f4c04e !important; }
+  html:not(.km-cric) .cr-only { display: none; }
+</style>
+<script>
+  const CR_KEY = 'karmatask_cricket_v1';
+  let crOn = true; try { crOn = localStorage.getItem(CR_KEY) !== 'off'; } catch (e) {}
+  document.documentElement.classList.toggle('km-cric', crOn);
+  // SIX: a timed task finished by its time. Everything else is a FOUR.
+  const crRuns = t => {
+    if (!t.dueDate || !t.dueTime) return 4;
+    const due = new Date(`${t.dueDate}T${t.dueTime}`), at = t.completed && t.completedAt ? new Date(t.completedAt) : new Date();
+    return at <= due ? 6 : 4;
+  };
+  const crDay = iso => new Date(iso).toLocaleDateString('en-CA');
+  function crToggle() {
+    crOn = !crOn; try { localStorage.setItem(CR_KEY, crOn ? 'on' : 'off'); } catch (e) {}
+    document.documentElement.classList.toggle('km-cric', crOn); kmClose('km-menu'); renderAllViews();
+  }
+
+  // The scoreboard replaces the plain summary; the whole day counts, whatever the filters show
+  const crToday = renderTodayAndOverdueTab;
+  renderTodayAndOverdueTab = function () {
+    crToday();
+    if (!crOn) return;
+    const box = kmEl('focus-view'), a = computeDailyAudit();
+    const done = [...a.completedToday].sort((x, y) => (x.completedAt || '').localeCompare(y.completedAt || ''));
+    const left = [...a.overdueOpen, ...a.dueTodayOpen];
+    const score = done.reduce((n, t) => n + crRuns(t), 0), need = left.reduce((n, t) => n + crRuns(t), 0);
+    const pct = score + need ? Math.round(score / (score + need) * 100) : 0;
+    const balls = done.slice(-6);
+    const call = !score && !need ? 'No match yet. Tap + to add a task.' : !need ? 'Match won! Every task is done.'
+      : `Need ${need} run${need === 1 ? '' : 's'} from ${left.length} ball${left.length === 1 ? '' : 's'}`;
+    const board = `<section class="cr-board" aria-label="Today's scoreboard">
+      <div class="cr-top"><div><div class="cr-label">TODAY'S INNINGS · ${done.length} DONE</div><div class="cr-score">${score}<small> runs</small></div></div>
+        <div class="cr-need">${call}${a.overdueOpen.length ? `<div class="cr-label">${a.overdueOpen.length} overdue</div>` : ''}</div></div>
+      <div class="cr-pitch" role="img" aria-label="${pct}% of today's runs scored"><div class="cr-fill" style="width:${pct}%"></div>
+        <div class="cr-ball" style="left:calc(6px + ${pct / 100} * (100% - 54px))"></div>
+        <svg class="cr-stumps" viewBox="0 0 22 30" aria-hidden="true"><path d="M4 4v26M11 4v26M18 4v26M3 3h7M12 3h7" stroke="#6b4a1f" stroke-width="3" stroke-linecap="round" fill="none"/></svg></div>
+      <div class="cr-over"><span>This over</span>${Array.from({ length: 6 }, (_, i) => balls[i]
+        ? `<span class="cr-b ${crRuns(balls[i]) === 6 ? 'six' : 'four'}" title="${escapeHTML(balls[i].title)}">${crRuns(balls[i])}</span>` : '<span class="cr-b">·</span>').join('')}
+        <span>On time = 6, others = 4</span></div></section>`;
+    const sum = box.querySelector('.dp-sum'); if (sum) sum.outerHTML = board;
+
+    const names = { Morning: 'Morning session', Afternoon: 'Afternoon session', Evening: 'Evening session', 'Anytime (no time set)': 'Anytime (no time set)', Overdue: 'Overdue · clear these first' };
+    box.querySelectorAll('.dp-head > span').forEach(s => { const [n, c] = s.textContent.split(' · '); if (names[n]) s.textContent = `${names[n]} · ${c}`; });
+
+    const days = Array.from({ length: 7 }, (_, i) => addDaysISO(a.today, i - 6));
+    const runs = days.map(d => tasks.filter(t => t.completed && t.completedAt && crDay(t.completedAt) === d).reduce((n, t) => n + crRuns(t), 0));
+    const max = Math.max(...runs, 1);
+    box.insertAdjacentHTML('beforeend', `<section class="cr-form" aria-label="Runs in the last 7 days"><h3>Form<br><span class="km-meta">last 7 days</span></h3>${days.map((d, i) =>
+      `<div class="cr-day">${runs[i]}<i style="height:${Math.round(runs[i] / max * 44) + 3}px"></i>${new Date(d + 'T12:00').toLocaleDateString('en-IN', { weekday: 'narrow' })}</div>`).join('')}</section>`);
+  };
+
+  // Finishing a task: the ball flies to the scoreboard and the umpire calls the runs
+  (function () {
+    let scored = 0;
+    const toggle = toggleTaskComplete;
+    toggleTaskComplete = function (id, ev) {
+      const t = tasks.find(x => x.id === id), el = ev && ev.currentTarget, from = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+      scored = t && !t.completed ? crRuns(t) : 0;   // before completion, so 'now' is the finish time
+      const r = toggle.apply(this, arguments);
+      if (crOn && scored && from && from.width && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const b = document.createElement('div'); b.className = 'cr-fly'; b.style.left = from.left + 8 + 'px'; b.style.top = from.top + 8 + 'px';
+        document.body.appendChild(b);
+        b.animate([{ transform: 'none' }, { transform: `translate(${innerWidth * .4}px, -160px) scale(1.5)`, offset: .5 }, { transform: `translate(${innerWidth - from.left}px, ${-from.top}px) scale(.6)` }],
+          { duration: 700, easing: 'ease-out' }).onfinish = () => b.remove();
+      }
+      return r;
+    };
+    const toast = showToast;
+    showToast = function (msg, ms, undo) {
+      toast(msg, ms, undo);
+      const box = kmEl('toast-box');
+      if (crOn && scored && box.classList.contains('km-win') && !box.classList.contains('km-moved')) {
+        const el = kmEl('toast-msg'); el.textContent = `${scored === 6 ? 'SIX!' : 'FOUR!'} ${el.textContent}`; scored = 0;
+      }
+    };
+    kmEl('km-menu').querySelector('.km-panel').insertAdjacentHTML('afterbegin', '<button type="button" class="km-opt" onclick="crToggle()">🏏 Cricket look: on / off</button>');
+    const plus = document.querySelector('button[aria-label="Add New Task"]'); if (plus) plus.innerHTML = '<span aria-hidden="true">+</span>';
+  })();
+</script>
+<!-- ===== A random Geeta shloka each time the app is opened ===== -->
+<style>
+  #gt-screen { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; background: #1b1206; }
+  #gt-screen[hidden] { display: none; }
+  .gt-card { width: 100%; max-width: 460px; max-height: 100%; display: flex; flex-direction: column; background: #fff8e7; color: #3a2408; border-radius: 24px; border: 2px solid #d99a2b; overflow: hidden; }
+  .gt-body { overflow-y: auto; padding: 22px 20px 8px; text-align: center; }
+  .gt-body h2 { margin: 0 0 14px; font-size: 14px; font-weight: 800; color: #8a5a0b; }
+  .gt-san { margin: 0 0 16px; white-space: pre-line; font-size: 20px; line-height: 1.8; font-weight: 700; }
+  .gt-body h3 { margin: 12px 0 4px; font-size: 13px; font-weight: 800; color: #8a5a0b; }
+  .gt-body p.gt-m { margin: 0; font-size: 16px; line-height: 1.65; }
+  .gt-close { margin: 14px 20px 20px; min-height: 52px; flex: none; border: 0; border-radius: 15px; background: #8a4b08; color: #fff; font-size: 16px; font-weight: 800; cursor: pointer; }
+</style>
+<div id="gt-screen" hidden role="dialog" aria-modal="true" aria-labelledby="gt-chapter">
+  <div class="gt-card"><div class="gt-body">
+    <h2 id="gt-chapter"></h2><p class="gt-san" id="gt-san" lang="sa"></p>
+    <h3>भावार्थ</h3><p class="gt-m" id="gt-hindi" lang="hi"></p>
+    <h3>For today</h3><p class="gt-m" id="gt-take"></p></div>
+    <button type="button" class="gt-close" id="gt-close" onclick="gtClose()">Close and continue</button></div></div>
+<script>
+  const GT_KEY = 'karmatask_shloka_v1';
+  let gtAway = 0, gtBack = null;
+  function gtPref() { let p = null; try { p = JSON.parse(localStorage.getItem(GT_KEY)); } catch (e) {} return p || { off: false, last: -1 }; }
+  function gtSave(p) { try { localStorage.setItem(GT_KEY, JSON.stringify(p)); } catch (e) {} }
+  function gtShow() {
+    const p = gtPref(), box = kmEl('gt-screen'), n = GEETA_SHLOKAS.length;
+    if (p.off || !box.hidden || !n) return;
+    let i = Math.floor(Math.random() * n);
+    if (n > 1 && i === p.last) i = (i + 1) % n;
+    p.last = i; gtSave(p);
+    const s = GEETA_SHLOKAS[i];
+    kmEl('gt-chapter').textContent = s.chapter; kmEl('gt-san').textContent = s.sanskrit;
+    kmEl('gt-hindi').textContent = s.hindi; kmEl('gt-take').textContent = s.takeaway;
+    gtBack = document.activeElement;
+    box.hidden = false; kmEl('gt-close').focus({ preventScroll: true });
+    box.querySelector('.gt-body').scrollTop = 0;
+  }
+  function gtClose() { kmEl('gt-screen').hidden = true; if (gtBack && gtBack.focus) gtBack.focus({ preventScroll: true }); }
+  // Keys stay with this screen until it is closed
+  document.addEventListener('keydown', e => {
+    if (kmEl('gt-screen').hidden) return;
+    e.stopPropagation();
+    if (e.key === 'Escape') gtClose();
+    if (e.key === 'Tab') { e.preventDefault(); kmEl('gt-close').focus(); }
+  }, true);
+  // Opening means a fresh start, or coming back after at least a minute away
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') gtAway = Date.now();
+    else if (gtAway && Date.now() - gtAway > 60000) gtShow();
+  });
+  kmEl('km-menu').querySelector('.km-panel').insertAdjacentHTML('afterbegin',
+    '<button type="button" class="km-opt" onclick="const p=gtPref();p.off=!p.off;gtSave(p);kmClose(\'km-menu\');showToast(p.off?\'Opening shloka is off\':\'Opening shloka is on\')">🕉️ Shloka on opening: on / off</button>');
+  gtShow();
+</script>
+<!-- ===== Task form in cricket colours, Save always in reach ===== -->
+<style>
+  #task-modal .tf-panel { display: flex; flex-direction: column; box-sizing: border-box; width: 100%; max-width: 520px; max-height: 92vh; max-height: 92dvh; overflow-y: auto; border-radius: 22px 22px 0 0; padding: 0 16px !important; }
+  #task-modal .tf-foot { position: sticky; bottom: 0; z-index: 2; margin: 0 -16px; padding: 8px 16px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--nb-line); background: var(--tf-bg, #fff); }
+  #task-modal .tf-head { position: sticky; top: 0; z-index: 2; margin: 0 -16px 12px !important; padding: 12px 16px; background: var(--tf-bg, #fff); }
+  #task-modal .tf-foot > div { display: flex; gap: 10px; padding-top: 8px; }
+  .tf-rep summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; font-size: 14px; font-weight: 800; color: var(--nb-v); }
+  #tf-six { margin: 6px 0 0; font-size: 13px; font-weight: 800; color: var(--nb-gold); }
+  html.km-cric #task-modal .tf-panel { --tf-bg: #f4efdf; background: var(--tf-bg) !important; color: var(--nb-ink); border: 0 !important; }
+  html.km-cric.dark-mode #task-modal .tf-panel { --tf-bg: #0c1f14; }
+  html.km-cric #task-modal .tf-head { background: #0f3d26; }
+  html.km-cric #task-modal #modal-title, html.km-cric #task-modal #modal-title span { color: #fff8e1 !important; }
+  html.km-cric #task-modal #task-form input:not([type=radio]):not([type=checkbox]), html.km-cric #task-modal #task-form select, html.km-cric #task-modal #task-form textarea {
+    box-sizing: border-box; min-height: 44px; border-radius: 12px; border: 1px solid var(--nb-line) !important; background: var(--nb-card) !important; color: var(--nb-ink) !important; padding: 8px 12px; }
+  html.km-cric #task-modal #task-title { width: 100%; }
+  html.km-cric #task-modal #task-form label, html.km-cric #task-modal #task-form legend, html.km-cric #task-modal .tf-lab { color: var(--nb-mute) !important; }
+  html.km-cric #task-modal fieldset { border: 0; padding: 0; margin: 12px 0; }
+  html.km-cric #task-modal .tf-chips button[aria-pressed="true"] { background: #f4c04e; border-color: #f4c04e; color: #14261c; }
+  html.km-cric #task-modal input[name="task-area"] + span { background: var(--nb-card) !important; color: var(--nb-ink) !important; border: 1px solid var(--nb-line) !important; }
+  html.km-cric #task-modal input[name="task-area"]:checked + span { background: #f4c04e !important; color: #14261c !important; border-color: #f4c04e !important; }
+  html.km-cric #task-modal #task-advanced-options { background: transparent !important; border: 1px solid var(--nb-line) !important; }
+  html.km-cric #task-modal button[type="submit"] { flex: 1; min-height: 52px; border: 0; border-radius: 15px; background: #1d7a45 !important; color: #fff !important; font-size: 16px; font-weight: 800; }
+</style>
+<script>
+  (function () {
+    const form = kmEl('task-form'), modal = kmEl('task-modal'), repeat = kmEl('task-repeat');
+    const panel = modal.firstElementChild; panel.classList.add('tf-panel'); panel.firstElementChild.classList.add('tf-head');
+    // Repeat is one tap away; Title, When, Time and Area stay in view
+    const block = kmEl('tf-repeat').parentElement;
+    const rep = document.createElement('details'); rep.className = 'tf-rep'; rep.innerHTML = '<summary></summary>';
+    block.before(rep); block.querySelector(':scope > span').remove(); rep.appendChild(block);
+    // Summary and Save stay at the bottom while scrolling
+    const actions = form.querySelector('[type="submit"]').parentElement, foot = document.createElement('div');
+    foot.className = 'tf-foot'; actions.before(foot); foot.append(kmEl('tf-summary'), actions);
+    const submit = actions.querySelector('[type="submit"]'); submit.textContent = 'Save task';
+    kmEl('task-time').parentElement.insertAdjacentHTML('afterend', '<p id="tf-six" class="cr-only" aria-live="polite"></p>');
+
+    function refresh() {
+      const d = kmEl('task-date').value, t = kmEl('task-time').value;
+      const passed = d && t && new Date(`${d}T${t}`) < new Date();
+      kmEl('tf-six').textContent = t && d ? (passed ? 'That time has passed, so this one scores a FOUR.' : `Finish by ${formatFriendlyTime(t)} for a SIX.`) : 'Add a time to play for a SIX.';
+      rep.querySelector('summary').textContent = repeat.value === 'none' ? '↻ Repeat: No' : `↻ Repeat: ${repeat.options[repeat.selectedIndex].text.replace('…', '')}`;
+    }
+    ['click', 'input', 'change'].forEach(e => form.addEventListener(e, () => setTimeout(refresh, 0)));
+    const open = openTaskModal;
+    openTaskModal = function () { open.apply(this, arguments); rep.open = repeat.value !== 'none'; refresh(); panel.scrollTop = 0; };
   })();
 </script>
 </body>
